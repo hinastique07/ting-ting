@@ -13,6 +13,10 @@ const LOOKS = {
   khach2: { skin: "#efc6a2", hair: "#43291e", shirt: "#e0b83f", pants: "#41546e", bg: "#eadca8", style: "long", lash: true },
   khach3: { skin: "#d6a075", hair: "#1c1a1d", shirt: "#3f8f7f", pants: "#33343a", bg: "#a8d0c4", style: "neat", long: true },
   khach4: { skin: "#eec09a", hair: "#2a1d1a", shirt: "#d0688a", pants: "#ded8cc", bg: "#eac4cf", style: "bob", lash: true },
+  om: { skin: "#b98660", hair: "#2a2523", shirt: "#4f7fb0", pants: "#3b3a36", bg: "#b7cbe0", style: "short", age: true, long: true },
+  cau: { skin: "#c08a62", hair: "#4a4440", shirt: "#8a7a52", pants: "#4c5a4a", bg: "#c5d2b0", style: "short", age: true, hat: true, long: true },
+  sv: { skin: "#f1c8a4", hair: "#221c1e", shirt: "#f4f5f2", pants: "#2c3d66", bg: "#cfe0ee", style: "long", lash: true },
+  sv2: { skin: "#dcae86", hair: "#1e1b1c", shirt: "#e9ecef", pants: "#2c3d66", bg: "#dcd8c4", style: "messy" },
   la: { skin: "#3b4f49", hair: "#22332e", shirt: "#22332e", pants: "#22332e", bg: "#8fa39b", style: "short", blank: true },
 };
 

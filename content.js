@@ -195,7 +195,7 @@ const CONTENT = {
   xom: {
     names: { bac: "Bác chủ trọ", co: "Cô bánh mì", school: "Phòng đào tạo", khach: "Anh Phúc", khach2: "Bạn Hòa", khach3: "Anh Lâm", khach4: "Chị Trúc", me: "Mẹ" },
     // Đứng ở đâu, dùng cho dòng chỉ việc trên màn hình
-    where: { khang: "trong phòng trọ", vy: "ở quán cà phê", quan: "trước cổng trường", linh: "ở bàn trà đá", bac: "trước nhà trọ" },
+    where: { khang: "trong phòng trọ", vy: "ở quán cà phê", quan: "ở trường bên kia đường", linh: "ở bàn trà đá", bac: "trước nhà trọ" },
 
     // any: lúc nào cũng nói được. sang, toi, khuya, rain: theo giờ và thời tiết. nhaphoc, tet, thi: theo tháng.
     // cool: khi dưới 40 điểm. warm: khi trên 80 điểm.

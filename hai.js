@@ -23,8 +23,8 @@ const HAI = {
     { at: [-6.53, 0.68, 22.6, "E", 0.3, 0.16, "vang"], lines: ["SỮA CHUA NÀY", "CÓ CHỦ"], look: "Chữ mình viết. Dán xong thấy yên tâm, ngây thơ vậy đó." },
     { at: [-6.53, 0.44, 22.62, "E", 0.34, 0.24, "giay"], lines: ["CHỦ NGỦ QUÊN", "NÊN TUI TRÔNG", "GIÙM. HẾT RỒI"], look: "Khang trông giùm tận tâm tới mức rửa luôn cái hũ." },
     { at: [-4.36, 1.05, 17.1, "N", 0.3, 0.17, "vang"], lines: ["MẬT KHẨU MÁY:", "TÊN CON CHÓ"], look: "Khang dán cho khỏi quên. Cả hẻm này có đúng một con chó." },
-    { at: [-2.2, 1.34, 3.98, "E", 0.36, 0.26, "giay"], lines: ["THÔNG BÁO VỀ", "VIỆC KHÔNG CÓ", "THÔNG BÁO"], look: "Chữ Quân. Có ngày, có chữ ký, có đánh số trang: 1 trên 1." },
-    { at: [-2.2, 1.04, 3.99, "E", 0.36, 0.26, "vang"], lines: ["ĐÍNH CHÍNH:", "THÔNG BÁO TRÊN", "LÀ THÔNG BÁO"], look: "Có một bạn thắc mắc nên Quân đính chính. Giờ thì ai cũng thắc mắc." },
+    { at: [-13.67, 1.34, 51.35, "S", 0.36, 0.26, "giay"], lines: ["THÔNG BÁO VỀ", "VIỆC KHÔNG CÓ", "THÔNG BÁO"], look: "Chữ Quân. Có ngày, có chữ ký, có đánh số trang: 1 trên 1." },
+    { at: [-13.66, 1.04, 51.35, "S", 0.36, 0.26, "vang"], lines: ["ĐÍNH CHÍNH:", "THÔNG BÁO TRÊN", "LÀ THÔNG BÁO"], look: "Có một bạn thắc mắc nên Quân đính chính. Giờ thì ai cũng thắc mắc." },
     { at: [-2.33, 1.75, 8.2, "E", 0.78, 0.4, "cacton"], lines: ["XE NÀO ĐI QUA", "CŨNG THẤY HƯ"], look: "Mình đi bộ mà anh thợ cũng liếc xuống hai đầu gối." },
     { at: [-2.265, 1.5, 11.2, "E", 0.52, 0.36, "giay"], lines: ["KHÔNG CÓ AI", "Ở NHÀ ĐÂU", "TUI NÓI THIỆT"], look: "Nét bút còn ướt. Chắc người ta vừa mới không có nhà." },
     { at: [-2.265, 1.66, 13.4, "E", 0.54, 0.38, "hong"], lines: ["NHẬN HÁT ĐÁM", "CƯỚI, ĐÁM GIỖ", "KHÔNG LẤY TIỀN"], look: "Miễn phí mà chưa ai đặt. Chắc người ta nghi lừa đảo." },
@@ -40,6 +40,14 @@ const HAI = {
     { at: [-2.28, 1.62, 20.2, "E", 0.56, 0.38, "do"], lines: ["T1 ĐÁNH TỐI NAY", "CÓ GÌ GẤP", "CŨNG ĐỢI NHA"], look: "Khang dán. Bên dưới ghi nhỏ: cháy nồi cơm thì được kêu, mà kêu nhỏ thôi." },
     { at: [1.98, 1.42, 37.3, "S", 0.5, 0.34, "cacton"], lines: ["SÂN HẺM 417", "SÚT NHẸ THÔI", "KÍNH BÁC ĐẮT"], look: "Kính nhà bác bể hai lần. Một lần do trái bóng, một lần do bác đá thử." },
     { at: [2.32, 0.52, 35.1, "W", 0.46, 0.3, "cacton"], lines: ["NHÀ ABI", "KHÔNG CÓ GIẤU", "DÉP Ở ĐÂY"], look: "Chưa ai hỏi mà nó tự khai." },
+  ],
+
+  // Đụng chỗ hết đường ở hai đầu phố và hai đầu bờ kênh
+  edge: [
+    "Đi nữa là ra khỏi trò chơi thiệt đó. Ở lại đi, trong này còn bánh mì.",
+    "Bạn nhìn con đường xa tít. Con đường nhìn lại bạn. Cả hai đều chưa đóng tiền phòng.",
+    "Khúc này chưa ai vẽ. Bước qua là rớt xuống nền trắng, lạnh lắm.",
+    "Bản đồ ghi: từ đây trở đi có rồng. Thật ra là có công trình, mà nghe rồng cho sang.",
   ],
 
   // Gõ cửa phòng trọ. Đọc lần lượt theo số lần gõ, câu cuối là câu chốt và sẽ lặp lại mãi.
@@ -151,6 +159,38 @@ const HAI = {
       "Bạn kêu thử \"ting ting\". Cái loa im. Nó không hùa theo người chưa trả tiền.",
       "Có bữa nó đọc: \"Quán đã nhận hai nghìn rưỡi.\" Đọc to, đọc rõ, cho khách kịp suy nghĩ lại.",
       "Chị Vy lau cái loa kỹ hơn lau ly. Nhân viên duy nhất chưa đi trễ bữa nào.",
+    ],
+    xeom: [
+      "Chú hỏi đi đâu. Bạn nói qua bên kia đường. Chú tính: mười lăm nghìn, vì phải vòng lại chỗ quay đầu.",
+      "Chú nói hồi trẻ chú chạy nhanh nhất phố. Bây giờ phố chạy nhanh hơn chú.",
+      "Có người nhắn tin kêu chú chuyển tiền giữ khách. Chú nhắn lại: khách thì ra đây leo lên xe, giữ bằng tay.",
+      "Chú chỉ cái nón dư: để dành cho khách. Khách cuối cùng đội nó là chú, bữa mưa.",
+    ],
+    cauca: [
+      "Chú câu từ sáng. Cá chưa cắn, mà ba tin nhắn trúng thưởng đã cắn chú rồi.",
+      "Bạn hỏi câu được gì chưa. Chú nói được yên tĩnh, tới khi bạn hỏi.",
+      "Trong xô có một chiếc dép bên trái. Chú nói chiếc này câu được hồi sáng. Khang chắc đang tìm.",
+      "Chú nói cá dưới này khôn lắm. Thấy mồi ngon quá là nó bơi đi, nó nói cái gì ngon quá thì coi chừng.",
+    ],
+    kenh: [
+      "Lục bình trôi chậm hơn hạn nộp bài của bạn. Nhìn mà thèm.",
+      "Bạn thấy bóng mình dưới nước. Nó cũng đang chờ cuối tháng.",
+      "Có con đò chở dưa đi ngang. Người chèo vẫy tay. Bạn vẫy lại. Hai người lạ, không ai xin mã gì hết.",
+    ],
+    xebuyt: [
+      "Bảng ghi: chuyến kế tiếp trong ít phút nữa. Bảng này in từ năm ngoái.",
+      "Tuyến 417 đi vòng quanh rồi về lại chỗ cũ. Giống ngày đầu tuần của bạn.",
+      "Có người dán số điện thoại nhận cọc giữ ghế xe buýt. Ghế xe buýt mà cũng cọc thì đứng cho khỏe.",
+    ],
+    hutieu: [
+      "Nồi nước lèo sôi lục bục. Bụng bạn cũng lục bục, hai bên nói chuyện hợp lắm.",
+      "Chủ quán đi đâu mất, để lại tờ giấy: ăn trước trả sau, tui tin người, mà tui có nhớ mặt.",
+      "Bạn hít một hơi. Hít thì chưa ai tính tiền.",
+    ],
+    cayphuong: [
+      "Trên thân cây có khắc: K yêu T, T yêu ngủ. Môn này ai cũng rớt.",
+      "Cây này nghe trộm hơn hai mươi mùa thi. Nó biết đáp án mà nó không nói.",
+      "Gốc cây có dán tờ rao làm bài hộ, bao đậu. Người dán viết sai chính tả chữ đậu.",
     ],
     banthogoc: [
       "Sáng nào chị Vy cũng để một ly ở đây trước khi mở cửa. Ly này không cần đợi loa kêu.",

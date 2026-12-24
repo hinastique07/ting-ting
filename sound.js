@@ -340,6 +340,15 @@ const Sound = (() => {
       });
       for (let i = 0; i < 6; i++) hiss(bus.effects, { at: at + 0.05 + i * 0.075, hz: 900, vol: 0.12, attack: 0.015, decay: 0.05 }); // đập cánh
     },
+    // Tin tin: còi xe ngoài phố
+    horn(at) {
+      for (const wait of [0, 0.17]) for (const hz of [415, 523]) tone(bus.bell, { at: at + wait, hz, type: "square", filters: [filter("lowpass", 1900)], vol: 0.09, attack: 0.008, hold: 0.07, decay: 0.05 });
+    },
+    // Xe chạy ngang qua
+    pass(at) {
+      hiss(bus.effects, { at, hz: 520, q: 0.6, vol: 0.12, attack: 0.55, decay: 1 });
+      tone(bus.effects, { at, hz: 104, to: 78, type: "sawtooth", filters: [filter("lowpass", 380)], vol: 0.07, attack: 0.5, hold: 0.1, decay: 1 });
+    },
     // Còi chống trộm xe máy.
     alarm(at) {
       for (let i = 0; i < 9; i++) tone(bus.bell, { at: at + i * 0.36, hz: i % 2 ? 1180 : 920, type: "square", filters: [filter("lowpass", 2600)], vol: 0.15, attack: 0.008, hold: 0.2, decay: 0.08 });
@@ -527,6 +536,11 @@ const Sound = (() => {
         ...[[820, 9], [1580, 13], [2650, 12]].flatMap(([hz, q]) => rush(out, drops, 2.6, 0.3, filter("bandpass", hz, q))),
       ],
     },
+    // Nước vỗ bờ kè
+    water: {
+      out: "outside",
+      loop: (out) => [...rush(out, noise, 0.1, 0.8, filter("bandpass", 420, 0.7)), ...rush(out, drops, 0.5, 0.6, filter("bandpass", 900, 3))],
+    },
     cafe: {
       out: "inside",
       loop: (out) => [...rush(out, noise, 0.045, 0.4, filter("bandpass", 480, 0.6)), ...Array.from({ length: 5 }, () => murmur(out)).flat()],
@@ -562,7 +576,8 @@ const Sound = (() => {
     const calm = { binh: 1, am: 0.8, cang: 0.35, im: 0.4 }[mood]; // lúc căng thì cả xóm như lùi ra xa
     const hiding = rain ? 0.25 : 1; // mưa thì chim với dế trốn hết
     return {
-      city: calm * (night ? 0.45 : 1),
+      city: calm * (night ? 0.45 : 1) * (place === "pho" ? 1.7 : place === "kenh" ? 0.6 : 1),
+      water: place === "kenh" ? calm : 0,
       birds: calm * hiding * ({ sang: 1, chieu: 0.3 }[time] ?? 0),
       crickets: calm * hiding * (night ? 1 : time === "toi" ? 0.5 : 0),
       rain: rain ? calm : 0,

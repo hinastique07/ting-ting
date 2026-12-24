@@ -1,7 +1,7 @@
 // Trò lầy trong xóm: ghế và dép đá văng được, vỏ chuối, vịt cao su, gà trống, chó tha dép, xe máy hú còi.
 // Không ảnh hưởng tới luật chơi. Mỗi lần có trò thì gọi tell(kind), play.js lo phần chữ hiện ra.
 
-function makeGags(scene, { me, solids, dog, tell, crowd }) {
+function makeGags(scene, { me, solids, dog, tell, crowd, cars }) {
   const { M, dye, makeBatch, R, paint } = Scenery;
   const { bake, at, pill, orb } = People;
   const PI = Math.PI;
@@ -48,8 +48,12 @@ function makeGags(scene, { me, solids, dog, tell, crowd }) {
     m.add(M.inox, new THREE.CylinderGeometry(0.03, 0.03, 0.121, 14), m.place(0, 0, 0, 0, 0, PI / 2));
   }));
 
-  // Khung thành cuối hẻm: hai chồng gạch, mỗi chồng gác một chiếc dép. Bóng lọt qua giữa là một bàn.
-  const GOAL = { z: 36.45, half: 0.72 };
+  // Khung thành đầu hẻm: hai chồng gạch, mỗi chồng gác một chiếc dép. Bóng lọt qua giữa là một bàn.
+  const GOAL = { x: 0, z: 36.45, half: 0.72, high: 0.9 };
+  const GOALS = [GOAL, { x: -15.6, z: 64.6, half: 1.22, high: 1.26 }]; // cái sau là khung thành ở sân trường
+  // Ngoài phố với bờ kênh thì rộng, trong hẻm chỉ có lòng hẻm là chó với bóng được chạy
+  const outside = (z) => z > 38 || z < 2;
+  const reachable = ({ x, z }) => Math.abs(x) < (outside(z) ? 24.5 : 2.2);
   {
     const m = makeBatch(scene);
     for (const s of [-1, 1]) {
@@ -60,7 +64,8 @@ function makeGags(scene, { me, solids, dog, tell, crowd }) {
     m.flush();
   }
 
-  const hit = (x, z, y, r) => solids.some((b) => b.min.y < y && b.max.y > y && x + r > b.min.x && x - r < b.max.x && z + r > b.min.z && z - r < b.max.z);
+  const touch = (b, x, z, y, r) => b.min.y < y && b.max.y > y && x + r > b.min.x && x - r < b.max.x && z + r > b.min.z && z - r < b.max.z;
+  const hit = (x, z, y, r) => z < -4.7 || solids.some((b) => touch(b, x, z, y, r)) || (z > 40 && cars.some((c) => touch(c.box, x, z, y, r))); // bờ kênh có lưới vô hình, bóng rớt xuống nước là hết vui
   function launch(it, dx, dz, power) {
     const len = Math.hypot(dx, dz) || 1;
     it.vx = (dx / len) * power + (Math.random() - 0.5) * 0.7;
@@ -73,14 +78,14 @@ function makeGags(scene, { me, solids, dog, tell, crowd }) {
   function fly(it, dt) {
     const p = it.g.position, rot = it.g.rotation;
     it.vy -= 9.8 * dt;
-    const lost = fetch && it === prey && Math.abs(p.x + it.vx * dt) > 2 && p.x * it.vx > 0; // bóng ném cho Abi thì dội lại ở mép hẻm, không lăn tuốt vô nhà
+    const lost = ((fetch && it === prey) || outside(p.z)) && Math.abs(p.x + it.vx * dt) > (outside(p.z) ? 24.3 : 2) && p.x * it.vx > 0; // bóng ném cho Abi thì dội lại ở mép hẻm, không lăn tuốt vô nhà
     if (lost || hit(p.x + it.vx * dt, p.z, p.y, it.half)) (it.vx *= -0.5), (it.sz *= -0.5);
     else p.x += it.vx * dt;
     if (hit(p.x, p.z + it.vz * dt, p.y, it.half)) (it.vz *= -0.5), (it.sx *= -0.5);
     else {
       const before = p.z;
       p.z += it.vz * dt;
-      if (it.kind === "bong" && !it.held && before < GOAL.z && p.z >= GOAL.z && Math.abs(p.x) < GOAL.half && p.y < 0.9) {
+      if (it.kind === "bong" && !it.held && GOALS.some((g) => before < g.z && p.z >= g.z && Math.abs(p.x - g.x) < g.half && p.y < g.high)) {
         prey = it; // Abi chạy vô nhặt bóng, trả lại cho bạn
         tell("goal");
       }
@@ -290,7 +295,7 @@ function makeGags(scene, { me, solids, dog, tell, crowd }) {
     const q = prey.g.position, far = Math.hypot(q.x - p.x, q.z - p.z);
     tired += dt;
     if (tired > 20) return (prey = null), (fetch = false), null; // bóng kẹt chỗ hiểm thì thôi
-    if (far > (fetch ? 0.6 : 0.42)) return Math.abs(q.x) < 2.2 ? { x: q.x, z: q.z, stop: 0.25, fast: true } : ((prey = null), null);
+    if (far > (fetch ? 0.6 : 0.42)) return reachable(q) ? { x: q.x, z: q.z, stop: 0.25, fast: true } : ((prey = null), null);
     if (fetch) {
       loot = prey;
       carry = 20;
@@ -344,7 +349,7 @@ function makeGags(scene, { me, solids, dog, tell, crowd }) {
             launch(it, dx + me.vx * 0.3, dz + me.vz * 0.3, 0.8 + speed * (it.kind === "bong" ? 1.5 : 0.95));
             Sound.play(it.kind === "bong" ? "boing" : "clack");
             tell(it.kind);
-            if (!loot && Math.abs(p.x) < 2.3 && (it.kind === "bong" || (it.kind === "dep" && Math.random() < 0.6))) (prey = it), (tired = 0), (fetch = false);
+            if (!loot && reachable(p) && (it.kind === "bong" || (it.kind === "dep" && Math.random() < 0.6))) (prey = it), (tired = 0), (fetch = false);
           }
         }
         if (peel.visible && !me.fall && me.y < 0.1 && speed > 0.8 && Math.hypot(peel.position.x - me.x, peel.position.z - me.z) < 0.3) {

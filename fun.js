@@ -81,6 +81,7 @@ const Fun = (() => {
     if (kind === "duck") return count("vit"), line(next("duck", HAI.duck));
     if (kind === "rooster") return line(next("rooster", HAI.rooster));
     if (kind === "fetch") return Sound.play("bark"), World.dogTrick("moi", 3), closer(2), count("nhatbong"), line(next("fetch", HAI.abi.fetch));
+    if (kind === "edge") return line(next("edge", HAI.edge));
     if (kind === "steal") return line(next("steal", HAI.steal));
     if (kind === "alarm") return line(next("alarm", HAI.alarm));
     if (kind === "goal") {
@@ -134,6 +135,12 @@ const Fun = (() => {
     stare("Mở laptop", [-4.78, 0.74, 17.5], [0.45, 0.32, 0.35], "laptop");
     stare("Nhìn thùng rác", [1.98, 0, 36.2], [0.55, 0.9, 0.6], "thungrac");
     stare("Nhìn góc thờ nhỏ", [8, 0, 14.55], [0.5, 0.6, 0.55], "banthogoc");
+    stare("Hỏi chú xe ôm", [5.1, 0.3, 40.2], [0.8, 1.5, 0.8], "xeom");
+    stare("Hỏi chú câu cá", [1.6, 0, -4.15], [0.8, 1.5, 0.8], "cauca");
+    stare("Nhìn xuống kênh", [-1.6, 0.2, -5], [2.6, 1, 0.5], "kenh");
+    stare("Coi giờ xe buýt", [9, 0.5, 50.9], [2.6, 1.7, 0.3], "xebuyt");
+    stare("Ngó nồi hủ tiếu", [18.4, 0.5, 49.9], [1.6, 1.4, 0.8], "hutieu");
+    stare("Đọc chữ khắc trên cây", [-4.2, 0.4, 60.5], [0.5, 1.8, 0.5], "cayphuong");
     for (const [x, z] of [[1.72, 15.85], [1.62, 20.35], [-1.78, 31.5], [-1.76, 33.3]]) stare("Soi gương xe", [x, 0.85, z + 0.4], [0.7, 0.55, 0.5], "guong_xemay");
     World.movingThing("Bắt con gà", World.cock, 0.75, 0.75, "catchCock", "", ready);
     World.movingThing("Chơi với Abi", World.dog, 0.8, 0.85, "abi", "", ready);

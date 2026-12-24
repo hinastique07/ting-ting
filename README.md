@@ -11,12 +11,12 @@ Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn ngh
 ## Có gì trong game
 
 - Hai cách chơi: bản nhanh một tuần, và ván 9 tháng tự lưu, chơi tiếp được.
-- Một con hẻm 3D đi lại được: phòng trọ, quán cà phê, quán trà đá, phòng đào tạo. Có sáng, chiều, tối, khuya, có mưa.
+- Một khu phố 3D đi lại được: con hẻm có phòng trọ, quán cà phê, quán trà đá; đầu hẻm là phố có xe chạy và trường đại học bên kia đường; cuối hẻm là bờ kênh. Có sáng, chiều, tối, khuya, có mưa.
 - 12 lời nhờ từ 6 người quen. Mỗi ván trộn lại chuyện nào thật, chuyện nào giả. Từ chối nhầm người cần thật cũng phải trả giá.
 - Xác minh thì tốn một buổi, nên phải chọn hỏi ai. Vụ nào cũng có ít nhất một cách ra sự thật, kể cả đi gặp tận mặt.
 - Ca đứng quầy: pha đúng món, nghe loa báo tiền rồi mới đưa ly.
 - Kẻ lừa đảo nhớ chiêu bạn từng sập và dùng lại. Biết chắc hắn là giả rồi thì được câu giờ hắn cho vui.
-- Tám app trong điện thoại, 36 tấm biển dán trong hẻm, 23 danh hiệu, một khung thành bằng gạch và một con chó tên Abi hay tha dép. Huýt sáo là nó chạy tới, đưa tay vuốt chỗ nào nó phản ứng chỗ đó. Thân rồi thì nó làm sáu trò, nhặt bóng, đi theo bạn và đánh hơi ra chỗ lạ trong hẻm.
+- Tám app trong điện thoại, 36 tấm biển dán trong hẻm, 23 danh hiệu, một khung thành bằng gạch, một chiếc xe buýt đi lạc và một con chó tên Abi hay tha dép. Huýt sáo là nó chạy tới, đưa tay vuốt chỗ nào nó phản ứng chỗ đó. Thân rồi thì nó làm sáu trò, nhặt bóng, đi theo bạn và đánh hơi ra chỗ lạ trong hẻm.
 - Cuối game, bạn đọc hồ sơ hắn viết về bạn và xem lại những quyết định sai.
 
 Game có cảnh giả danh công an và ép chuyển tiền. Đoạn đó có nút bỏ qua.
@@ -70,7 +70,7 @@ HTML, CSS và JavaScript thuần, không cần bước build. Phần 3D dùng th
 | | `shift.js` | Ca đứng quầy |
 | | `fun.js` | Lúc nào thì hiện danh hiệu, câu nói, quảng cáo rởm |
 | Thế giới 3D | `world.js` | Máy quay, thời tiết, vòng lặp khung hình |
-| | `scenery.js`, `alley.js` | Chất liệu, cách gom khối, dựng con hẻm |
+| | `scenery.js`, `alley.js`, `street.js` | Chất liệu, cách gom khối, dựng con hẻm, phố, trường và bờ kênh |
 | | `people.js`, `faces.js` | Người trong xóm và gương mặt |
 | | `dog.js` | Con Abi: hình dáng, cử động, chỗ nào vuốt được |
 | | `gags.js` | Bóng, vỏ chuối, gà, còi xe |

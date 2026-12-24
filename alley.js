@@ -1,6 +1,6 @@
-// Xây xóm trọ: nhà cửa, quán cà phê, tạp hóa, phòng của bạn, cổng trường, cổng chào.
+// Xây xóm trọ: nhà cửa, quán cà phê, tạp hóa, phòng của bạn, cổng chào. Phố, trường và bờ kênh nằm bên street.js.
 // Trục: x sang phải, y lên cao, z đi về phía cổng chào. Đơn vị là mét.
-// Hẻm rộng 4,8 mét, chạy từ cổng trường (z = 2) tới cổng chào (z = 38).
+// Hẻm rộng 4,8 mét, chạy từ bờ kênh (z = 2) tới cổng chào (z = 38).
 
 const HEDGE = 2.4; // nửa bề rộng hẻm
 const EAST = Math.PI / 2; // mặt quay sang +x
@@ -158,9 +158,10 @@ function buildAlley(scene) {
     }
   }
   // Xe máy: cắt từng mảnh theo dáng nhìn ngang rồi đùn dày ra
-  function motorbike(x, z, color, turn = 0, lean = 0.1) {
+  // into: gom vào đâu. Xe chạy ngoài phố thì gom riêng từng chiếc, còn lại là xe đậu, có va chạm
+  function motorbike(x, z, color, turn = 0, lean = 0.1, into = kit) {
     const at = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, turn, lean, "YXZ")).setPosition(x, 0, z);
-    const mini = makeBatch(scene);
+    const { add, cut } = into;
     const paintJob = dye("gloss", color);
     const put = (m, points, thick, bevel) => cut(m, points, thick, at.clone(), bevel);
     for (const dz of [-0.61, 0.61]) {
@@ -188,7 +189,7 @@ function buildAlley(scene) {
     }
     local(M.inox, new THREE.CylinderGeometry(0.04, 0.034, 0.6, 12), 0.13, 0.32, -0.5, PI / 2 - 0.14);
     local(M.trang, new THREE.BoxGeometry(0.17, 0.13, 0.008), 0, 0.6, -0.9, 0.3);
-    mini.flush();
+    if (into !== kit) return;
     const c = Math.abs(Math.cos(turn)), s = Math.abs(Math.sin(turn));
     wall(x, 0, z, 0.5 * c + 1.6 * s, 1.1, 1.6 * c + 0.5 * s);
   }
@@ -502,8 +503,8 @@ function buildAlley(scene) {
       const x = HEDGE - 1.2 + (i % 8) * 0.1, y = i < 8 ? 6.51 : 5.9; // chừa cục nóng và mái cửa sổ
       hang([x, y, POLES[0]], [x, y, POLES[1]], 0.3 + paint());
       hang([x, y, POLES[1]], [x, y, POLES[2]], 0.3 + paint() * 0.9);
-      hang([x, y, POLES[2]], [x + 1, 6.6, 47], 0.5);
-      hang([x, y, POLES[0]], [x - 2, 6.6, 0], 0.4);
+      hang([x, y, POLES[2]], [2.6 + (i % 8) * 0.14, i < 8 ? 7.22 : 6.62, 48.45], 0.7);
+      hang([x, y, POLES[0]], [2.75 + (i % 8) * 0.07, i < 8 ? 7.22 : 6.62, 0.6], 0.4);
     }
     for (const [z, h, s] of [[6, 5.4, -1], [13, 5.2, -1], [19, 5.4, -1], [25, 5.6, -1], [31, 5.3, -1], [12, 4.6, 1], [17, 5.5, 1], [28, 5, -1]]) hang([HEDGE - 0.4, 6.2, POLES[z < 16 ? 0 : z < 28 ? 1 : 2]], [s * HEDGE, h, z], 0.35);
     const lines = new THREE.BufferGeometry();
@@ -564,7 +565,7 @@ function buildAlley(scene) {
     out.odds.quatang = { label: "Xem tấm áp phích", at: [2.32, 1.2, 14.99 + 0.82], size: [0.3, 0.9, 0.8] };
   }
 
-  // ---------- Hai đầu hẻm ----------
+  // ---------- Cổng chào đầu hẻm ----------
 
   function gates() {
     for (const x of [-2.2, 2.2]) {
@@ -574,82 +575,18 @@ function buildAlley(scene) {
       ball(M.den1, x, 4.68, 37.6, 0.16);
     }
     for (const facing of [PI, 0]) sign([["KHU PHỐ VĂN HÓA", 1], ["HẺM 417", 2]], 0, 4.05, 37.6 + (facing ? -0.17 : 0.17), 4.3, 1.1, facing);
-    box(M.duong, 0, -0.12, 44, 60, 0.1, 12);
-    for (const z of [38.1, 50.6]) box(M.beTong, 0, -0.1, z, 60, 0.2, 1.1);
-    for (let x = -28; x < 29; x += 3) box(M.trang, x, -0.018, 44, 1.4, 0.004, 0.14);
-    // Rào sửa đường: ranh giới của thế giới
-    for (const x of [-1.35, 0, 1.35]) {
-      box(M.trang, x, 0.62, 39, 1.25, 0.24, 0.05);
-      for (const dx of [-0.4, 0, 0.4]) box(M.do, x + dx, 0.62, 38.97, 0.2, 0.24, 0.02, { rz: 0 });
-      for (const dx of [-0.5, 0.5]) rod(M.sat, [x + dx, 0, 39.15], [x + dx, 0.85, 39], 0.02);
-      ball(M.den1, x + 0.55, 0.95, 39, 0.055);
-    }
-    for (const x of [-2.4, 2.5]) tube(M.cam, x, 0, 39.3, 0.03, 0.17, 0.55), tube(M.trang, x, 0.22, 39.3, 0.09, 0.115, 0.1), box(M.cam, x, 0, 39.3, 0.42, 0.03, 0.42);
-    wall(0, 0, 39, 18, 1.2, 0.4);
-    sign([["ĐƯỜNG ĐANG SỬA", 1]], 0, 1.16, 38.94, 1.9, 0.32, PI, { bg: "#eab63a", fg: "#25272a", lit: false });
-    const shops = [[-21, M.vang, 8, "NHÀ SÁCH", "#2b5fa8"], [-15, M.kem, 9.5, "HỦ TIẾU", "#c93a40"], [-9, M.lam, 7, "NHÀ THUỐC", "#2f8f55"], [-3, M.hong, 11, "CƠM TẤM ĐÊM", "#b8323a"], [3, M.kem, 8, "TRÀ SỮA", "#8d5bb0"], [9, M.vang, 10, "ĐIỆN NƯỚC", "#2b5fa8"], [15, M.xanh, 7, "BÚN BÒ", "#c9702c"], [21, M.lam, 9, "GỘI ĐẦU", "#c8578a"]];
-    shops.forEach(([x, m, h, name, bg], i) => {
-      box(m, x, 0, 54, 5.8, h, 5);
-      box(M.trangVoi, x, h, 54, 6, 0.16, 5.2);
-      box(M.cuaCuon, x, 0, 51.45, 4.4, 2.5, 0.12);
-      sign([[name, 1]], x, 3.05, 51.32, 4.6, 0.8, PI, { bg, fg: "#fff3cf" });
-      for (let y = 4.1; y < h - 1; y += 2.5) for (const dx of [-1.4, 1.4]) box({ base: WINDOWS[(i + (y | 0)) % 4], color: "#ffffff", size: 0 }, x + dx, y, 51.47, 1.2, 1.35, 0.06), box(M.trang, x + dx, y - 0.08, 51.42, 1.4, 0.07, 0.2);
-    });
-    tree(-7, 50, 3.8, 1.7);
-    tree(8, 50, 3.4, 1.5, true);
-    box(M.vang, -6.4, 0, 37.9, 8, 5, 1.6, { solid: true });
-    box(M.lam, 6.4, 0, 37.9, 8, 6, 1.6, { solid: true });
     // Nhà cao tầng phía xa
     for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * PI * 2 + 0.1, r = 52 + (i % 4) * 5, h = 12 + ((i * 7) % 11) * 2.4, w = 6 + (i % 3) * 2;
-      const x = Math.sin(a) * r, z = 20 + Math.cos(a) * r;
+      const a = (i / 26) * PI * 2 + 0.1, r = 84 + (i % 4) * 5, h = 16 + ((i * 7) % 11) * 3, w = 8 + (i % 3) * 2.5;
+      let x = Math.sin(a) * r, z = 30 + Math.cos(a) * r;
+      if (z > -44 && z < 2) z = z > -20 ? 6 : -48; // chừa con kênh ra
       box(dye("matte", ["#8fa1b0", "#a9a3a6", "#b9ab98", "#8c9aa2"][i % 4]), x, 0, z, w, h, w, { ry: a });
       for (let y = 5; y < h - 2; y += 2.6) for (const d of [-0.28, 0, 0.28]) if (paint() < 0.72) {
-        const s = r - w / 2 - 0.06;
-        add({ base: WINDOWS[(i + (y | 0)) % 4], color: "#ffffff", size: 0 }, new THREE.PlaneGeometry(w * 0.19, 1.3), place(Math.sin(a) * s + Math.cos(a) * d * w, y, 20 + Math.cos(a) * s - Math.sin(a) * d * w, 0, a + PI));
+        const s = w / 2 + 0.06;
+        add({ base: WINDOWS[(i + (y | 0)) % 4], color: "#ffffff", size: 0 }, new THREE.PlaneGeometry(w * 0.19, 1.3), place(x - Math.sin(a) * s + Math.cos(a) * d * w, y, z - Math.cos(a) * s - Math.sin(a) * d * w, 0, a + PI));
       }
     }
 
-    // Cổng trường, hai bên có tường nối vào nhà cho kín
-    for (const s of [-1, 1]) box(M.vang, s * (HEDGE + 0.1), 0, 2.64, 0.2, 2.3, 0.74, { solid: true }), box(M.trangVoi, s * (HEDGE + 0.1), 2.3, 2.64, 0.28, 0.08, 0.74);
-    for (const x of [-2.1, 2.1]) {
-      box(M.vang, x, 0, 2, 0.6, 3.2, 0.6, { solid: true });
-      box(M.gachDo, x, 0, 2, 0.66, 0.9, 0.66);
-      box(M.trangVoi, x, 3.2, 2, 0.74, 0.12, 0.74);
-    }
-    sign([["TRƯỜNG ĐẠI HỌC", 1], ["VEN SÔNG", 1.6]], 0, 3.95, 2.08, 4.5, 1.05, 0, { bg: "#1f4f96", fg: "#ffffff" });
-    for (let x = -1.72; x <= 1.73; x += 0.155) rod(M.lam, [x, 0.08, 2], [x, 2.35 + Math.cos(x * 1.4) * 0.22, 2], 0.014, 6);
-    for (const y of [0.25, 1.2, 2.2]) box(M.xanhNhua, 0, y, 2, 3.55, 0.05, 0.04);
-    for (const x of [-0.9, 0.9]) add(M.dong, new THREE.TorusGeometry(0.2, 0.02, 6, 22), place(x, 1.72, 2.02));
-    wall(0, 0, 2, 4, 2.4, 0.2);
-    box(M.gach, 0, -0.1, -6, 26, 0.1, 16);
-    box(M.vang, 0, 0, -11, 24, 9, 5);
-    box(M.trangVoi, 0, 9, -11, 24.6, 0.3, 5.6);
-    box(M.gachDo, 0, 0, -8.44, 24.1, 0.9, 0.12);
-    for (let f = 0; f < 3; f++) {
-      box(M.trangVoi, 0, f * 3 + 2.85, -8.35, 24, 0.14, 0.5);
-      for (let i = 0; i < 9; i++) windowSchool(-9.6 + i * 2.4, f * 3 + 0.95, i + f);
-    }
-    function windowSchool(x, y, k) {
-      box({ base: WINDOWS[k % 4], color: "#ffffff", size: 0 }, x, y, -8.46, 1.25, 1.5, 0.08);
-      for (const s of [-1, 1]) box(M.sach, x + s * 0.88, y, -8.38, 0.46, 1.5, 0.04);
-    }
-    tree(-4.2, -3, 3.4, 1.9, true);
-    tree(4.6, -2.4, 3.1, 1.7);
-    tree(-8, -5, 3.6, 2, true);
-    [[-2.2, -2.6], [2.4, -4]].forEach(([x, z]) => (box(M.beTong, x, 0.4, z, 1.5, 0.08, 0.42), box(M.beTong, x - 0.55, 0, z, 0.16, 0.4, 0.36), box(M.beTong, x + 0.55, 0, z, 0.16, 0.4, 0.36)));
-
-    // Bảng thông báo của trường, có mái che
-    box(dye("cloth", "#2f6b52"), -HEDGE + 0.15, 0.85, 4.05, 0.07, 1.25, 1.75);
-    for (const s of [-1, 1]) box(M.goToi, -HEDGE + 0.17, 0.8, 4.05 + s * 0.89, 0.1, 1.36, 0.07);
-    for (const y of [0.8, 2.08]) box(M.goToi, -HEDGE + 0.17, y, 4.05, 0.1, 0.07, 1.84);
-    box(M.tonDo, -HEDGE + 0.3, 2.22, 4.08, 0.6, 0.03, 1.86, { rz: -0.24 });
-    const note = (title, z, y, bg, tilt) =>
-      sign([[title, 1.3], ["――――――", 0.6, "#8a938f"], ["――――", 0.6, "#8a938f"], ["―――――", 0.6, "#8a938f"]], -HEDGE + 0.195, y, z, 0.42, 0.44, EAST, { bg, fg: "#24413a", lit: false, tilt, weight: 800 });
-    note("LỊCH HỌC", 3.5, 1.72, "#ffffff", 0.03);
-    note("HỌC PHÍ", 4.02, 1.7, "#fdeeb0", -0.02);
-    note("NỘI QUY", 4.55, 1.73, "#ffffff", 0.02);
-    note("LỊCH THI", 3.55, 1.15, "#dcebf7", -0.03);
   }
 
   // ---------- Quán cà phê Vy ----------
@@ -987,8 +924,8 @@ function buildAlley(scene) {
       s.rotation.set(-PI / 2, 0, EAST + 0.25);
       s.position.x = -1.95;
     });
-    show("thongbao", "Đọc tờ thông báo lạ", [-2.2, 0.92, 4.45], [0.14, 0.52, 0.5], (g) => {
-      sign([["THÔNG BÁO GẤP", 1.2, "#c01f28"], ["Nộp phí thẻ 350K", 1], ["vào TK cá nhân", 1], ["trước 17 giờ", 0.9]], -HEDGE + 0.2, 1.17, 4.42, 0.46, 0.46, EAST, { bg: "#fdfdf8", fg: "#1d2b28", lit: false, parent: g, tilt: -0.06, weight: 800 });
+    show("thongbao", "Đọc tờ thông báo lạ", [-13.23, 0.92, 51.3], [0.5, 0.52, 0.14], (g) => {
+      sign([["THÔNG BÁO GẤP", 1.2, "#c01f28"], ["Nộp phí thẻ 350K", 1], ["vào TK cá nhân", 1], ["trước 17 giờ", 0.9]], -13.23, 1.17, 51.345, 0.46, 0.46, PI, { bg: "#fdfdf8", fg: "#1d2b28", lit: false, parent: g, tilt: -0.06, weight: 800 });
     });
     const poster = new THREE.Group();
     scene.add(poster);
@@ -1027,6 +964,7 @@ function buildAlley(scene) {
   cafe();
   room();
   kit.flush();
+  out.street = buildStreet(scene, { kit, sign, tree, stool, motorbike });
   oddities();
   feast();
 

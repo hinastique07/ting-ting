@@ -336,15 +336,15 @@ if (World.ok) {
   World.thing("Nghe điện thoại", [-4.42, 0.7, 17.68], [0.7, 0.5, 0.7], "dayOneCall", "", () => !!run.intro);
   World.thing("Nói chuyện với Khang", [-6.2, 0, 20.9], [0.7, 1.4, 0.8], "talkTo", "khang", here("khang"));
   World.thing("Nói chuyện với chị Vy", [7.2, 0, 13.2], [0.8, 1.8, 0.8], "talkTo", "vy", here("vy"));
-  World.thing("Nói chuyện với Quân", [-1.3, 0, 4.6], [0.7, 1.8, 0.7], "talkTo", "quan", here("quan"));
+  World.thing("Nói chuyện với Quân", [-12.1, 0, 50.5], [0.7, 1.8, 0.7], "talkTo", "quan", here("quan"));
   World.thing("Nói chuyện với Linh", [1.35, 0, 28.5], [0.7, 1.4, 0.7], "talkTo", "linh", here("linh"));
   World.thing("Nói chuyện với bác chủ trọ", [-1.75, 0, 25.8], [0.7, 1.4, 0.7], "talkTo", "bac", idle);
-  World.thing("Hỏi phòng đào tạo", [1.95, 0.9, 2.9], [0.7, 1.3, 1], "talkTo", "school", idle);
+  World.thing("Hỏi phòng đào tạo", [-5.05, 0.9, 51.4], [1.4, 1.3, 0.7], "talkTo", "school", idle);
   World.thing("Đứng quầy một ca, mất một buổi", [5.6, 0, 10.9], [0.8, 1.35, 3.4], "askShift", "", () => idle() && canWork(run.game));
   World.thing("Ngủ, hết tuần", [-6.55, 0.3, 18.2], [1.1, 0.6, 2.1], "sleep", "", idle);
   World.thing("Xem hóa đơn trên tủ lạnh", [-6.85, 0, 22.55], [0.6, 1.3, 0.6], "lookAt", "tuLanh", idle);
   World.thing("Xem lịch", [-5.6, 1.4, 17.1], [0.5, 0.7, 0.1], "lookAt", "lich", idle);
-  World.thing("Đọc bảng thông báo", [-2.25, 0.9, 3.75], [0.3, 1.2, 1.3], "board", "", idle);
+  World.thing("Đọc bảng thông báo", [-13.6, 0.9, 51.35], [1.7, 1.2, 0.3], "board", "", idle);
   World.thing(() => (World.door ? "Đóng cửa" : "Mở cửa"), [-2.9, 0.6, 22.15], [1, 1.1, 0.3], "door", "", () => idle() && World.door);
   World.thing(() => (World.door ? "Đóng cửa" : "Mở cửa"), [-2.4, 0, 21.8], [0.25, 2.1, 1], "door", "", () => idle() && !World.door);
   for (const [kind, o] of Object.entries(World.ODDS)) World.thing(o.label, o.at, o.size, "lookOdd", kind, () => idle() && oddNow(run.game) === kind);
