@@ -27,8 +27,11 @@ const People = (() => {
       const g = shape.index ? shape.toNonIndexed() : shape;
       if (matrix) g.applyMatrix4(matrix);
       const p = g.attributes.position;
-      tone.set(color);
-      for (let i = 0; i < p.count; i++) out.color.push(tone.r, tone.g, tone.b);
+      if (typeof color !== "function") tone.set(color);
+      for (let i = 0; i < p.count; i++) {
+        if (typeof color === "function") tone.copy(color(p.getX(i), p.getY(i), p.getZ(i))); // màu loang theo từng điểm
+        out.color.push(tone.r, tone.g, tone.b);
+      }
       for (const v of p.array) out.position.push(v);
       for (const v of g.attributes.normal.array) out.normal.push(v);
     }
@@ -509,7 +512,7 @@ const People = (() => {
     const pose = { ...REST, ...POSES[p.doing](t + p.phase) };
     const k = Math.min(1, dt * 9);
     if (p.walking) {
-      p.step += dt * 7.5;
+      p.step += dt * (p.stepRate ?? 7.5);
       const s = Math.sin(p.step);
       Object.assign(pose, { tL: s * 0.5, tR: -s * 0.5, kL: Math.max(0, -Math.cos(p.step)) * 0.85, kR: Math.max(0, Math.cos(p.step)) * 0.85, hip: 0.8 + Math.abs(Math.cos(p.step)) * 0.022 });
       if (p.doing !== "push") Object.assign(pose, { aL: [-s * 0.45, 0.08], aR: [s * 0.45, 0.08] });

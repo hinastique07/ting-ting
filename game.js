@@ -112,18 +112,18 @@ function titleScreen() {
   const isIphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
   show(
     `<section class="title">
-      <div class="wall"><h1 tabindex="-1" aria-label="Ting Ting">${WORDMARK}</h1>
+      <div class="top"><h1 tabindex="-1" aria-label="Ting Ting">${WORDMARK}</h1>
       <p class="lead">Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn nghĩ.</p></div>
       <div class="menu">
       ${saved ? button("resume", `Chơi tiếp, ${weekName(saved.game).toLowerCase()}`, "", "main") : ""}
-      ${button("startQuick", "Chơi nhanh <span>5 phút</span>", "", saved ? "" : "main")}
+      ${button("startQuick", "Chơi nhanh <span>khoảng 5 phút</span>", "", saved ? "" : "main")}
       ${button("startLong", saved ? "Ván 9 tháng mới <span>xóa ván đang lưu</span>" : "Chơi 9 tháng <span>khoảng 25 phút</span>")}
       <details><summary>Nhập mã ván</summary><input id="seed" inputmode="numeric" maxlength="6" aria-label="Mã ván" placeholder="Để trống thì ra ván ngẫu nhiên"></details>
       ${button("awards", Fun.awardsLabel())}
       ${button("quit", "Thoát game")}
       ${installPrompt ? button("install", "Cài lên máy") : ""}
       ${isIphone ? `<p class="small">Muốn cài lên iPhone: bấm nút Chia sẻ của Safari, rồi chọn "Thêm vào MH chính".</p>` : ""}
-      <p class="small">${World.ok ? (isTouch ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "<kbd>WASD</kbd> đi, <kbd>Cách</kbd> nhảy, chuột nhìn, <kbd>E</kbd> bấm, <kbd>F</kbd> mở điện thoại, chuột giữa hiện con trỏ, <kbd>Esc</kbd> tạm dừng.") : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>
+      <p class="small">${World.ok ? (isTouch ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "<kbd>WASD</kbd> đi, <kbd>Cách</kbd> nhảy, <kbd>Ctrl</kbd> ngồi, <kbd>Q</kbd> gọi Abi, chuột nhìn, <kbd>E</kbd> bấm, <kbd>F</kbd> mở điện thoại, chuột giữa hiện con trỏ, <kbd>Esc</kbd> tạm dừng.") : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>
       <p class="small">"Ting ting" là tiếng báo có tiền về tài khoản. Game có cảnh giả danh công an và ép chuyển tiền, đoạn đó có nút bỏ qua.</p></div>
     </section>`,
     "21:00"

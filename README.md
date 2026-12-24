@@ -16,7 +16,7 @@ Ting Ting là game web cho cuộc thi Cosmo Hacks. Bạn là sinh viên năm nh�
 - Xác minh thì tốn một buổi, nên phải chọn hỏi ai. Vụ nào cũng có ít nhất một cách ra sự thật, kể cả đi gặp tận mặt.
 - Ca đứng quầy: pha đúng món, nghe loa báo tiền rồi mới đưa ly.
 - Kẻ lừa đảo nhớ chiêu bạn từng sập và dùng lại. Biết chắc hắn là giả rồi thì được câu giờ hắn cho vui.
-- Tám app trong điện thoại, 36 tấm biển dán trong hẻm, 23 danh hiệu, một khung thành bằng gạch và một con chó tên Abi hay tha dép. Chơi với nó cho thân thì nó làm sáu trò, nhặt bóng, đi theo bạn và đánh hơi ra chỗ lạ trong hẻm.
+- Tám app trong điện thoại, 36 tấm biển dán trong hẻm, 23 danh hiệu, một khung thành bằng gạch và một con chó tên Abi hay tha dép. Huýt sáo là nó chạy tới, đưa tay vuốt chỗ nào nó phản ứng chỗ đó. Thân rồi thì nó làm sáu trò, nhặt bóng, đi theo bạn và đánh hơi ra chỗ lạ trong hẻm.
 - Cuối game, bạn đọc hồ sơ hắn viết về bạn và xem lại những quyết định sai.
 
 Game có cảnh giả danh công an và ép chuyển tiền. Đoạn đó có nút bỏ qua.
@@ -27,6 +27,8 @@ Game có cảnh giả danh công an và ép chuyển tiền. Đoạn đó có n�
 |---|---|---|
 | Đi | `W` `A` `S` `D`, giữ `Shift` để chạy | Cần gạt bên trái |
 | Nhảy | Phím cách (`Space`) | Nút Nhảy ở góc phải |
+| Ngồi xuống, đứng lên | `Ctrl` hoặc `C` | Nút Ngồi |
+| Gọi Abi | `Q`, rồi giữ chuột mà xoa | Nút hình bàn chân, rồi lấy ngón tay xoa |
 | Nhìn | Chuột | Vuốt màn hình |
 | Bấm vào đồ vật, nói chuyện | `E` | Nút hiện trên màn hình |
 | Mở, cất điện thoại | `F` | Biểu tượng điện thoại ở góc |
@@ -70,9 +72,10 @@ HTML, CSS và JavaScript thuần, không cần bước build. Phần 3D dùng th
 | Thế giới 3D | `world.js` | Máy quay, thời tiết, vòng lặp khung hình |
 | | `scenery.js`, `alley.js` | Chất liệu, cách gom khối, dựng con hẻm |
 | | `people.js`, `faces.js` | Người trong xóm và gương mặt |
+| | `dog.js` | Con Abi: hình dáng, cử động, chỗ nào vuốt được |
 | | `gags.js` | Bóng, vỏ chuối, gà, còi xe |
 | | `lens.js` | Hiệu ứng ống kính: bóng góc, quầng sáng, màu phim |
-| Âm thanh | `sound.js` | Tiếng ting, mưa, tiếng xóm, nhạc đàn |
+| Âm thanh | `sound.js` | Tiếng ting, mưa, tiếng xóm, nhạc đàn, giọng nói líu lo |
 | Cài đặt | `manifest.webmanifest`, `sw.js` | Cài như app và chơi khi mất mạng |
 
 ## Nguồn và ghi chú

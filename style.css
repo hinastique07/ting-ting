@@ -113,23 +113,36 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 @media (pointer: coarse) {
   #stick { left: 78px; top: calc(100% - 62px - env(safe-area-inset-bottom)); opacity: 0.65; }
 }
-#jump { display: none; position: absolute; right: 104px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 64px; height: 64px; padding: 0; border: 2px solid rgb(255 255 255 / 0.6); border-radius: 50%; background: rgb(8 20 17 / 0.45); color: #fff; font-weight: 700; touch-action: none; }
-#jump:active { background: var(--den); color: var(--muc); }
-.touch #jump { display: block; }
+#sit { bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+#call { right: 178px !important; }
+#call svg { width: 34px; margin: auto; fill: #fff; }
+:is(#jump, #sit, #call) { display: none; position: absolute; right: 104px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 64px; height: 64px; padding: 0; border: 2px solid rgb(255 255 255 / 0.6); border-radius: 50%; background: rgb(8 20 17 / 0.45); color: #fff; font-weight: 700; touch-action: none; }
+:is(#jump, #sit, #call):active { background: var(--den); color: var(--muc); }
+.touch :is(#jump, #sit, #call) { display: block; }
 #stick i { position: absolute; inset: 32px; border-radius: 50%; background: rgb(255 255 255 / 0.75); }
 
 /* ---------- Khung nói chuyện: mảng chân tường, tấm ảnh dán bên trái ---------- */
 #talk { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: flex-start; gap: 22px; width: min(920px, 100vw - 24px); max-height: calc(100dvh - 32px); padding: 20px 24px 22px; border-radius: 10px; border-top: 4px solid var(--voi); background: #14463d; color: #fff; box-shadow: 0 14px 44px rgb(0 0 0 / 0.45); transform: translateX(-50%); }
 #talk:not([hidden]) { animation: speak 0.22s ease-out; }
 @keyframes speak { from { translate: 0 18px; opacity: 0; } }
-body:has(#talk:not([hidden])) :is(#aim, #use, #keys, #take, #goal, #stick, #jump) { visibility: hidden; }
+body:has(#talk:not([hidden])) :is(#aim, #use, #keys, #take, #goal, #stick, #jump, #sit, #call) { visibility: hidden; }
 #talk > img { width: 148px; height: 148px; flex: none; margin-top: -52px; border: 6px solid #fbfcf7; border-bottom-width: 18px; box-sizing: content-box; background: var(--voi); object-fit: cover; box-shadow: 0 6px 16px rgb(0 0 0 / 0.4); rotate: -2deg; }
 #talk > div { flex: 1; min-width: 0; max-height: calc(100dvh - 80px); overflow-y: auto; margin: -6px; padding: 6px; }
 #talk h2 { margin: 0 0 2px; font-size: 1.1875rem; font-weight: 700; color: var(--den); }
-/* Bảng chơi với Abi có nhiều nút: luôn xếp hàng ngang. Phím số chỉ tới 9, nút thứ mười trở đi không ghi số */
-#talk.abi .answers { flex-flow: row wrap; }
-#talk.abi .answers .btn { flex: 0 1 auto; width: auto; }
+/* Chơi với Abi: khung nói chuyện co lại thành một dải mỏng, nhường màn hình cho con chó */
+#talk.abi { width: min(860px, 100vw - 24px); padding: 12px 18px 14px; border-top: 0; border-radius: 16px; background: rgb(12 38 32 / 0.82); }
+#talk.abi > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 14px; }
+#talk.abi h2 { margin: 0; font-size: 1.0625rem; }
+#talk.abi .line { grid-column: 1 / -1; min-height: 1.45em; font-size: 1.125rem; }
+#talk.abi .hint { grid-column: 3; grid-row: 1; font-size: 0.9375rem; font-weight: 600; color: #cfe0d7; }
+.love { position: relative; height: 12px; max-width: 260px; margin-left: 20px; border-radius: 6px; background: rgb(0 0 0 / 0.4); }
+.love::before { content: ""; position: absolute; left: -13px; top: -7px; z-index: 1; width: 28px; height: 26px; background: #ff4f6d; clip-path: path("M14 25C3 17 0 12 0 7.500 0 3 3.500 0 7.500 0 10.500 0 13 1.500 14 4 15 1.500 17.500 0 20.500 0 24.500 0 28 3 28 7.500 28 12 25 17 14 25z"); }
+.love i { display: block; width: 0; height: 100%; border-radius: 6px; background: #ff4f6d; transition: width 0.12s; }
+#talk.abi .answers { grid-column: 1 / -1; flex-flow: row wrap; gap: 6px; margin-top: 8px; }
+#talk.abi .answers .btn { flex: 0 1 auto; width: auto; min-height: 44px; padding: 7px 13px; border-radius: 22px; }
 body:not(.touch) #talk.abi .btn:nth-child(n + 10)::before { content: none; }
+/* Con trỏ thành bàn tay để xoa */
+body:has(#talk.abi:not([hidden])) #world { touch-action: none; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M14 26V13a3 3 0 0 1 6 0V8a3 3 0 0 1 6 0v3a3 3 0 0 1 6 0v5a3 3 0 0 1 6 0v14c0 9-5 14-13 14-7 0-10-3-13-9l-5-9c-1-3 3-5 5-3z' fill='%23ffe0bd' stroke='%23122' stroke-width='2.500' stroke-linejoin='round'/%3E%3Cpath d='M20 13v10M26 11v12M32 16v8' stroke='%23122' stroke-width='2'/%3E%3C/svg%3E") 24 22, grab; }
 #talk .line { font-size: 1.25rem; line-height: 1.45; text-wrap: pretty; }
 #talk .meter { height: 10px; margin: 12px 0 4px; background: rgb(0 0 0 / 0.35); }
 #talk .slip { max-width: 420px; margin: 14px 0 6px; font-size: 1rem; }
@@ -269,20 +282,21 @@ h2 { font-size: 1.125rem; line-height: 1.3; margin-top: 10px; font-weight: 700; 
 .btn:disabled, .row:disabled { opacity: 0.6; cursor: not-allowed; }
 .avatar { width: 50px; height: 50px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--mo); color: #fff; font-weight: 700; font-size: 1.25rem; object-fit: cover; }
 
-/* ---------- Trang đầu: bức tường đầu hẻm, chữ kẻ tay, phía sau là xóm trọ ---------- */
-[data-mode="title"] .phone { inset: 0 auto 0 0; width: min(440px, 100%); background: var(--ve); color: #fff; box-shadow: 3px 0 0 #f4f8f3, 5px 0 0 #8aa899, 24px 0 60px rgb(0 0 0 / 0.55); }
+/* ---------- Trang đầu: Abi ngồi đầu hẻm đón khách, nút bấm là những tấm biển số nhà tráng men ---------- */
+[data-mode="title"] .phone { inset: 0 auto 0 0; width: min(620px, 52%); background: linear-gradient(90deg, rgb(20 12 8 / 0.8) 35%, rgb(20 12 8 / 0.5) 68%, transparent); color: #fff; box-shadow: none; }
 :is([data-mode="title"], [data-mode="page"]) :is(.bar, .power, .put-away) { display: none; }
 :is([data-mode="title"], [data-mode="page"]) .phone::after { content: none; }
 [data-mode="title"] #screen { border-radius: 0; scrollbar-width: none; }
-#screen > .title { padding: 0; gap: 0; background: linear-gradient(var(--ve) 40%, var(--ve-dam)); }
-.title .wall { flex: 1 0 auto; display: grid; align-content: end; gap: 14px; padding: 30px 40px 18px; border-bottom: 5px solid #f4f8f3; background: var(--vua), linear-gradient(#e3eee6, #cbdcd1); color: var(--muc); }
-.title .menu { display: grid; grid-template-columns: 1fr auto; gap: 9px; padding: 20px 40px 20px; }
-.title .menu > :not(details, [data-act="install"], [data-act="awards"], [data-act="quit"]) { grid-column: 1 / -1; }
-.title .menu > :is(details, [data-act="awards"]) { grid-column: 1; }
-.wordmark { display: block; width: min(350px, 31dvh); margin-left: -4px; overflow: visible; fill: none; stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; }
+#screen > .title { justify-content: center; gap: 22px; width: min(500px, 100%); padding: 24px 0 24px clamp(24px, 4.5vw, 72px); background: none; }
+.title .top { display: grid; gap: 14px; }
+.title .menu { display: flex; flex-wrap: wrap; gap: 10px 12px; }
+.title .menu > * { flex: 1 0 100%; }
+.title .menu > :is([data-act="awards"], [data-act="quit"], [data-act="install"]) { flex: none; }
+.wordmark { display: block; width: min(370px, 38dvh); margin-left: 4px; filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.45)); overflow: visible; fill: none; stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; }
+.wordmark .edge { stroke: #fff6e2; stroke-width: 40; transform: translate(2px, 4px); }
 .wordmark .shade { stroke: #6d1219; transform: translate(4px, 7px); }
 .wordmark .paint { stroke: #c02a33; }
-.wordmark .wave { stroke: #6d1219; stroke-width: 5; }
+.wordmark .wave { stroke: #ffd23f; stroke-width: 7; }
 .wordmark .coin { width: 40px; height: 40px; }
 /* Mở trang: xu thứ nhất rơi (ting), xu thứ hai rơi (ting), rồi thôi */
 .wordmark .one { animation: toss 0.7s 0.25s cubic-bezier(0.4, 0, 0.7, 1) backwards; }
@@ -292,14 +306,19 @@ h2 { font-size: 1.125rem; line-height: 1.3; margin-top: 10px; font-weight: 700; 
 @keyframes toss { 0% { transform: translateY(-190px); } 52% { transform: none; } 72% { transform: translateY(-15px); } 100% { transform: none; } }
 @keyframes ting { from { opacity: 0; transform: translate(-9px, 6px); } }
 .lead { font-size: 1.1875rem; line-height: 1.4; font-weight: 600; text-wrap: pretty; }
-.title .btn { min-height: 52px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; padding: 9px 18px; border: 1.5px solid rgb(255 255 255 / 0.5); border-radius: 9px; font-size: 1.0625rem; font-weight: 700; text-align: left; }
-.title .btn span { font-size: 0.9375rem; font-weight: 600; }
-.title .btn:hover { background: rgb(255 255 255 / 0.12); }
-.title .btn.main { border-color: transparent; background: var(--den); color: var(--muc); box-shadow: inset 0 -4px 0 #c08e1b; }
-.title .btn.main:hover { background: #ffd566; }
-.title .btn[data-act="install"] { min-height: 44px; padding: 6px 14px; font-size: 1rem; }
-.title .small { color: #e2eee7; }
-.title details[open] { grid-column: 1 / -1; }
+/* Biển số nhà: men xanh, viền trắng chạy lùi vô trong, hai con vít hai đầu */
+.title .btn { position: relative; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; min-height: 58px; padding: 10px 32px; border: 0; border-radius: 11px; background: #1d4a94; color: #fff; font-size: 1.1875rem; font-weight: 700; text-align: left; box-shadow: inset 0 0 0 4px #1d4a94, inset 0 0 0 6px rgb(255 255 255 / 0.92), inset 0 -14px 18px rgb(0 0 0 / 0.16), 0 5px 14px rgb(0 0 0 / 0.4); transition: translate 0.15s, rotate 0.15s; }
+.title .btn:is([data-act^="start"], [data-act="resume"])::before, .title .btn:is([data-act^="start"], [data-act="resume"])::after { content: ""; position: absolute; left: 14px; top: calc(50% - 4px); width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #8d9aa8 60%, #4a5561); }
+.title .btn:is([data-act^="start"], [data-act="resume"])::after { left: auto; right: 14px; }
+.title .btn span { font-size: 1rem; font-weight: 600; opacity: 0.92; }
+.title .btn:hover { translate: 6px 0; rotate: -0.6deg; background: #2358ae; }
+.title .btn.main { min-height: 74px; background: var(--do); font-size: 1.5rem; font-weight: 800; box-shadow: inset 0 0 0 4px var(--do), inset 0 0 0 6.500px #ffe9b0, inset 0 -16px 20px rgb(0 0 0 / 0.18), 0 6px 18px rgb(0 0 0 / 0.45); }
+.title .btn.main:hover { background: #c5333d; }
+.title .btn:is([data-act="awards"], [data-act="quit"], [data-act="install"]) { min-height: 44px; padding: 6px 16px; border-radius: 8px; background: rgb(255 255 255 / 0.14); box-shadow: none; font-size: 1rem; font-weight: 600; }
+.title .btn:is([data-act="awards"], [data-act="quit"], [data-act="install"]):hover { background: rgb(255 255 255 / 0.26); }
+.title .small { color: #f1e8dd; line-height: 1.75; }
+.title .small + .small { line-height: 1.45; opacity: 0.85; }
+[data-mode="title"] #world { cursor: pointer; }
 .title summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
 .title summary::-webkit-details-marker { display: none; }
 .title summary::before { content: "+"; width: 22px; color: var(--den); font-size: 1.375rem; line-height: 1; }
@@ -594,7 +613,7 @@ html.big .notes { --dong: 35px; }
   .power { left: calc(100% + var(--bezel) - 6px); }
   .power i { margin-left: 8px; }
   .put-away { left: 50%; right: auto; top: calc(100% + 24px); bottom: auto; min-height: 44px; padding-right: 18px; transform: translateX(-50%); }
-  #goal { top: auto; bottom: calc(116px + env(safe-area-inset-bottom)); max-width: calc(100vw - 40px); font-size: 1rem; }
+  #goal { top: auto; bottom: calc(180px + env(safe-area-inset-bottom)); max-width: calc(100vw - 40px); font-size: 1rem; }
   #banners { right: 10px; width: min(240px, 50vw); }
   #banners li:nth-child(n + 3), #banners .tile-icon { display: none; }
   #banners .notice { min-height: 48px; padding: 6px 12px 7px; }
@@ -609,11 +628,13 @@ html.big .notes { --dong: 35px; }
   #talk > div { max-height: calc(100dvh - 150px); }
   #talk .line { font-size: 1.125rem; }
   .answers { flex-direction: column; }
-  [data-mode="title"] .phone { inset: auto 0 0; width: 100%; max-height: 100dvh; box-shadow: 0 -4px 0 #f4f8f3, 0 -20px 50px rgb(0 0 0 / 0.5); }
-  .title .wall { grid-template-columns: minmax(110px, 38vw) 1fr; align-items: center; gap: 16px; padding: 18px 20px 16px; }
+  [data-mode="title"] .phone { inset: auto 0 0; width: 100%; max-height: 100dvh; background: linear-gradient(transparent, rgb(20 12 8 / 0.78) 70px, rgb(20 12 8 / 0.9)); }
+  #screen > .title { width: 100%; gap: 14px; padding: 56px 20px calc(16px + env(safe-area-inset-bottom)); }
+  .title .top { grid-template-columns: minmax(110px, 36vw) 1fr; align-items: center; gap: 18px; }
   .wordmark { width: 100%; }
+  .title .btn { min-height: 54px; }
+  .title .btn.main { min-height: 62px; font-size: 1.3125rem; }
   .title .lead { font-size: 1.0625rem; }
-  .title .menu { padding: 16px 20px 18px; }
   [data-mode="page"] #screen > section { padding: 24px 22px 26px; }
   .month h1 { margin: 0 -22px; padding-inline: 22px; }
   .page h1 { font-size: 1.75rem; }
@@ -652,8 +673,17 @@ html.big .notes { --dong: 35px; }
   #talk > div:has(.slip) .answers { flex-direction: column; align-self: end; }
   #talk > div { max-height: calc(100dvh - 56px); }
   .answers { flex-direction: row; }
-  [data-mode="title"] .phone { inset: 0 auto 0 0; width: 430px; max-height: none; }
-  .title .wall { grid-template-columns: 120px 1fr; }
+  [data-mode="title"] .phone { inset: 0 auto 0 0; width: 446px; max-height: none; }
+  #screen > .title { width: 100%; gap: 10px; padding: 14px 10px 14px max(24px, env(safe-area-inset-left)); }
+  .title .top { grid-template-columns: 92px 1fr; align-items: center; gap: 18px; }
+  .title .wordmark { width: 92px; }
+  .title .lead { font-size: 1rem; }
+  .title .menu { gap: 7px 10px; }
+  .title details:not([open]) { flex: none; }
+  .title summary { white-space: nowrap; }
+  .title .btn, .title .btn.main { min-height: 48px; padding-block: 6px; font-size: 1.125rem; }
+  .title .btn:is([data-act="awards"], [data-act="quit"], [data-act="install"]) { padding-inline: 12px; flex-wrap: nowrap; font-size: 0.9375rem; white-space: nowrap; }
+  .title .small { font-size: 0.875rem; line-height: 1.35; }
 }
 @media (max-width: 760px), (max-height: 520px) {
   body:has(#talk:not([hidden])) :is(#status, #banners) { visibility: hidden; }
@@ -678,8 +708,13 @@ html.big .notes { --dong: 35px; }
   .power.holding i::after, .phone:has(.holding)::after { animation-duration: 1s !important; }
 }
 /* Điện thoại nhỏ: thu gọn nút để còn thấy Abi đang diễn */
-@media (max-width: 600px) {
+@media (max-width: 600px), (max-height: 520px) {
   #talk.abi .answers { gap: 6px; margin-top: 10px; }
-  #talk.abi .answers .btn { min-height: 44px; padding: 6px 10px; font-size: 0.9375rem; }
+  #talk.abi { padding: 10px 12px 12px; }
+  #talk.abi > div { grid-template-columns: auto 1fr; }
+  #talk.abi .hint { grid-column: 1 / -1; grid-row: auto; }
+  /* Một hàng nút, vuốt ngang để xem tiếp */
+  #talk.abi .answers { mask-image: linear-gradient(90deg, #000 85%, transparent); flex-flow: row nowrap; margin-inline: -12px; padding-inline: 12px; overflow-x: auto; scrollbar-width: none; }
+  #talk.abi .answers .btn { flex: none; padding: 6px 12px; font-size: 0.9375rem; }
   #talk.abi .line { font-size: 1rem; }
 }

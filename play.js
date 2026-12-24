@@ -387,9 +387,13 @@ addEventListener("keydown", (e) => {
     return;
   }
   const code = keyOf(e);
+  // Đang giữ Ctrl để ngồi mà bấm phím đi thì đừng để trình duyệt hiểu là lưu trang, đánh dấu trang
+  if (e.ctrlKey && canWalk() && /^(Key[WASDEFQC]|Space)$/.test(code)) e.preventDefault();
   if (code === "KeyF" && !e.repeat) return act("togglePhone");
   if (!canWalk()) return;
   if (code === "KeyE" && !e.repeat) return use();
+  if (code === "KeyQ" && !e.repeat) return act("callAbi");
+  if ((e.key === "Control" || code === "KeyC") && !e.repeat) return (sat = { at: e.timeStamp, was: World.sitting }), World.sit();
   if (code === "Space") {
     e.preventDefault(); // không thì phím cách bấm luôn cái nút vừa bấm lúc nãy
     return World.jump();
@@ -397,8 +401,17 @@ addEventListener("keydown", (e) => {
   if (code.startsWith("Arrow")) e.preventDefault();
   if (code) World.input.keys.add(code);
 });
-addEventListener("keyup", (e) => e.code && World.input && releaseKey(e));
-addEventListener("blur", () => World.input?.keys.clear());
+addEventListener("keyup", (e) => {
+  if (e.code && World.input) releaseKey(e);
+  if (e.key !== "Control" && e.code !== "KeyC") return;
+  // Bấm nhanh một cái thì ngồi luôn, bấm cái nữa mới đứng. Giữ phím thì buông ra là đứng.
+  if (sat && !sat.was && e.timeStamp - sat.at > 350) World.sit(false);
+  sat = null;
+});
+let sat = null; // đang giữ phím ngồi
+// Ctrl + W là phím tắt đóng trang, game không chặn được. Đang giữ Ctrl để ngồi thì nhờ trình duyệt hỏi lại một câu trước khi đóng.
+addEventListener("beforeunload", (e) => sat && run && e.preventDefault());
+addEventListener("blur", () => (World.input?.keys.clear(), setTimeout(() => (sat = null), 500)));
 
 worldEl.addEventListener("click", (e) => {
   if (isTouch || !canWalk()) return;
@@ -418,6 +431,7 @@ addEventListener("mousemove", (e) => {
 });
 useEl.addEventListener("click", () => use());
 document.getElementById("jump").addEventListener("pointerdown", () => canWalk() && World.jump());
+document.getElementById("sit").addEventListener("pointerdown", () => canWalk() && World.sit());
 
 // ---------- Màn cảm ứng: ngón trái đi, ngón phải nhìn, chạm vào đồ vật để bấm ----------
 

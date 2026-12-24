@@ -296,15 +296,15 @@ function makeGags(scene, { me, solids, dog, tell, crowd }) {
       carry = 20;
       loot.held = true;
       loot.awake = false;
-      dog.head.add(loot.g);
-      loot.g.position.set(0, -0.07, 0.25);
+      dog.mouth.add(loot.g);
+      loot.g.position.set(0, -0.05, 0.245);
     } else if (prey.kind === "dep") {
       loot = prey;
       carry = 14;
       loot.held = true;
       loot.awake = false;
-      dog.head.add(loot.g);
-      loot.g.position.set(0, -0.06, 0.17);
+      dog.mouth.add(loot.g);
+      loot.g.position.set(0, -0.045, 0.19);
       loot.g.rotation.set(0, PI / 2, 0.15);
       tell("steal");
     } else launch(prey, me.x - q.x, me.z - q.z, 3.6); // hất bóng trả lại cho bạn

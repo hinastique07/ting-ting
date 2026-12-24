@@ -27,6 +27,7 @@ const coin = (cls = "") => `<svg class="coin ${cls}" viewBox="-20 -20 40 40" ari
 const WORD = "M8 14H84M46 14V120M112 52V120M146 120V50M146 80C146 60 160 50 177 50C196 50 206 62 206 82V120M296 85a34 34 0 1 1-68 0a34 34 0 1 1 68 0M296 50V128C296 152 281 160 262 160C248 160 239 156 232 149";
 const signCoin = (cls, x, y) => `<svg x="${x - 20}" y="${y - 20}" width="40" height="40" overflow="visible">${coin(cls)}</svg>`;
 const WORDMARK = `<svg class="wordmark" viewBox="-8 -6 386 330" aria-hidden="true">
+    <g class="edge"><path d="${WORD}"/><path d="${WORD}" transform="translate(64 146)"/></g>
     <g class="shade"><path d="${WORD}"/><path d="${WORD}" transform="translate(64 146)"/></g>
     <g class="paint"><path d="${WORD}"/><path d="${WORD}" transform="translate(64 146)"/></g>
     <g class="wave"><path d="M139 4A30 30 0 0 1 143 22M152-3A45 45 0 0 1 158 20"/><path d="M203 151A30 30 0 0 1 207 167"/></g>
