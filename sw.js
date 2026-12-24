@@ -1,6 +1,6 @@
 // Giúp game mở được khi mất mạng: có mạng thì lấy bản mới, mất mạng thì dùng bản đã lưu.
 const CACHE = "ting-ting";
-const FILES = ["./", "style.css", "three.min.js", "content.js", "hai.js", "cases.js", "rules.js", "sound.js", "faces.js", "people.js", "lens.js", "scenery.js", "alley.js", "gags.js", "world.js", "shift.js", "apps.js", "play.js", "fun.js", "game.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const FILES = ["./", "index.html", "style.css", "three.min.js", "content.js", "hai.js", "cases.js", "rules.js", "sound.js", "faces.js", "people.js", "lens.js", "scenery.js", "alley.js", "gags.js", "world.js", "shift.js", "apps.js", "play.js", "fun.js", "game.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));

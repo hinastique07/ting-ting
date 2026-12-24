@@ -2,12 +2,12 @@
 
 const LOOKS = {
   me: { skin: "#dba982", hair: "#2b2422", shirt: "#a83f4c", pants: "#3a3236", bg: "#e9c7a8", style: "bun", age: true, lash: true },
-  linh: { skin: "#f2c6a0", hair: "#5a3322", shirt: "#e2873f", pants: "#4a6488", bg: "#f3dba4", style: "long", lash: true },
-  khang: { skin: "#dda97d", hair: "#1f1c20", shirt: "#3a72b8", pants: "#3b3f47", bg: "#a9c6e0", style: "messy", shorts: true },
+  linh: { skin: "#f2c6a0", hair: "#5a3322", shirt: "#8cc6ea", pants: "#4a6488", bg: "#f3dba4", style: "long", lash: true, jersey: { front: "10", back: ["LINH", "10"], ink: "#1d3270", trim: "#ffffff", stripe: "#f6fafc" } },
+  khang: { skin: "#dda97d", hair: "#1f1c20", shirt: "#1d1d22", pants: "#3b3f47", bg: "#a9c6e0", style: "messy", shorts: true, jersey: { front: "T1", back: ["KHANG", "0/10"], ink: "#ea3340", trim: "#ea3340" } },
   vy: { skin: "#f4cdab", hair: "#1a191f", shirt: "#e9e4d6", pants: "#2c3038", bg: "#b9d6c4", style: "bob", apron: "#24695d", lash: true },
   quan: { skin: "#e6b690", hair: "#242022", shirt: "#eef1f4", pants: "#2f3c57", bg: "#c5b8dc", style: "neat", glasses: true, tie: "#b23a48" },
   di: { skin: "#e2b088", hair: "#6b3b2b", shirt: "#c8578a", pants: "#5a4a63", bg: "#f2c4d4", style: "curly", age: true, lash: true },
-  bac: { skin: "#c6946a", hair: "#cfccc5", shirt: "#ebe8dc", pants: "#59606b", bg: "#c9c3a5", style: "short", age: true, mustache: true },
+  bac: { skin: "#c6946a", hair: "#cfccc5", shirt: "#b8142a", pants: "#59606b", bg: "#c9c3a5", style: "short", age: true, mustache: true, jersey: { front: "Snapdragông", back: ["BÁC", "7"], ink: "#ffffff", trim: "#ffffff", polo: true } },
   co: { skin: "#cc9a70", hair: "#2b2422", shirt: "#8a62a8", pants: "#2c2a30", bg: "#d8cce0", style: "bun", age: true, hat: true, long: true, lash: true },
   khach: { skin: "#dfae84", hair: "#2a211f", shirt: "#7a8b57", pants: "#4b4a46", bg: "#ccd6b4", style: "short" },
   khach2: { skin: "#efc6a2", hair: "#43291e", shirt: "#e0b83f", pants: "#41546e", bg: "#eadca8", style: "long", lash: true },
@@ -15,6 +15,8 @@ const LOOKS = {
   khach4: { skin: "#eec09a", hair: "#2a1d1a", shirt: "#d0688a", pants: "#ded8cc", bg: "#eac4cf", style: "bob", lash: true },
   la: { skin: "#3b4f49", hair: "#22332e", shirt: "#22332e", pants: "#22332e", bg: "#8fa39b", style: "short", blank: true },
 };
+
+// jersey: áo đấu. front, back là chữ in trước ngực và sau lưng, ink màu chữ, trim màu viền, stripe màu sọc, polo là áo MU hàng chợ: cổ bẻ, bốn sọc, nhà tài trợ sai chính tả.
 
 // Vẽ mặt lên khung vuông 256 x 256. eyes: "open" hoặc "shut". mouth: "rest" hoặc "talk"
 function drawFace(c, look, eyes = "open", mouth = "rest") {

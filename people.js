@@ -128,6 +128,148 @@ const People = (() => {
     return t;
   }
 
+  const STRIPES = [-0.027, -0.009, 0.009, 0.027]; // bốn sọc trên vai và tay áo hàng chợ
+  const shape = (c, color, points) => {
+    c.fillStyle = color;
+    c.beginPath();
+    points.forEach(([x, y]) => c.lineTo(x, y));
+    c.fill();
+  };
+  // Hàng chợ: hãng áo dư một sọc, biểu tượng nhà tài trợ méo thành hình thoi
+  function fakeBrands(c, ink, shirt) {
+    for (let i = 0; i < 4; i++) {
+      const x = 140 + i * 15, top = 176 - i * 11;
+      shape(c, ink, [[x, top], [x + 10, top - 6], [x + 10 + (192 - top) * 0.5, 192], [x + (192 - top) * 0.5, 192]]);
+    }
+    // Hình thoi bo góc, bên trong là ngọn lửa xoáy
+    c.save();
+    c.translate(256, 262);
+    c.rotate(Math.PI / 4);
+    c.beginPath();
+    c.roundRect(-29, -29, 58, 58, 17);
+    c.fill();
+    c.restore();
+    c.fillStyle = shirt;
+    c.beginPath();
+    c.moveTo(243, 233);
+    c.bezierCurveTo(266, 240, 284, 256, 276, 276);
+    c.bezierCurveTo(270, 292, 246, 292, 238, 277);
+    c.bezierCurveTo(250, 284, 262, 279, 262, 268);
+    c.bezierCurveTo(262, 254, 240, 254, 243, 233);
+    c.fill();
+  }
+  // Huy hiệu MU vẽ tay: hai dải chữ cong, hai quả bóng, khiên có con thuyền và quỷ đỏ
+  function crest(c, x, y) {
+    const [gold, red, dark] = ["#fbd52c", "#c8141c", "#1c1210"];
+    c.save();
+    c.translate(x, y);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    // Dải chữ: cung tròn tâm (0, cy), chữ xoay theo cung
+    const ribbon = (text, cy, r, mid, half, step) => {
+      for (const [color, w, more] of [[dark, 19, 0.06], [gold, 16.5, 0.035], [red, 13.5, 0]]) {
+        c.strokeStyle = color;
+        c.lineWidth = w;
+        c.lineCap = "butt";
+        c.beginPath();
+        c.arc(0, cy, r, mid - half - more, mid + half + more);
+        c.stroke();
+      }
+      c.fillStyle = gold;
+      c.font = '900 11px "Segoe UI", system-ui, sans-serif';
+      const side = mid < 0 ? 1 : -1;
+      [...text].forEach((letter, i) => {
+        const t = mid + side * (i - (text.length - 1) / 2) * step;
+        c.save();
+        c.translate(Math.cos(t) * r, cy + Math.sin(t) * r);
+        c.rotate(t + (side * Math.PI) / 2);
+        c.fillText(letter, 0, 0.5);
+        c.restore();
+      });
+    };
+    ribbon("MANCHESTER", 6, 38, -Math.PI / 2, 1.08, 0.215);
+    ribbon("UNITED", -6, 38, Math.PI / 2, 0.95, 0.24);
+    // Khiên
+    const shield = (color, k) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(-18 * k, -21 * k);
+      c.lineTo(18 * k, -21 * k);
+      c.lineTo(18 * k, 6 * k);
+      c.quadraticCurveTo(16 * k, 18 * k, 0, 26 * k);
+      c.quadraticCurveTo(-16 * k, 18 * k, -18 * k, 6 * k);
+      c.fill();
+    };
+    shield(dark, 1.1);
+    shield(gold, 1);
+    shape(c, red, [[-16, -19], [16, -19], [16, -6], [-16, -6]]);
+    shape(c, gold, [[-10, -11], [10, -11], [7, -7.5], [-7, -7.5]]);
+    for (const [a, h] of [[-6, 4.5], [0, 6], [6, 4.5]]) shape(c, gold, [[a - 2.4, -12], [a + 2.4, -12], [a + 1.8, -12 - h], [a - 1.8, -12 - h]]);
+    // Quỷ đỏ cầm đinh ba
+    c.fillStyle = red;
+    c.beginPath();
+    c.arc(0, -0.5, 2.8, 0, 7);
+    c.fill();
+    shape(c, red, [[-2.8, -1], [-4.4, -5], [-0.8, -3]]);
+    shape(c, red, [[2.8, -1], [4.4, -5], [0.8, -3]]);
+    shape(c, red, [[-3.6, 2.5], [3.6, 2.5], [2.4, 10], [4.6, 18], [2, 18], [0, 12], [-2, 18], [-4.6, 18], [-2.4, 10]]);
+    c.strokeStyle = red;
+    c.lineWidth = 1.4;
+    c.beginPath();
+    for (const [a, b, d, e] of [[3, 3.5, 8, 7], [-3, 3.5, -7, 0], [9, -2, 9, 14], [6.5, 1, 6.5, -4], [11.5, 1, 11.5, -4], [6.5, 1, 11.5, 1], [-2.5, 11, -8, 9]]) c.moveTo(a, b), c.lineTo(d, e);
+    c.stroke();
+    // Hai quả bóng
+    for (const s of [-1, 1]) for (const [color, r] of [[dark, 7.4], [gold, 6.2], [dark, 1.9]]) {
+      c.fillStyle = color;
+      c.beginPath();
+      c.arc(s * 38, 0, r, 0, 7);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  // Áo đấu quấn quanh thân: một phần tư đầu tấm vải là trước ngực, ba phần tư là sau lưng
+  function jerseyMap({ shirt, jersey: { front, back, ink, trim, stripe, polo } }) {
+    const cv = document.createElement("canvas");
+    const fine = polo ? 2 : 1; // áo có huy hiệu thì vẽ nét gấp đôi
+    cv.width = 1024 * fine;
+    cv.height = 640 * fine;
+    const c = cv.getContext("2d");
+    c.scale(fine, fine);
+    c.fillStyle = shirt;
+    c.fillRect(0, 0, 1024, 640);
+    c.fillStyle = stripe;
+    if (stripe) for (let x = 32; x < 1024; x += 128) c.fillRect(x, 0, 64, 640);
+    c.fillStyle = trim;
+    c.fillRect(0, 618, 1024, 22);
+    c.textAlign = "center";
+    c.fillStyle = ink;
+    c.strokeStyle = shirt;
+    c.lineWidth = 16;
+    c.lineJoin = "round";
+    const print = (text, x, y, size) => {
+      c.font = `900 ${size}px "Segoe UI", system-ui, sans-serif`;
+      c.strokeText(text, x, y, 330);
+      c.fillText(text, x, y, 330);
+    };
+    if (polo) {
+      fakeBrands(c, ink, shirt);
+      crest(c, 352, 172);
+      c.strokeStyle = shirt;
+      c.lineWidth = 1;
+      c.fillStyle = ink;
+      c.textBaseline = "alphabetic";
+      print(front, 256, 350, 41);
+      c.lineWidth = 16;
+    } else print(front, 256, 300, 170);
+    print(back[0], 768, 210, 78);
+    print(back[1], 768, 440, 240);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  }
+
   function make(id, { sit = false, doing = sit ? "sit" : "stand", prop } = {}) {
     const look = LOOKS[id];
     const g = new THREE.Group();
@@ -148,7 +290,7 @@ const People = (() => {
     const body = [
       [new THREE.LatheGeometry(line.map(([r, y]) => new THREE.Vector2(r, y)), 20), look.shirt, at(0, 0, 0, { sz: 0.7 })],
       [new THREE.CylinderGeometry(0.046, 0.05, 0.12, 12), look.skin, at(0, 0.53, 0.004)],
-      [new THREE.TorusGeometry(0.056, 0.013, 7, 16), look.apron ? "#cfc9b8" : look.shirt, at(0, 0.503, 0.004, { rx: Math.PI / 2, sz: 1 })],
+      [new THREE.TorusGeometry(0.056, 0.013, 7, 16), look.apron ? "#cfc9b8" : look.jersey && !look.jersey.polo ? look.jersey.trim : look.shirt, at(0, 0.503, 0.004, { rx: Math.PI / 2, sz: 1 })],
       [orb(0.13), look.pants, at(0, -0.045, 0, { sx: 1.04, sy: 0.62, sz: 0.76 })],
       // Cầu vai: nối thân với hai tay áo cho liền dáng
       [new THREE.CapsuleGeometry(0.061, 0.25, 8, 18), look.shirt, at(0, 0.42, -0.002, { rz: Math.PI / 2, sz: 1.16 })],
@@ -162,8 +304,21 @@ const People = (() => {
       body.push([new THREE.BoxGeometry(0.03, 0.22, 0.012), look.tie, at(0, 0.32, 0.112, { rx: 0.04 })]);
       body.push([orb(0.02, 8), look.tie, at(0, 0.45, 0.095)]);
     }
-    if (!look.apron && !look.tie && !look.blank) for (const y of [0.1, 0.2, 0.3, 0.4]) body.push([orb(0.008, 6), "#f4efe4", at(0, y, 0.7 * (y < 0.25 ? 0.137 * slim : 0.156 * slim) + 0.001)]);
+    if (!look.apron && !look.tie && !look.blank && !look.jersey) for (const y of [0.1, 0.2, 0.3, 0.4]) body.push([orb(0.008, 6), "#f4efe4", at(0, y, 0.7 * (y < 0.25 ? 0.137 * slim : 0.156 * slim) + 0.001)]);
+    if (look.jersey?.polo) {
+      const { trim } = look.jersey;
+      body.push([new THREE.CylinderGeometry(0.057, 0.088, 0.046, 24, 1, true, 0.3, Math.PI * 2 - 0.6), look.shirt, at(0, 0.5, 0.004)]);
+      body.push([new THREE.CylinderGeometry(0.0785, 0.0885, 0.014, 24, 1, true, 0.3, Math.PI * 2 - 0.6), trim, at(0, 0.4855, 0.004)]);
+      body.push([new THREE.TorusGeometry(0.087, 0.0025, 6, 30, Math.PI * 2 - 0.6), "#16161a", at(0, 0.479, 0.004, { rx: Math.PI / 2, rz: Math.PI / 2 + 0.3 })]);
+      for (const z of STRIPES) for (const s of [-1, 1]) body.push([new THREE.CapsuleGeometry(0.0045, 0.072, 4, 8), trim, at(s * 0.12, 0.486 - z * z * 6, z, { rz: s * 1.31 })]);
+    }
     chest.add(bake(body));
+    if (look.jersey) {
+      const cloth = new THREE.Mesh(lathe(1.015, -Math.PI / 2, Math.PI * 2, 32), rim(new THREE.MeshLambertMaterial({ map: jerseyMap(look) })));
+      cloth.scale.z = 0.71;
+      cloth.receiveShadow = true;
+      chest.add(cloth);
+    }
 
     // Tay
     const arms = [], fore = [];
@@ -173,6 +328,17 @@ const People = (() => {
         [orb(0.0575), look.shirt, at(0, -0.006, 0)],
         [new THREE.CylinderGeometry(0.0565, look.long ? 0.046 : 0.056, look.long ? 0.23 : 0.15, 16), look.shirt, at(s * 0.002, look.long ? -0.12 : -0.085, 0)],
         [pill(0.037, 0.17), look.long ? look.shirt : look.skin, at(0, -0.14, 0)],
+        ...(look.jersey ? [[new THREE.CylinderGeometry(0.0575, 0.0575, 0.014, 16), look.jersey.trim, at(s * 0.002, -0.155, 0)]] : []),
+        ...(look.jersey?.polo ? [
+          [new THREE.CylinderGeometry(0.0582, 0.0582, 0.004, 16), "#16161a", at(s * 0.002, -0.155, 0)],
+          ...STRIPES.flatMap((z) => {
+            const r = Math.sqrt(0.0585 ** 2 - z * z);
+            return [
+              [new THREE.TorusGeometry(r, 0.0045, 6, 10, Math.PI / 2), look.jersey.trim, at(0, -0.006, z, { ry: s < 0 ? Math.PI : 0 })],
+              [new THREE.CapsuleGeometry(0.0045, 0.13, 4, 8), look.jersey.trim, at(s * r, -0.075, z)],
+            ];
+          }),
+        ] : []),
       ]));
       const elbow = joint(shoulder, 0, -0.245, 0);
       elbow.add(bake([

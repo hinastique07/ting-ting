@@ -142,7 +142,8 @@ body:not(.touch) .answers .btn::before { counter-increment: n; content: counter(
 #murmur.award { background: var(--den); color: var(--muc); }
 #murmur.award b { color: inherit; font-size: 1.1875rem; font-weight: 800; }
 .phone-on #murmur { z-index: 4; }
-.phone-on #murmur, body:has(#talk:not([hidden])) #murmur { top: calc(84px + env(safe-area-inset-top)); bottom: auto; }
+.phone-on #murmur, .phone-on #murmur b { font-size: 1rem; }
+.phone-on #murmur, body:has(#talk:not([hidden])) #murmur { top: calc(8px + env(safe-area-inset-top)); bottom: auto; }
 [data-mode="page"].phone-on #murmur { top: auto; bottom: 28px; }
 
 /* ---------- Khung điện thoại: máy cũ, ốp dẻo xanh đã sờn góc ---------- */

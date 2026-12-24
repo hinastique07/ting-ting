@@ -27,6 +27,7 @@ const isTalking = () => !talkEl.hidden;
 const canWalk = () => !!run && !phoneIsOn() && !isTalking() && !fadeEl.classList.contains("on");
 
 function openPhone() {
+  if (!phoneIsOn()) Fun.hush(); // mở máy lên thì cất câu đang nói dở, khỏi che màn hình
   document.body.classList.add("phone-on");
   if (document.pointerLockElement) document.exitPointerLock();
 }

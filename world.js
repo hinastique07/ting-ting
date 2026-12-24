@@ -380,13 +380,6 @@ const World = (() => {
   // ---------- Con Abi, chó của xóm ----------
 
   const dog = (() => {
-    if (People.makeDog) {
-      const d = People.makeDog();
-      d.g.position.set(-0.6, 0, 24.8);
-      d.g.rotation.y = 0.8;
-      scene.add(d.g);
-      return { happy: 0, follow: 0, step: 0, ...d };
-    }
     const { bake, at, pill, orb } = People;
     const [fur, tan] = ["#2b2623", "#b9854f"];
     const g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group();
@@ -396,6 +389,8 @@ const World = (() => {
       [orb(0.108), fur, at(0, 0.385, 0.16, { sy: 1.12 })],
       [orb(0.07), tan, at(0, 0.33, 0.245, { sy: 1.2, sz: 0.6 })],
       [pill(0.055, 0.1), fur, at(0, 0.47, 0.25, { rx: 0.7 })],
+      [new THREE.TorusGeometry(0.066, 0.014, 8, 20), "#d8323c", at(0, 0.49, 0.262, { rx: -0.85 })],
+      [orb(0.021, 10), "#f6c445", at(0, 0.425, 0.318)],
     ]));
     head.position.set(0, 0.555, 0.3);
     body.add(head);
