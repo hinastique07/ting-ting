@@ -304,6 +304,8 @@ function syncWorld() {
     World.setRain(isRainy(g));
     World.odd(Shift.on ? (Shift.sticker ? "qr" : null) : oddNow(g));
     World.keepsakes(g.keeps);
+    World.dogWear(run.fun.abiDo ?? "");
+    World.wardrobe(g.week ?? 0);
     World.mark(Shift.on || run.intro ? [] : helpers());
   }
   const unread = run.unread.length + (run.momReady ? 1 : 0);

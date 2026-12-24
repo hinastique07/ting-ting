@@ -958,13 +958,14 @@ function buildAlley(scene) {
     out.feast = g;
   }
 
+  const H = makeHouses(kit, sign, { plant, glow: out.glow });
   alley();
   grocery();
   gates();
   cafe();
   room();
   kit.flush();
-  out.street = buildStreet(scene, { kit, sign, tree, stool, motorbike });
+  out.street = buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H });
   oddities();
   feast();
 

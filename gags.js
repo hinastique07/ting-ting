@@ -53,7 +53,7 @@ function makeGags(scene, { me, solids, dog, tell, crowd, cars }) {
   const GOALS = [GOAL, { x: -15.6, z: 64.6, half: 1.22, high: 1.26 }]; // cái sau là khung thành ở sân trường
   // Ngoài phố với bờ kênh thì rộng, trong hẻm chỉ có lòng hẻm là chó với bóng được chạy
   const outside = (z) => z > 38 || z < 2;
-  const reachable = ({ x, z }) => Math.abs(x) < (outside(z) ? 24.5 : 2.2);
+  const reachable = ({ x, z }) => (outside(z) ? x > -24.5 && x < (z < 2 ? 40 : 63.5) : Math.abs(x) < 2.2 || (x > 29.6 && x < 36.4));
   {
     const m = makeBatch(scene);
     for (const s of [-1, 1]) {

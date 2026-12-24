@@ -39,7 +39,7 @@ const Fun = (() => {
   let saved; // danh hiệu của mọi ván trước, đọc từ máy khi cần lần đầu
   const won = () => (saved ??= store.get(SAVE_AS) ?? []);
   // Đếm tới mốc nào thì được danh hiệu nào
-  const GOALS = { te: { 1: "te_1", 5: "te_5" }, da: { 20: "da_20" }, cho: { 20: "vuot_cho_20" }, cua: { 3: "go_cua_het" }, vit: { 10: "vit_10" }, phasai: { 3: "pha_sai_3" }, matly: { 1: "dua_ly_khong_tien" }, nghioan: { 3: "nghi_oan_3" }, cakhia: { 3: "ca_khia_5" }, ban: { 7: "ban_7", 10: "ban_10" }, bien: { [HAI.signs.length]: "doc_het_bien" }, nguon: { 12: "bam_nguon_lien_tuc" } };
+  const GOALS = { te: { 1: "te_1", 5: "te_5" }, da: { 20: "da_20" }, cho: { 20: "vuot_cho_20" }, cua: { 3: "go_cua_het" }, vit: { 10: "vit_10" }, phasai: { 3: "pha_sai_3" }, matly: { 1: "dua_ly_khong_tien" }, nghioan: { 3: "nghi_oan_3" }, cakhia: { 3: "ca_khia_5" }, ban: { 7: "ban_7", 10: "ban_10" }, bien: { [HAI.signs.length]: "doc_het_bien" }, nguon: { 12: "bam_nguon_lien_tuc" }, xe: { 1: "xe_1" }, gau: { 1: "gau_1" }, an: { 8: "an_8" } };
 
   // quiet: chỉ ghi lại, không hiện lên (dùng lúc tổng kết)
   function award(when, quiet) {
@@ -74,10 +74,17 @@ const Fun = (() => {
 
   // ---------- Trò trong thế giới 3D ----------
 
+  // Bị xe quệt: tài xế xin lỗi trước, rồi nhắc nhau cách qua đường
+  function driver() {
+    const [sorry, tip] = [next("xinloi", HAI.bump.sorry), next("nhacxe", HAI.bump.tip)];
+    setTimeout(() => (murmur(`<b>Bác tài</b>${sorry}`), Sound.speak("khach3", sorry)), 1500);
+    setTimeout(() => run && murmur(tip), 5600);
+  }
   const KICKS = ["ghe", "dep", "lon", "bong"];
   function onGag(kind) {
     if (!run) return;
     if (kind === "slip") return count("te"), line(next("slip", HAI.slip));
+    if (kind === "bump") return count("xe"), driver();
     if (kind === "duck") return count("vit"), line(next("duck", HAI.duck));
     if (kind === "rooster") return line(next("rooster", HAI.rooster));
     if (kind === "fetch") return Sound.play("bark"), World.dogTrick("moi", 3), closer(2), count("nhatbong"), line(next("fetch", HAI.abi.fetch));
@@ -130,7 +137,6 @@ const Fun = (() => {
     [["01", 11.2], ["02", 13.4], ["03", 15.6]].forEach(([room, z]) => World.thing(`Gõ cửa phòng ${room}`, [-2.32, 0.5, z], [0.24, 1.5, 0.95], "knockDoor", room, ready));
     const stare = (label, at, size, id) => World.thing(label, at, size, "stare", id, ready);
     stare("Mở nồi cơm", [-5.98, 0.7, 22.6], [0.4, 0.35, 0.4], "noicom");
-    stare("Ngó cây quạt", [-3, 0.7, 20.3], [0.45, 0.7, 0.45], "tivi_quat");
     stare("Mở tủ quần áo", [-6.55, 0.2, 21.55], [1, 1.4, 0.7], "tuquanao");
     stare("Mở laptop", [-4.78, 0.74, 17.5], [0.45, 0.32, 0.35], "laptop");
     stare("Nhìn thùng rác", [1.98, 0, 36.2], [0.55, 0.9, 0.6], "thungrac");
@@ -375,7 +381,7 @@ const Fun = (() => {
     },
     abiBall() {
       endTalk();
-      if (Math.abs(World.me.x) > 2.4) return murmur(HAI.abi.indoor);
+      if (["phong", "quan", "tiem"].includes(place)) return murmur(HAI.abi.indoor);
       if (!World.gags.throwBall()) return murmur(HAI.abi.busy);
       World.look(0, 0);
       Sound.play("boing");

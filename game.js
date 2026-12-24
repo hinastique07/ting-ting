@@ -509,6 +509,7 @@ const withCase = (fn) => (id) => fn(caseById(id), threadOf(caseById(id)));
 
 const actions = {
   ...Fun.actions,
+  ...Toys.actions,
   title: titleScreen,
   home: homeScreen,
   wake: () => wake(),
@@ -1022,7 +1023,8 @@ if (location.protocol.startsWith("http")) navigator.serviceWorker?.register("sw.
 async function boot() {
   if (settings.quality !== 1) World.quality(settings.quality);
   await World.warm();
-  for (const id of Object.keys(LOOKS)) {
+  // Chỉ chụp trước người có trong điện thoại. Người bán ngoài chợ thì lần đầu nói chuyện mới chụp, cho đỡ phải chờ
+  for (const id of ["me", "la", ...PEOPLE_IDS]) {
     portrait(id);
     await new Promise((next) => setTimeout(next));
   }

@@ -368,6 +368,33 @@ const Sound = (() => {
       hiss(bus.effects, { at: at + 0.42, type: "highpass", hz: 5200, vol: 0.3, decay: 0.7 });
       tone(bus.effects, { at: at + 0.42, hz: 95, to: 45, vol: 0.5, decay: 0.2 });
     },
+    // Cửa tự động của tiệm 11/7: ba nốt đi lên
+    dingdong(at) {
+      [[0, 659], [0.17, 784], [0.36, 1047]].forEach(([wait, hz]) => tone(bus.bell, { at: at + wait, hz, type: "triangle", vol: 0.2, attack: 0.006, hold: 0.05, decay: 0.5 }));
+    },
+    // Vỗ trái dưa hấu
+    dua(at) {
+      for (const wait of [0, 0.19]) tone(bus.effects, { at: at + wait, hz: 150, to: 88, vol: 0.7, decay: 0.15 });
+    },
+    // Trống trường
+    trong(at) {
+      for (const [wait, loud] of [[0, 1], [0.42, 0.85], [0.72, 0.7]]) tone(bus.effects, { at: at + wait, hz: 118, to: 62, vol: 0.9 * loud, decay: 0.5 }), hiss(bus.effects, { at: at + wait, hz: 420, vol: 0.3 * loud, decay: 0.07 });
+    },
+    // Chuông xe đạp: kính coong
+    belling(at) {
+      for (const [wait, hz] of [[0, 2350], [0.07, 2350], [0.3, 1980], [0.37, 1980]]) for (const k of [1, 2.76]) tone(bus.bell, { at: at + wait, hz: hz * k, vol: 0.12 / k, decay: 0.55 });
+    },
+    pour(at) {
+      for (let i = 0; i < 12; i++) tone(bus.effects, { at: at + i * 0.055 + between(0, 0.03), hz: between(520, 900), to: between(900, 1500), vol: 0.09, attack: 0.006, decay: 0.07 });
+      hiss(bus.effects, { at, hz: 1400, q: 0.7, vol: 0.12, attack: 0.05, decay: 0.7 });
+    },
+    whoosh(at) {
+      hiss(bus.effects, { at, hz: 380, to: 1500, q: 0.8, vol: 0.34, attack: 0.16, decay: 0.45 });
+    },
+    // Bồ câu vỗ cánh
+    flap(at) {
+      for (let i = 0; i < 16; i++) hiss(bus.effects, { at: at + i * 0.062 + between(0, 0.02), hz: between(700, 1100), vol: 0.2 * (1 - i / 18), attack: 0.012, decay: 0.045 });
+    },
     // Kèn xịt, lúc thua mà vẫn phải cười.
     fail(at) {
       [[0, 311], [0.3, 294], [0.6, 277]].forEach(([wait, hz]) => tone(bus.bell, { at: at + wait, hz, type: "sawtooth", filters: [filter("lowpass", 950, 3)], vol: 0.26, attack: 0.03, hold: 0.14, decay: 0.1 }));
@@ -474,7 +501,7 @@ const Sound = (() => {
   // ---------- Giọng nói ----------
 
   // Nói líu lo: mỗi chữ cái kêu một tiếng rất ngắn, cao và nhanh. Độ cao là của từng người, lên hay xuống thì theo dấu của chữ.
-  const VOICES = { linh: 262, vy: 236, me: 214, di: 222, co: 204, khang: 142, quan: 158, bac: 108, school: 186, khach: 134, khach2: 192, khach3: 122, khach4: 244 };
+  const VOICES = { linh: 262, vy: 236, me: 214, di: 222, co: 204, khang: 142, quan: 158, bac: 108, school: 186, khach: 134, khach2: 192, khach3: 122, khach4: 244, habibo: 136, tam: 208, bay: 116, sau: 184, mai: 252, tu: 198, hung: 150, loc: 126, chay: 162, ut: 320, ti: 300 };
   // Dấu: [cao độ lúc đầu, lúc cuối]
   const TONES = { "\u0301": [1, 1.3], "\u0300": [0.92, 0.78], "\u0309": [0.94, 0.84], "\u0303": [0.95, 1.24], "\u0323": [0.9, 0.7] };
   // Miệng mở kiểu nào thì vang ở ba khúc nào [hz]. ă, â, ê, ô, ơ, ư đọc khác a, e, o, u nên có hàng riêng
@@ -680,13 +707,13 @@ const Sound = (() => {
     const calm = { binh: 1, am: 0.8, cang: 0.35, im: 0.4 }[mood]; // lúc căng thì cả xóm như lùi ra xa
     const hiding = rain ? 0.25 : 1; // mưa thì chim với dế trốn hết
     return {
-      city: calm * (night ? 0.45 : 1) * (place === "pho" ? 1.7 : place === "kenh" ? 0.6 : 1),
+      city: calm * (night ? 0.45 : 1) * ({ pho: 1.7, vuon: 1.1, kenh: 0.6 }[place] ?? 1),
       water: place === "kenh" ? calm : 0,
       birds: calm * hiding * ({ sang: 1, chieu: 0.3 }[time] ?? 0),
       crickets: calm * hiding * (night ? 1 : time === "toi" ? 0.5 : 0),
       rain: rain ? calm : 0,
-      cafe: place === "quan" ? calm * (night ? 0.4 : 1) : 0,
-      fan: place === "phong" && time !== "tat" ? calm : 0, // cúp điện thì quạt đứng
+      cafe: { quan: 1, cho: 0.9, tiem: 0.35 }[place] ? { quan: 1, cho: 0.9, tiem: 0.35 }[place] * calm * (night ? 0.4 : 1) : 0,
+      fan: (place === "phong" || place === "tiem") && time !== "tat" ? calm : 0, // cúp điện thì quạt đứng
     };
   }
 
@@ -702,7 +729,7 @@ const Sound = (() => {
       layer.level = level;
       glide(layer.gain.gain, level);
     }
-    glide(bus.outside.frequency, { phong: 750, quan: 5000 }[scene.place] ?? 16000);
+    glide(bus.outside.frequency, { phong: 750, tiem: 1300, quan: 5000 }[scene.place] ?? 16000);
     glide(bus.effects.gain, on ? volume("effectVol") : 0, 0.1);
     glide(bus.voices.gain, on ? volume("voiceVol") : 0, 0.1);
     glide(bus.ambience.gain, 0.4 * volume("airVol"), 0.1);
