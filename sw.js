@@ -1,0 +1,22 @@
+// Giúp game mở được khi mất mạng: có mạng thì lấy bản mới, mất mạng thì dùng bản đã lưu.
+const CACHE = "ting-ting";
+const FILES = ["./", "style.css", "content.js", "rules.js", "game.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+});
+
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  e.respondWith(
+    fetch(e.request)
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          e.waitUntil(caches.open(CACHE).then((cache) => cache.put(e.request, copy)));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
+});
