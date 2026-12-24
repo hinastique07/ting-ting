@@ -4,25 +4,37 @@ Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn ngh
 
 **Chơi ngay:** https://hinastique07.github.io/ting-ting/
 
-Ting Ting là game web cho cuộc thi Cosmo Hacks. Bạn là sinh viên năm nhất, nhận những lời nhờ vả qua điện thoại và phải tự trả lời hai câu hỏi: **có đúng người không, và chuyện có thật không?** "Ting ting" là tiếng báo có tiền về tài khoản.
+Ting Ting là game web cho cuộc thi Cosmo Hacks. Bạn là sinh viên năm nhất, sống trong một xóm trọ 3D, đi làm thêm ở quán cà phê và nhận những lời nhờ vả qua điện thoại. Lời nhờ nào cũng đặt ra hai câu hỏi: **có đúng người không, và chuyện có thật không?** "Ting ting" là tiếng báo có tiền về tài khoản.
 
-*Ting Ting is a web game about phone scams that target students in Vietnam. Every request for help raises two questions: is this really the person you know, and is the story true? The game is in Vietnamese for now.*
+*Ting Ting is a 3D web game about phone scams that target students in Vietnam. You live in a small rental alley, work café shifts, and get requests for help on your phone. Each one raises two questions: is this really the person you know, and is the story true? The game is in Vietnamese for now.*
 
 ## Có gì trong game
 
-- Hai cách chơi: bản nhanh 5 phút, và ván 9 tháng (khoảng 25 phút, tự lưu, chơi tiếp được).
-- Cả game là một chiếc điện thoại: Tin nhắn, Điện thoại, Ngân hàng, Danh bạ, Bảng tin, Cổng trường, Ghi chú, Cài đặt.
+- Hai cách chơi: bản nhanh một tuần, và ván 9 tháng tự lưu, chơi tiếp được.
+- Một con hẻm 3D đi lại được: phòng trọ, quán cà phê, quán trà đá, phòng đào tạo. Có sáng, chiều, tối, khuya, có mưa.
 - 12 lời nhờ từ 6 người quen. Mỗi ván trộn lại chuyện nào thật, chuyện nào giả. Từ chối nhầm người cần thật cũng phải trả giá.
-- Mỗi lần gọi xác minh mất một ca làm. Bạn phải tự nghĩ ra nên gọi cho ai.
-- Vụ nào cũng có ít nhất một cách xác minh ra sự thật.
-- Kẻ lừa đảo nhớ chiêu bạn từng sập và dùng lại.
+- Xác minh thì tốn một buổi, nên phải chọn hỏi ai. Vụ nào cũng có ít nhất một cách ra sự thật, kể cả đi gặp tận mặt.
+- Ca đứng quầy: pha đúng món, nghe loa báo tiền rồi mới đưa ly.
+- Kẻ lừa đảo nhớ chiêu bạn từng sập và dùng lại. Biết chắc hắn là giả rồi thì được câu giờ hắn cho vui.
+- Tám app trong điện thoại, 36 tấm biển dán trong hẻm, 22 danh hiệu, một khung thành bằng gạch và một con chó tên Abi hay tha dép.
 - Cuối game, bạn đọc hồ sơ hắn viết về bạn và xem lại những quyết định sai.
 
 Game có cảnh giả danh công an và ép chuyển tiền. Đoạn đó có nút bỏ qua.
 
-## Cài lên điện thoại
+## Điều khiển
 
-- **Android:** mở link bằng Chrome, bấm "Cài lên máy".
+| | Máy tính | Điện thoại |
+|---|---|---|
+| Đi | `W` `A` `S` `D`, giữ `Shift` để chạy | Cần gạt bên trái |
+| Nhìn | Chuột | Vuốt màn hình |
+| Bấm vào đồ vật, nói chuyện | `E` | Nút hiện trên màn hình |
+| Mở, cất điện thoại | `F` | Biểu tượng điện thoại ở góc |
+
+Máy không chạy được 3D thì game tự chuyển sang bản chỉ có điện thoại.
+
+## Cài như một app
+
+- **Android, máy tính:** mở link bằng Chrome, bấm "Cài lên máy".
 - **iPhone:** mở link bằng Safari, bấm Chia sẻ, chọn "Thêm vào MH chính".
 
 Mở game một lần khi có mạng, sau đó chơi được cả khi mất mạng.
@@ -38,18 +50,33 @@ node simulate.js
 
 ## Code gồm những gì
 
-Game viết bằng HTML, CSS và JavaScript thuần, không dùng thư viện ngoài.
+HTML, CSS và JavaScript thuần, không cần bước build. Phần 3D dùng three.js. Mọi hình khối, chất liệu và âm thanh trong game đều do code tạo ra, không có file hình 3D hay file nhạc nào.
 
-| File | Việc |
-|---|---|
-| `cases.js` | 12 lời nhờ: lời nhắn, bằng chứng, câu trả lời khi xác minh |
-| `content.js` | Nhân vật, tin nhắn hằng ngày, cao trào, kết cục |
-| `rules.js` | Luật chơi: tiền, điểm quan hệ, ca làm, trộn ván theo mã |
-| `apps.js` | Tám app trong điện thoại |
-| `game.js` | Diễn biến ván chơi, lưu ván và xử lý nút bấm |
-| `rules.test.js`, `simulate.js` | Kiểm tra luật chơi và độ cân bằng |
-| `manifest.webmanifest`, `sw.js` | Giúp cài như app và chơi khi mất mạng |
+| Nhóm | File | Việc |
+|---|---|---|
+| Nội dung | `cases.js` | 12 lời nhờ: lời nhắn, bằng chứng, câu trả lời khi xác minh |
+| | `content.js` | Nhân vật, tin nhắn hằng ngày, quán cà phê, cao trào, kết cục |
+| | `hai.js` | Phần lầy: biển trong hẻm, danh hiệu, thoại hài |
+| Luật chơi | `rules.js` | Tiền, điểm quan hệ, thời gian, trộn ván theo mã |
+| | `rules.test.js`, `simulate.js` | Kiểm tra luật và độ cân bằng |
+| Diễn biến | `game.js` | Ván chơi, lưu ván, xử lý nút bấm |
+| | `apps.js` | Tám app trong điện thoại |
+| | `play.js` | Nối thế giới 3D với điện thoại: đi lại, nói chuyện, dòng chữ trên màn hình |
+| | `shift.js` | Ca đứng quầy |
+| | `fun.js` | Lúc nào thì hiện danh hiệu, câu nói, quảng cáo rởm |
+| Thế giới 3D | `world.js` | Máy quay, thời tiết, vòng lặp khung hình |
+| | `scenery.js`, `alley.js` | Chất liệu, cách gom khối, dựng con hẻm |
+| | `people.js`, `faces.js` | Người trong xóm và gương mặt |
+| | `gags.js` | Bóng, vỏ chuối, gà, còi xe |
+| | `lens.js` | Hiệu ứng ống kính: bóng góc, quầng sáng, màu phim |
+| Âm thanh | `sound.js` | Tiếng ting, mưa, tiếng xóm, nhạc đàn |
+| Cài đặt | `manifest.webmanifest`, `sw.js` | Cài như app và chơi khi mất mạng |
+
+## Nguồn và ghi chú
+
+- [three.js](https://threejs.org) bản r160, giấy phép MIT, nằm trong `three.min.js`.
+- Con hẻm và mọi nhân vật trong game là hư cấu. Áo đấu trong game là áo nhái vẽ cho vui, không liên kết với câu lạc bộ, đội tuyển hay nhãn hàng nào.
 
 ## Công cụ AI đã dùng
 
-Claude (Anthropic) hỗ trợ lên ý tưởng và thiết kế luật, viết code, và viết nháp phần lớn lời thoại.
+Claude (Anthropic) hỗ trợ lên ý tưởng và thiết kế luật, viết phần lớn code, dựng cảnh 3D và viết nháp phần lớn lời thoại.
