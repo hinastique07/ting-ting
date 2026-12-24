@@ -18,6 +18,36 @@ const ICONS = {
 };
 const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${ICONS[name][0]}"/><path class="cutout" d="${ICONS[name][1]}"/></svg>`;
 
+// Đồng xu lỗ vuông: chấm trên chữ i ở trang đầu, và dấu hiệu tiền về trong khung chat
+const coin = (cls = "") => `<svg class="coin ${cls}" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="19" fill="#b57a12"/><circle r="17" cy="-1.5" fill="#f6c445"/><circle r="12.5" cy="-1.5" fill="none" stroke="#c98d1c" stroke-width="2"/><path d="M-4.500-6h9v9h-9z" fill="#8a5a0c"/></svg>`;
+
+// Chữ "Ting Ting" kẻ tay như bảng hiệu. Hai chấm chữ i là hai đồng xu rơi xuống: ting, ting.
+const WORD = "M8 14H84M46 14V120M112 52V120M146 120V50M146 80C146 60 160 50 177 50C196 50 206 62 206 82V120M296 85a34 34 0 1 1-68 0a34 34 0 1 1 68 0M296 50V128C296 152 281 160 262 160C248 160 239 156 232 149";
+const signCoin = (cls, x, y) => `<svg x="${x - 20}" y="${y - 20}" width="40" height="40" overflow="visible">${coin(cls)}</svg>`;
+const WORDMARK = `<svg class="wordmark" viewBox="-8 -6 386 330" aria-hidden="true">
+    <g class="shade"><path d="${WORD}"/><path d="${WORD}" transform="translate(64 146)"/></g>
+    <g class="paint"><path d="${WORD}"/><path d="${WORD}" transform="translate(64 146)"/></g>
+    <g class="wave"><path d="M139 4A30 30 0 0 1 143 22M152-3A45 45 0 0 1 158 20"/><path d="M203 151A30 30 0 0 1 207 167"/></g>
+    ${signCoin("one", 112, 19)}${signCoin("two", 176, 165)}
+  </svg>`;
+
+// Ba buổi trong tuần vẽ thành nắng sớm, nắng trưa, trăng. Buổi nào dùng rồi thì tắt.
+const PARTS = [
+  "M2.500 18.500h19M7 18.500a5 5 0 0 1 10 0M12 6.500v3M4.800 9.800l1.900 1.900M19.200 9.800l-1.900 1.900",
+  "M12 7.800a4.200 4.200 0 1 0 0 8.400 4.200 4.200 0 0 0 0-8.400zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400",
+  "M19.500 14.500A8.300 8.300 0 0 1 9.500 4.500a8.300 8.300 0 1 0 10 10z",
+];
+function slotsBar(captions = false) {
+  const g = run.game;
+  const used = RULES.slotsPerWeek - g.slots;
+  const shifts = shiftsLeft(g);
+  const items = PARTS.map((d, i) => {
+    const caption = i < used ? "Đã dùng" : i < used + shifts ? "Đi làm" : "Nghỉ";
+    return `<li class="${i < used ? "used" : i === used ? "now" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${captions ? caption : ""}</li>`;
+  });
+  return `<ul class="slots" aria-label="${slotsText()}">${items.join("")}</ul>`;
+}
+
 const vnd = (n) => n.toLocaleString("vi-VN") + "đ";
 const button = (act, label, arg = "", cls = "", off = false) =>
   `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}" ${off ? "disabled" : ""}>${label}</button>`;
@@ -70,15 +100,18 @@ function messagesApp() {
     .map((key) => {
       const last = run.chats[key].at(-1);
       const tag = busy.includes(key) ? "Chờ bạn" : run.unread.includes(key) ? "Mới" : "";
-      return `<li><button class="row" data-act="thread" data-arg="${key}">${avatar(key)}
+      return `<li class="${tag ? "fresh" : ""}"><button class="row" data-act="thread" data-arg="${key}">${avatar(key)}
         <span class="grow"><b>${threadName(key)}</b><span class="cut">${last.text ?? last.image}</span></span>
         ${tag ? `<span class="tag">${tag}</span>` : ""}</button></li>`;
     })
     .join("");
-  app("Tin nhắn", rows ? `<ul class="list">${rows}</ul>` : `<p class="empty">Chưa có tin nào. Kết thúc tuần để xem ai nhắn tới.</p>`);
+  app("Tin nhắn", rows ? `<ul class="list">${rows}</ul>` : `<p class="empty">Chưa có tin nào. Kết thúc tuần để xem ai nhắn tới.</p>`, { cls: "messages" });
 }
 
+// Dòng ghi chú về tiền hiện thành biên lai nhỏ: tiền vào có đồng xu, tiền ra có dấu đã chuyển
 function bubble(m) {
+  const money = m.from === "note" && (/^Ting ting/.test(m.text) ? "in" : /^Bạn đã chuyển/.test(m.text) ? "out" : "");
+  if (money) return `<div class="msg note receipt ${money}">${money === "in" ? coin("land") : icon("bank")}<span>${m.text}</span></div>`;
   if (m.image) return `<div class="msg ${m.from} photo">${icon("picture")}<span><b>${m.image}</b>${m.caption}</span></div>`;
   return `<div class="msg ${m.from}">${m.who ? `<b>${m.who}</b>` : ""}${m.text}</div>`;
 }
@@ -150,26 +183,27 @@ function phoneApp(caseId = "") {
   const about = caseId && caseById(caseId);
   const row = (id, name, role) =>
     `<li><button class="row" data-act="dial" data-arg="${id}:${caseId}" ${run.game.gone.includes(id) ? "disabled" : ""}>${avatar(id)}
-      <span class="grow"><b>${name}</b><span class="cut">${run.game.gone.includes(id) ? "Đã cắt liên lạc" : role}</span></span>${icon("phone")}</button></li>`;
+      <span class="grow"><b>${name}</b><span class="cut">${run.game.gone.includes(id) ? "Đã cắt liên lạc" : role}</span></span><span class="round">${icon("phone")}</span></button></li>`;
   app(
     "Điện thoại",
     `${run.momReady ? `<div class="card call-card">${avatar("me")}<span class="grow"><b>Mẹ</b><br>Gọi lúc 9 giờ tối</span>${button("mom", "Nghe máy", "", "main")}</div>` : ""}
      <p class="small">${about ? `Hỏi về chuyện của ${threadName(threadOf(about))}. ` : ""}Mỗi cuộc gọi hỏi chuyện mất một buổi. ${slotsText()}.</p>
      <h2>Người quen</h2><ul class="list">${PEOPLE_IDS.map((p) => row(p, people[p].name, people[p].role)).join("")}</ul>
      <h2>Nơi khác</h2><ul class="list">${Object.entries(places).map(([id, p]) => row(id, p.name, p.role)).join("")}</ul>`,
-    caseId ? { back: "thread", arg: threadOf(about) } : {}
+    caseId ? { back: "thread", arg: threadOf(about), cls: "dialer" } : { cls: "dialer" }
   );
 }
 
 function chooseTopic(who) {
   const list = askable().map((d) => button("dial", `Chuyện của ${threadName(threadOf(d))}`, `${who}:${d.id}`)).join("");
-  app(people[who]?.name ?? places[who].name, `<p>Bạn muốn hỏi về chuyện nào?</p>${list}`, { back: "phone" });
+  app(people[who]?.name ?? places[who].name, `<p>Bạn muốn hỏi về chuyện nào?</p>${list}`, { back: "phone", cls: "dialer" });
 }
 
 function callScreen(id, note, body, name = people[id]?.name ?? places[id]?.name ?? "Số không lưu") {
   show(
-    `<section class="call"><p class="note">${note}</p>${avatar(id)}<h1 tabindex="-1">${name}</h1>
-      <div class="talk">${body}</div></section>`
+    `<section class="call"><div class="face ${id ? "" : "stranger"}">${avatar(id)}</div>
+      <div class="below"><h1 tabindex="-1">${name}</h1><p class="note">${note}</p>
+      <div class="talk">${body}</div></div></section>`
   );
 }
 
@@ -190,7 +224,7 @@ function bankApp() {
     .map((t) => `<li><span>${t.note}<br><span class="small">Tuần ${t.week}</span></span><span class="${t.amount > 0 ? "plus" : ""}">${t.amount > 0 ? "+" : ""}${vnd(t.amount)}</span></li>`)
     .join("");
   app("Ngân hàng", `<div class="balance"><p>Số dư</p><p class="big">${vnd(g.money)}</p></div>${bill}${back}
-    <h2>Giao dịch</h2>${list ? `<ul class="rows">${list}</ul>` : `<p class="empty">Chưa có giao dịch nào.</p>`}`, { cls: "bank" });
+    <h2>Giao dịch</h2>${list ? `<ul class="rows tx">${list}</ul>` : `<p class="empty">Chưa có giao dịch nào.</p>`}`, { cls: "bank" });
 }
 
 function transferApp(d) {
@@ -198,9 +232,9 @@ function transferApp(d) {
   const amount = Math.min(g.money, d.ask);
   app(
     "Chuyển tiền",
-    `<div class="balance"><p>Số dư</p><p class="big">${vnd(g.money)}</p></div>
-     <ul class="rows"><li><span>Người nhận</span><b>${d.receiver}</b></li><li><span>Số tiền</span><b>${vnd(amount)}</b></li>
-     <li><span>Theo lời nhờ của</span><span>${threadName(threadOf(d))}</span></li></ul>
+    `<div class="slip"><p>Số tiền chuyển</p><p class="big">${vnd(amount)}</p>
+       <ul class="rows"><li><span>Người nhận</span><b>${d.receiver}</b></li><li><span>Theo lời nhờ của</span><span>${threadName(threadOf(d))}</span></li>
+       <li><span>Số dư hiện có</span><span>${vnd(g.money)}</span></li><li class="sum"><span>Còn lại sau khi chuyển</span><span>${vnd(g.money - amount)}</span></li></ul></div>
      ${amount < d.ask ? `<p>Bạn không đủ ${vnd(d.ask)} nên sẽ chuyển hết số đang có.</p>` : ""}
      <p class="small">Tiền đã chuyển thì không tự lấy lại được.</p>
      <div class="two">${button("thread", "Khoan đã", threadOf(d))}${button("pay", "Xác nhận chuyển", d.id, "main")}</div>`,
@@ -221,7 +255,7 @@ function contactsApp() {
       <span class="grow"><b>${people[p].name}</b><span class="cut">${gone ? "Đã cắt liên lạc" : closeness(g.points[p])}</span>${gone ? "" : meter(p)}</span>
       ${g.mode === "long" && !gone && g.met.includes(p) ? `<span class="tag calm">Đã gặp</span>` : ""}</button></li>`;
   }).join("");
-  app("Danh bạ", `${g.mode === "long" ? `<p class="small">Ai cả tháng không gặp thì bớt thân. Với mẹ, chỉ cần nghe máy lúc 9 giờ tối. ${slotsText()}.</p>` : ""}<ul class="list">${rows}</ul>`);
+  app("Danh bạ", `${g.mode === "long" ? `<p class="small">Ai cả tháng không gặp thì bớt thân. Với mẹ, chỉ cần nghe máy lúc 9 giờ tối. ${slotsText()}.</p>` : ""}<ul class="list">${rows}</ul>`, { cls: "contacts" });
 }
 
 function personApp(p) {
@@ -232,18 +266,18 @@ function personApp(p) {
   app(
     x.name,
     `<div class="profile">${avatar(p)}<p>${x.role}</p>${gone ? `<p><b>Đã cắt liên lạc với bạn.</b></p>` : `${meter(p)}<p class="small">${closeness(g.points[p])}, ${g.points[p]} trên 100</p>`}</div>
-     <ul class="rows plain"><li>${x.traits[g.traits[p]]}</li><li>${x.habit}</li><li>Chuyện chỉ hai người biết: ${x.fact}</li></ul>
      <div class="two">${button("thread", "Nhắn tin", p)}${button("dial", "Gọi hỏi chuyện", p + ":", "", gone)}</div>
-     ${canMeet ? button("meet", g.met.includes(p) ? "Tháng này đã gặp" : "Hẹn gặp, mất một buổi", p, "main", g.met.includes(p) || g.slots === 0) : ""}`,
-    { back: "contacts" }
+     ${canMeet ? button("meet", g.met.includes(p) ? "Tháng này đã gặp" : "Hẹn gặp, mất một buổi", p, "main", g.met.includes(p) || g.slots === 0) : ""}
+     <ul class="rows plain"><li>${x.traits[g.traits[p]]}</li><li>${x.habit}</li><li>Chuyện chỉ hai người biết: ${x.fact}</li></ul>`,
+    { back: "contacts", cls: "contacts person" }
   );
 }
 
 // ---------- 5. Bảng tin, 6. Cổng trường ----------
 
 function feedApp() {
-  const posts = run.feed.map(([who, text]) => `<li class="post">${avatar(who, who[0])}<div><b>${people[who]?.name ?? who}</b><p>${text}</p></div></li>`).join("");
-  app("Bảng tin", `<ul class="list">${posts}</ul>`);
+  const posts = run.feed.map(([who, text]) => `<li class="post">${avatar(who, who[0])}<b>${people[who]?.name ?? who}</b><p>${text}</p></li>`).join("");
+  app("Bảng tin", `<ul>${posts}</ul>`, { cls: "feed" });
 }
 
 function portalApp() {
@@ -251,9 +285,11 @@ function portalApp() {
   const d = askable().find((x) => x.checks.portal && !run.game.cases[x.id].checked.includes("portal"));
   app(
     "Cổng trường",
-    `<p>Trường Đại học Ven Sông</p>
+    `<div class="crest"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l19 6v15c0 11-8 17-19 21C13 41 5 35 5 24V9z" fill="#f6c445"/><path d="M24 7l15 5v12c0 9-6 13-15 17-9-4-15-8-15-17V12z" fill="#0d4a7c"/><path d="M12 28q3-3 6 0t6 0 6 0 6 0M15 33q3-3 6 0t6 0 6 0M24 21c-3-3-7-3-10-2v-6c3-1 7-1 10 2 3-3 7-3 10-2v6c-3-1-7-1-10 2zm0-6v6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+       <p><b>Trường Đại học Ven Sông</b><br>Cổng thông tin sinh viên</p></div>
      ${d ? button("lookup", "Tra khoản thu đang được hỏi, mất một buổi", d.id, "main", run.game.slots === 0) : ""}
-     <ul class="rows plain">${news}</ul>`
+     <h2>Thông báo</h2><ul class="rows plain">${news}</ul>`,
+    { cls: "portal" }
   );
 }
 
@@ -270,7 +306,8 @@ function notesApp() {
        <li>Gọi hỏi ai đó mất một buổi, tức là bớt một ca làm.</li>
        <li>Từ chối nhầm người cần thật thì có thể mất họ.</li></ul>
      <h2><label for="my-notes">Ghi chú của bạn</label></h2>
-     <textarea id="my-notes" rows="5" placeholder="Viết lại điều bạn thấy lạ"></textarea>`
+     <textarea id="my-notes" rows="5" placeholder="Viết lại điều bạn thấy lạ"></textarea>`,
+    { cls: "notes" }
   );
   screenEl.querySelector("#my-notes").value = run.myNotes;
 }
@@ -279,9 +316,10 @@ function settingsApp() {
   const toggle = (key, label) => `<li><span>${label}</span><button class="switch" role="switch" aria-checked="${settings[key]}" aria-label="${label}" data-act="toggle" data-arg="${key}"><i></i></button></li>`;
   app(
     "Cài đặt",
-    `<ul class="rows">${toggle("sound", "Âm thanh")}${toggle("vibrate", "Rung")}${toggle("bigText", "Chữ lớn")}</ul>
+    `<ul class="rows">${toggle("sound", "Âm thanh")}${toggle("music", "Nhạc nền")}${toggle("vibrate", "Rung")}${toggle("bigText", "Chữ lớn")}</ul>
      ${run.game.mode === "long" ? `<p>Mã ván này: <b>${run.game.seed}</b></p><p class="small">Nhập lại mã ở trang đầu thì gặp đúng những lời nhờ này.</p>` : ""}
      ${button("title", "Về trang đầu")}
-     ${run.game.mode === "long" ? `<p class="small">Ván 9 tháng được lưu tự động, quay lại chơi tiếp lúc nào cũng được.</p>` : ""}`
+     ${run.game.mode === "long" ? `<p class="small">Ván 9 tháng được lưu tự động, quay lại chơi tiếp lúc nào cũng được.</p>` : ""}`,
+    { cls: "settings" }
   );
 }
