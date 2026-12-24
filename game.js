@@ -554,7 +554,7 @@ const actions = {
   },
   // Chọn một bài trong máy làm nhạc chuông, hoặc quay về chuông có sẵn
   pickRing() {
-    const input = Object.assign(document.createElement("input"), { type: "file", accept: "audio/*" });
+    const input = (ringInput = Object.assign(document.createElement("input"), { type: "file", accept: "audio/*" }));
     input.onchange = () => input.files[0] && changeRing(input.files[0]);
     input.click();
   },
@@ -960,6 +960,7 @@ powerEl.addEventListener("keydown", (e) => {
 });
 powerEl.addEventListener("contextmenu", (e) => e.preventDefault());
 
+let ringInput; // giữ ô chọn file lại, không thì trình duyệt có thể dọn mất nó trong lúc người chơi còn đang tìm bài
 async function changeRing(file) {
   if (!(await Sound.setRing(file))) {
     // Bảng tạm dừng che mất toast, nên báo ngay tại dòng Nhạc chuông
