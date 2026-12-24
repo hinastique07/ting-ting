@@ -23,15 +23,16 @@ const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"
 // Đồng xu lỗ vuông: chấm trên chữ i ở trang đầu, và dấu hiệu tiền về trong khung chat
 const coin = (cls = "") => `<svg class="coin ${cls}" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="19" fill="#b57a12"/><circle r="17" cy="-1.5" fill="#f6c445"/><circle r="12.5" cy="-1.5" fill="none" stroke="#c98d1c" stroke-width="2"/><path d="M-4.500-6h9v9h-9z" fill="#8a5a0c"/></svg>`;
 
-// Chữ "Ting Ting" kẻ tay như bảng hiệu. Hai chấm chữ i là hai đồng xu rơi xuống: ting, ting.
-const WORD = "M8 14H84M46 14V120M112 52V120M146 120V50M146 80C146 60 160 50 177 50C196 50 206 62 206 82V120M296 85a34 34 0 1 1-68 0a34 34 0 1 1 68 0M296 50V128C296 152 281 160 262 160C248 160 239 156 232 149";
-const signCoin = (cls, x, y) => `<svg x="${x - 20}" y="${y - 20}" width="40" height="40" overflow="visible">${coin(cls)}</svg>`;
-const WORDMARK = `<svg class="wordmark" viewBox="-8 -6 386 330" aria-hidden="true">
-    <g class="edge"><path d="${WORD}"/><path d="${WORD}" transform="translate(64 146)"/></g>
-    <g class="shade"><path d="${WORD}"/><path d="${WORD}" transform="translate(64 146)"/></g>
-    <g class="paint"><path d="${WORD}"/><path d="${WORD}" transform="translate(64 146)"/></g>
-    <g class="wave"><path d="M139 4A30 30 0 0 1 143 22M152-3A45 45 0 0 1 158 20"/><path d="M203 151A30 30 0 0 1 207 167"/></g>
-    ${signCoin("one", 112, 19)}${signCoin("two", 176, 165)}
+// Logo "À lố" kẻ tay như bảng hiệu. Dấu huyền là ống nghe điện thoại đang reo, chữ o là đồng xu.
+const WORD = "M22 262L78 116L134 262M45 212H111M212 96V226C212 248 222 260 242 256M290 112L330 78L370 112M388 70L414 34";
+const HANDSET = `<path d="M-44 4C-26 -15 26 -15 44 4"/><path d="M-47 12V20M-37 11V20M47 12V20M37 11V20"/>`;
+const WORDMARK = `<svg class="wordmark" viewBox="-14 -26 458 322" aria-hidden="true">
+    <g class="edge"><path d="${WORD}"/><circle cx="330" cy="198" r="56"/><g transform="translate(66 40) rotate(28)">${HANDSET}</g></g>
+    <g class="shade"><path d="${WORD}"/></g>
+    <g class="paint"><path d="${WORD}"/></g>
+    <svg x="262" y="130" width="136" height="136" overflow="visible">${coin("one")}</svg>
+    <g transform="translate(66 40) rotate(28)"><g class="handset"><g class="under">${HANDSET}</g><g class="over">${HANDSET}</g></g></g>
+    <g class="wave"><path d="M128 40A34 34 0 0 1 134 74"/><path d="M147 28A54 54 0 0 1 155 82"/></g>
   </svg>`;
 
 // Ba buổi trong tuần vẽ thành nắng sớm, nắng trưa, trăng. Buổi nào dùng rồi thì tắt.

@@ -112,7 +112,7 @@ function titleScreen() {
   const isIphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
   show(
     `<section class="title">
-      <div class="top"><h1 tabindex="-1" aria-label="Ting Ting">${WORDMARK}</h1>
+      <div class="top"><h1 tabindex="-1" aria-label="À lố">${WORDMARK}</h1>
       <p class="lead">Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn nghĩ.</p></div>
       <div class="menu">
       ${saved ? button("resume", `Chơi tiếp, ${weekName(saved.game).toLowerCase()}`, "", "main") : ""}

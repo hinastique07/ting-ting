@@ -292,18 +292,22 @@ h2 { font-size: 1.125rem; line-height: 1.3; margin-top: 10px; font-weight: 700; 
 .title .menu { display: flex; flex-wrap: wrap; gap: 10px 12px; }
 .title .menu > * { flex: 1 0 100%; }
 .title .menu > :is([data-act="awards"], [data-act="quit"], [data-act="install"]) { flex: none; }
-.wordmark { display: block; width: min(370px, 38dvh); margin-left: 4px; filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.45)); overflow: visible; fill: none; stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; }
-.wordmark .edge { stroke: #fff6e2; stroke-width: 40; transform: translate(2px, 4px); }
+.wordmark { display: block; width: min(410px, 46dvh); filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.45)); overflow: visible; fill: none; stroke-width: 28; stroke-linecap: round; stroke-linejoin: round; }
+.wordmark .edge { stroke: #fff6e2; stroke-width: 48; transform: translate(2px, 4px); }
+.wordmark .edge circle { fill: #fff6e2; }
 .wordmark .shade { stroke: #6d1219; transform: translate(4px, 7px); }
 .wordmark .paint { stroke: #c02a33; }
-.wordmark .wave { stroke: #ffd23f; stroke-width: 7; }
-.wordmark .coin { width: 40px; height: 40px; }
-/* Mở trang: xu thứ nhất rơi (ting), xu thứ hai rơi (ting), rồi thôi */
+.wordmark .wave { stroke: #ffd23f; stroke-width: 8; }
+.wordmark .under { stroke: #122f61; transform: translate(3px, 6px); }
+.wordmark .over { stroke: #2358ae; }
+.wordmark .coin { width: 136px; height: 136px; }
+/* Mở trang: đồng xu rơi vô chỗ chữ o, rồi cái ống nghe reo mấy cái, rồi thôi */
 .wordmark .one { animation: toss 0.7s 0.25s cubic-bezier(0.4, 0, 0.7, 1) backwards; }
-.wordmark .two { animation: toss 0.7s 0.7s cubic-bezier(0.4, 0, 0.7, 1) backwards; }
-.wordmark .wave path { animation: ting 0.5s 0.62s ease-out backwards; }
-.wordmark .wave path + path { animation-delay: 1.07s; }
+.wordmark .handset { animation: ring 0.9s 0.9s linear; }
+.wordmark .wave path { animation: ting 0.4s 1s ease-out backwards; }
+.wordmark .wave path + path { animation-delay: 1.2s; }
 @keyframes toss { 0% { transform: translateY(-190px); } 52% { transform: none; } 72% { transform: translateY(-15px); } 100% { transform: none; } }
+@keyframes ring { 8%, 24%, 40%, 56%, 72%, 88% { transform: rotate(-9deg); } 16%, 32%, 48%, 64%, 80% { transform: rotate(9deg); } }
 @keyframes ting { from { opacity: 0; transform: translate(-9px, 6px); } }
 .lead { font-size: 1.1875rem; line-height: 1.4; font-weight: 600; text-wrap: pretty; }
 /* Biển số nhà: men xanh, viền trắng chạy lùi vô trong, hai con vít hai đầu */

@@ -1,12 +1,12 @@
-# Ting Ting
+# À lố
 
 Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn nghĩ.
 
 **Chơi ngay:** https://hinastique07.github.io/ting-ting/
 
-Ting Ting là game web cho cuộc thi Cosmo Hacks. Bạn là sinh viên năm nhất, sống trong một xóm trọ 3D, đi làm thêm ở quán cà phê và nhận những lời nhờ vả qua điện thoại. Lời nhờ nào cũng đặt ra hai câu hỏi: **có đúng người không, và chuyện có thật không?** "Ting ting" là tiếng báo có tiền về tài khoản.
+À lố là game web cho cuộc thi Cosmo Hacks. Bạn là sinh viên năm nhất, sống trong một xóm trọ 3D, đi làm thêm ở quán cà phê và nhận những lời nhờ vả qua điện thoại. Lời nhờ nào cũng đặt ra hai câu hỏi: **có đúng người không, và chuyện có thật không?** "Ting ting" là tiếng báo có tiền về tài khoản.
 
-*Ting Ting is a 3D web game about phone scams that target students in Vietnam. You live in a small rental alley, work café shifts, and get requests for help on your phone. Each one raises two questions: is this really the person you know, and is the story true? The game is in Vietnamese for now.*
+*À lố (roughly "Hellooo?", said when you pick up the phone) is a 3D web game about phone scams that target students in Vietnam. You live in a small rental alley, work café shifts, and get requests for help on your phone. Each one raises two questions: is this really the person you know, and is the story true? The game is in Vietnamese for now.*
 
 ## Có gì trong game
 
