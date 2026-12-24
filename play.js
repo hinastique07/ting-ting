@@ -40,7 +40,7 @@ function lockMouse() {
 function talk(who, text, options, name = people[who]?.name ?? CONTENT.xom.names[who] ?? "") {
   talkEl.hidden = false;
   talkEl.innerHTML = `${LOOKS[who] ? `<img src="${portrait(who)}" alt="">` : ""}
-    <div><h2 tabindex="-1">${name}</h2><p>${text}</p>
+    <div><h2 tabindex="-1">${name}</h2><div class="line">${text}</div>
     <div class="answers">${options.map(([act, label, arg = ""]) => button(act, label, arg)).join("")}</div></div>`;
   if (document.pointerLockElement) document.exitPointerLock();
   talkEl.querySelector("h2").focus({ preventScroll: true });
@@ -96,11 +96,26 @@ function goalText() {
   return canWork(g) ? "Rảnh tay. Ra quán làm một ca, đi gặp ai đó, hoặc ngủ qua tuần" : "Tháng này làm đủ ca rồi. Đi gặp ai đó, hoặc ngủ qua tuần";
 }
 
+// Tiền vừa đổi thì con số chạy một nhịp, tiền vào thì có thêm đồng xu rơi
+let shownMoney = null;
+function countMoney(from, to) {
+  if (from === null || from === to || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const el = statusEl.querySelector(".cash b");
+  const start = performance.now();
+  if (to > from) statusEl.querySelector(".cash").insertAdjacentHTML("beforeend", `${coin("land")}<span class="led">+${vnd(to - from)}</span>`);
+  const tick = (now) => {
+    const left = Math.max(0, 1 - (now - start) / 800);
+    el.textContent = vnd(to - Math.round(((to - from) * left ** 3) / 1000) * 1000);
+    if (left && el.isConnected) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 // Gọi sau mỗi hành động: đổi giờ trong ngày, ai có mặt trong xóm, và chữ trên màn hình
 function syncWorld() {
   if (!World.ok) return;
   hudEl.hidden = !run;
-  if (!run) return;
+  if (!run) return void (shownMoney = null);
   const g = run.game;
   if (!run.scene) {
     const time = run.intro ? "khuya" : TIME_OF[g.slots];
@@ -110,9 +125,14 @@ function syncWorld() {
     World.deskPhone.visible = !!run.intro;
   }
   const unread = run.unread.length + (run.momReady ? 1 : 0);
-  statusEl.innerHTML = `<b>${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</b><span>${TIME_NAME[TIME_OF[g.slots]]}, còn ${g.slots} buổi</span><span class="cash">${vnd(g.money)}</span>`;
+  statusEl.innerHTML = `<b>${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</b><div class="when">${slotsBar()}<span>${TIME_NAME[TIME_OF[g.slots]]}, còn ${g.slots} buổi</span></div><p class="cash"><b>${vnd(g.money)}</b></p>`;
+  if (!phoneIsOn()) {
+    countMoney(shownMoney, g.money);
+    shownMoney = g.money;
+  }
   goalEl.textContent = goalText();
-  bannersEl.innerHTML = run.intro || Shift.on ? "" : notices().slice(0, 3).map(noticeRow).join("");
+  const banners = run.intro || Shift.on ? "" : notices().slice(0, 3).map(noticeRow).join("");
+  if (banners !== syncWorld.banners) bannersEl.innerHTML = syncWorld.banners = banners; // vẽ lại khi có tin mới thôi, để thông báo không rơi xuống hoài
   document.getElementById("take").dataset.count = unread || "";
 }
 

@@ -26,7 +26,7 @@ const store = {
   },
 };
 const SAVE = "ting-ting-van-1"; // đổi số khi sửa cấu trúc dữ liệu, để không đọc nhầm ván cũ
-const settings = { sound: true, vibrate: true, bigText: false, ...store.get("ting-ting-cai-dat") };
+const settings = { sound: true, music: true, vibrate: true, bigText: false, ...store.get("ting-ting-cai-dat") };
 document.documentElement.classList.toggle("big", settings.bigText);
 
 const save = () => run?.game.mode === "long" && store.set(SAVE, run.over ? null : run);
@@ -110,16 +110,17 @@ function titleScreen() {
   const isIphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
   show(
     `<section class="title">
-      <h1 tabindex="-1">Ting Ting</h1>
-      <p class="lead">Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn nghĩ.</p>
+      <div class="wall"><h1 tabindex="-1" aria-label="Ting Ting">${WORDMARK}</h1>
+      <p class="lead">Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn nghĩ.</p></div>
+      <div class="menu">
       ${saved ? button("resume", `Chơi tiếp, ${weekName(saved.game).toLowerCase()}`, "", "main") : ""}
-      ${button("startQuick", "Chơi nhanh 5 phút", "", saved ? "" : "main")}
-      ${button("startLong", saved ? "Ván 9 tháng mới, xóa ván đang lưu" : "Chơi 9 tháng, khoảng 25 phút")}
+      ${button("startQuick", "Chơi nhanh <span>5 phút</span>", "", saved ? "" : "main")}
+      ${button("startLong", saved ? "Ván 9 tháng mới <span>xóa ván đang lưu</span>" : "Chơi 9 tháng <span>khoảng 25 phút</span>")}
       <details><summary>Nhập mã ván</summary><input id="seed" inputmode="numeric" maxlength="6" aria-label="Mã ván" placeholder="Để trống thì ra ván ngẫu nhiên"></details>
       ${installPrompt ? button("install", "Cài lên máy") : ""}
       ${isIphone ? `<p class="small">Muốn cài lên iPhone: bấm nút Chia sẻ của Safari, rồi chọn "Thêm vào MH chính".</p>` : ""}
-      <p class="small">${World.ok ? (isTouch ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "WASD để đi, chuột để nhìn, E để bấm, F để mở điện thoại.") : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>
-      <p class="small">"Ting ting" là tiếng báo có tiền về tài khoản. Game có cảnh giả danh công an và ép chuyển tiền, đoạn đó có nút bỏ qua.</p>
+      <p class="small">${World.ok ? (isTouch ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "<kbd>WASD</kbd> đi, chuột nhìn, <kbd>E</kbd> bấm, <kbd>F</kbd> mở điện thoại.") : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>
+      <p class="small">"Ting ting" là tiếng báo có tiền về tài khoản. Game có cảnh giả danh công an và ép chuyển tiền, đoạn đó có nút bỏ qua.</p></div>
     </section>`,
     "21:00"
   );
@@ -178,7 +179,6 @@ function homeScreen() {
   if (g.mode === "long" && lostPeople(g)) return endGame("alone");
   if (run.billDue) return monthScreen();
   const wait = waiting().length;
-  const shifts = shiftsLeft(g);
   const next = g.mode === "long" && !wait ? nextToMeet(g) : undefined;
   const badge = { messages: run.unread.length, phone: run.momReady ? 1 : 0 };
   const names = { messages: "Tin nhắn", phone: "Điện thoại", bank: "Ngân hàng", contacts: "Danh bạ", feed: "Bảng tin", portal: "Cổng trường", notes: "Ghi chú", settings: "Cài đặt" };
@@ -188,8 +188,9 @@ function homeScreen() {
   show(
     `<section class="home">
       <div class="widget">
-        <div class="between"><h1 tabindex="-1">${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</h1><b class="money">${vnd(g.money)}</b></div>
-        <ul class="slots" aria-label="${slotsText()}">${[0, 1, 2].map((i) => `<li class="${i < shifts ? "work" : i < g.slots ? "rest" : "used"}">${i < shifts ? "Đi làm" : i < g.slots ? "Nghỉ" : "Đã dùng"}</li>`).join("")}</ul>
+        <h1 tabindex="-1">${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</h1>
+        <p class="money">${vnd(g.money)}</p>
+        ${slotsBar(true)}
         ${wait ? button("messages", `${wait} người đang chờ bạn trả lời`, "", "main") : button("endWeek", "Kết thúc tuần", "", "main")}
         ${next ? button("meetAndEnd", `Gặp ${people[next].name} rồi kết thúc tuần`, next) : ""}
       </div>
@@ -263,7 +264,7 @@ function monthScreen() {
        ${who.map((p) => button("borrow", robbed ? `Kể cho ${people[p].name} nghe và hỏi vay` : `Hỏi vay ${people[p].name}`, p)).join("")}`
     : `<p>Không còn ai đủ thân để hỏi vay.</p>${button("broke", "Trả phòng", "", "main")}`;
   show(
-    `<section class="page"><h1 tabindex="-1">Hết tháng ${month}</h1>${money}${drift}
+    `<section class="page month"><h1 tabindex="-1">Hết tháng <b>${month}</b></h1>${money}${drift}
       ${short > 0 ? ask : button("payMonth", month === 9 ? "Trả tiền và khép lại năm nhất" : "Trả tiền, sang tháng mới", "", "main")}</section>`,
     "20:15"
   );
@@ -276,7 +277,7 @@ function afterMonth() {
   startWeek();
   if (month === 3 || month === 6) {
     return show(
-      `<section class="page"><h1 tabindex="-1">Ở đâu đó, có người đang ghi chép về bạn</h1>
+      `<section class="page file"><h1 tabindex="-1">Ở đâu đó, có người đang ghi chép về bạn</h1>
         ${dossier()}<p>Hắn chọn chiêu tiếp theo dựa trên những gì bạn đã làm.</p>${button("wake", "Sang tháng mới", "", "main")}</section>`
     );
   }
@@ -356,7 +357,7 @@ function endGame(kind) {
   run.over = true;
   const [heading, text] = endings[kind];
   show(
-    `<section class="page"><h1 tabindex="-1">${heading}</h1><p class="lead">${text}</p>
+    `<section class="page end"><h1 tabindex="-1">${heading}</h1><p class="lead">${text}</p>
       ${g.warned.length >= 3 ? `<p class="lesson">${endings.warner}</p>` : ""}
       <ul class="rows"><li><span>Tiền còn lại sau khi trừ nợ</span><span>${vnd(g.money - total(g.loans))}</span></li>
       <li><span>Người còn liên lạc</span><span>${6 - g.gone.length} trên 6</span></li></ul>
@@ -374,7 +375,7 @@ function dossier() {
     ...(g.warned.length ? [`Còn đi báo cho ${g.warned.map((p) => people[p].name).join(", ")}.`] : []),
     ...(run.ending ? [file.climax[run.ending]] : []),
   ];
-  return `<div class="dossier"><b>Mục tiêu số 0417</b><ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>`;
+  return `<div class="dossier"><img src="${portrait("la")}" alt=""><b>Mục tiêu số 0417</b><ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>`;
 }
 
 function fileScreen() {
@@ -383,11 +384,11 @@ function fileScreen() {
   const judged = run.seen.filter((d) => g.cases[d.id].outcome).map((d) => ({ d, right: (g.cases[d.id].outcome === "helped") === d.real }));
   const shown = long ? judged.filter((x) => !x.right) : judged;
   const review = shown
-    .map(({ d, right }) => `<li><b>${d.unknown ? "Số lạ, xưng dì Thảo" : people[d.from].name}: ${d.real ? "chuyện thật" : "chuyện giả"}, bạn quyết định ${right ? "đúng" : "sai"}</b>
+    .map(({ d, right }) => `<li class="${right ? "right" : "wrong"}"><b>${d.unknown ? "Số lạ, xưng dì Thảo" : people[d.from].name}: ${d.real ? "chuyện thật" : "chuyện giả"}, bạn quyết định ${right ? "đúng" : "sai"}</b>
       <p class="small">"${d.open.at(-1)}"</p><ul>${d.clues.map((c) => `<li>${c}</li>`).join("")}</ul></li>`)
     .join("");
   show(
-    `<section class="page"><h1 tabindex="-1">Hồ sơ của kẻ lừa đảo</h1>${dossier()}
+    `<section class="page file"><h1 tabindex="-1">Hồ sơ của kẻ lừa đảo</h1>${dossier()}
       ${run.ending ? `<h2>Vì sao hắn mở đầu cuộc gọi như vậy?</h2><p>${file.why[g.lastTrap ?? "none"]}</p>` : ""}
       <h2>${long ? `Bạn quyết định đúng ${judged.length - shown.length} trên ${judged.length} vụ` : "Xem lại từng vụ"}</h2>
       ${review ? `<ul class="results">${review}</ul>` : "<p>Không có vụ nào sai.</p>"}
@@ -475,7 +476,7 @@ const actions = {
     callScreen("me", "Đang nói chuyện", `<p class="say">${dayOne.hello}</p>${dayOne.answers.map((a, i) => button("talkMom", a.say, i)).join("")}`);
   },
   talkMom(i) {
-    callScreen("me", "Đang nói chuyện", `<p class="say">${dayOne.answers[i].reply}</p><p class="say">${dayOne.bye}</p><p class="hint">Giữ nút nguồn màu vàng bên phải điện thoại trong một giây.</p>`);
+    callScreen("me", "Đang nói chuyện", `<p class="say">${dayOne.answers[i].reply}</p><p class="say">${dayOne.bye}</p><p class="hint hold-hint">Giữ nút nguồn màu vàng bên phải điện thoại trong một giây.</p>`);
     onPowerOff = () => blackScreen(run.game.mode === "long" ? "dayTwo" : "begin", "Sáng hôm sau");
   },
   dayTwo() {
@@ -674,7 +675,7 @@ const actions = {
     const { wage } = endWeek(g);
     if (wage) tingTing();
     const results = run.seen
-      .map((d) => `<li><b>${d.unknown ? "Dì Thảo" : people[d.from].name}</b><p>${d.news[g.cases[d.id].outcome === "helped" ? 0 : 1]}</p>${g.cases[d.id].warned ? `<p class="good">Bạn đã báo tin kịp lúc.</p>` : ""}</li>`)
+      .map((d) => `<li class="story">${avatar(threadOf(d))}<b>${d.unknown ? "Dì Thảo" : people[d.from].name}</b><p>${d.news[g.cases[d.id].outcome === "helped" ? 0 : 1]}</p>${g.cases[d.id].warned ? `<p class="good">Bạn đã báo tin kịp lúc.</p>` : ""}</li>`)
       .join("");
     show(`<section class="page"><h1 tabindex="-1">Cuối tuần</h1><ul class="results">${results}</ul><p>Lương ${vnd(wage)}, trong ví còn <b>${vnd(g.money)}</b></p>${button("eightMonths", "Tám tháng sau", "", "main")}</section>`, "20:15");
   },
@@ -781,4 +782,5 @@ if (World.ok) {
   World.start(canWalk, setAim);
 }
 document.body.classList.toggle("touch", isTouch);
+document.body.classList.toggle("flat", !World.ok);
 titleScreen();
