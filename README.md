@@ -29,6 +29,7 @@ Game có cảnh giả danh công an và ép chuyển tiền. Đoạn đó có n�
 | Nhìn | Chuột | Vuốt màn hình |
 | Bấm vào đồ vật, nói chuyện | `E` | Nút hiện trên màn hình |
 | Mở, cất điện thoại | `F` | Biểu tượng điện thoại ở góc |
+| Tạm dừng, thoát | `Esc` | Nút hai vạch ở góc trái |
 
 Máy không chạy được 3D thì game tự chuyển sang bản chỉ có điện thoại.
 
