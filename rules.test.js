@@ -108,6 +108,23 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
   assert.equal(r.ending(s), "warm"); // còn nợ 2,6 triệu nên chưa đủ 3 triệu
 }
 
+// Tự đứng quầy: lương về liền. Gọi không được thì gặp tận mặt vẫn hỏi được
+{
+  const s = r.newLongGame(3, templates);
+  assert.ok(r.work(s, 25000));
+  assert.equal(s.money, 1600000);
+  assert.equal(r.endWeek(s).shifts, 2);
+  s.worked = 8;
+  assert.equal(r.work(s), false);
+
+  const d = start(s, { id: "o", tpl: "muon", v: 0, real: false, hard: true, offline: true });
+  r.check(s, d, "linh");
+  assert.equal(s.cases.o.known, false);
+  assert.ok(r.check(s, d, "linh", true));
+  assert.ok(s.cases.o.known);
+  assert.equal(r.check(s, d, "linh", true), false);
+}
+
 // Tối đa 8 ca mỗi tháng, việc giả tuần sau mới đòi cọc
 {
   const s = r.newLongGame(2, templates);

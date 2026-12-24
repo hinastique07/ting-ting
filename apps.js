@@ -1,40 +1,37 @@
-// Tám app trong điện thoại. Mỗi app là một hàm vẽ màn hình, đọc dữ liệu từ biến run (xem game.js).
+// Điện thoại: màn hình chính và tám app. Mỗi app là một hàm vẽ màn hình, đọc dữ liệu từ biến run (xem game.js).
 
 const { people, places } = CONTENT;
 
 // ---------- Mảnh ghép dùng chung ----------
 
+// Hình trong biểu tượng: phần tô đặc, rồi tới nét khoét màu nền
 const ICONS = {
-  messages: "M4 5h16v11H10l-5 4v-4H4z",
-  phone: "M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3",
-  bank: "M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18",
-  contacts: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-5 4-7 8-7s8 2 8 7",
-  feed: "M4 5h16M4 10h16M4 15h10M4 20h6",
-  portal: "M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5",
-  notes: "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3",
-  settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
-  picture: "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M16 9h.01",
+  messages: ["M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M7 9h10M7 13h6"],
+  phone: ["M6 2.5h3.5l2 5L9 9.300a11 11 0 0 0 5.700 5.700L16.500 12.500l5 2V18a3.500 3.500 0 0 1-3.500 3.500A15.500 15.500 0 0 1 2.500 6 3.500 3.500 0 0 1 6 2.500z", ""],
+  bank: ["M12 2l10 5.500V10H2V7.500zM4 11.500h3V18H4zM10.500 11.500h3V18h-3zM17 11.500h3V18h-3zM2 19.500h20V22H2z", ""],
+  contacts: ["M12 12a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM3.500 21c0-5 4-7.500 8.500-7.500s8.500 2.500 8.500 7.500z", ""],
+  feed: ["M4 3h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M6 8h5v5H6zM14 8h4M14 12h4M6 17h12"],
+  portal: ["M12 3l11 5.500-11 5.500L1 8.500zM5.500 12.500L12 15.800l6.500-3.300V17c-3 3.300-10 3.300-13 0z", ""],
+  notes: ["M5 2h14a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z", "M8 7h8M8 11h8M8 15h5"],
+  settings: ["M10 2h4l.6 2.700 2 1.100 2.600-.9 2 3.400-2 1.900v2.400l2 1.900-2 3.400-2.600-.9-2 1.100L14 21h-4l-.6-2.700-2-1.100-2.600.9-2-3.400 2-1.900v-2.400l-2-1.900 2-3.400 2.600.9 2-1.100zM12 8.500a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600z", ""],
+  picture: ["M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M4 17l5-5 4 4 3-3 4 4M16 9h.01"],
 };
-const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${ICONS[name][0]}"/><path class="cutout" d="${ICONS[name][1]}"/></svg>`;
 
 const vnd = (n) => n.toLocaleString("vi-VN") + "đ";
 const button = (act, label, arg = "", cls = "", off = false) =>
   `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}" ${off ? "disabled" : ""}>${label}</button>`;
-const avatar = (id, letter = "?") => `<span class="avatar a-${people[id] ? id : "other"}" aria-hidden="true">${people[id]?.sign[0] ?? (places[id] ? places[id].name[0] : letter)}</span>`;
+// Ảnh đại diện: người quen thì có mặt, nơi khác thì lấy chữ cái đầu
+function avatar(id, letter) {
+  if (people[id]) return `<img class="avatar" src="${portrait(id)}" alt="">`;
+  const initial = letter ?? places[id]?.name[0];
+  return initial ? `<span class="avatar" aria-hidden="true">${initial}</span>` : `<img class="avatar" src="${portrait("la")}" alt="">`;
+}
 
-// Dãy nhà phía cuối màn hình. Mỗi người quen là một ô cửa sổ sáng, cắt liên lạc thì tắt đèn.
-function houses(gone = [], fading = false) {
-  const heights = [62, 84, 72, 92, 66, 78];
-  const body = PEOPLE_IDS.map((p, i) => {
-    const h = heights[i];
-    const x = i * 60;
-    const on = !gone.includes(p);
-    return `<g><rect class="wall w${i % 3}" x="${x}" y="${120 - h}" width="60" height="${h}"/>
-      <rect class="roof" x="${x}" y="${116 - h}" width="60" height="5"/>
-      <rect class="window ${on ? "on" : ""} ${fading && on ? "fading" : ""}" style="animation-delay:${i * 0.5}s" x="${x + 18}" y="${130 - h}" width="24" height="20"/>
-      <text class="${on ? "" : "gone"}" x="${x + 30}" y="${168 - h}">${people[p].sign}</text></g>`;
-  }).join("");
-  return `<svg class="houses" viewBox="0 0 360 120" role="img" aria-label="${6 - gone.length} trong 6 người còn liên lạc">${body}</svg>`;
+// Sáu người quen đứng thành hàng. Ai cắt liên lạc thì mờ đi, tới cao trào thì mờ hết.
+function crowd(gone = [], fading = false) {
+  const body = PEOPLE_IDS.map((p, i) => `<li class="${gone.includes(p) ? "gone" : fading ? "fading" : ""}" style="animation-delay:${i * 0.5}s"><img src="${portrait(p)}" alt=""><span>${people[p].sign}</span></li>`).join("");
+  return `<ul class="crowd" aria-label="${6 - gone.length} trong 6 người còn liên lạc">${body}</ul>`;
 }
 
 function app(title, body, { back = "home", arg = "", cls = "", side = "" } = {}) {
@@ -171,7 +168,7 @@ function chooseTopic(who) {
 
 function callScreen(id, note, body, name = people[id]?.name ?? places[id]?.name ?? "Số không lưu") {
   show(
-    `<section class="call"><p class="note">${note}</p><h1 tabindex="-1">${name}</h1>${avatar(id)}
+    `<section class="call"><p class="note">${note}</p>${avatar(id)}<h1 tabindex="-1">${name}</h1>
       <div class="talk">${body}</div></section>`
   );
 }

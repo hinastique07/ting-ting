@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#D5E6DA">
-    <meta name="description" content="Game về những lời nhờ qua điện thoại: có đúng người không, và chuyện có thật không?">
+    <meta name="theme-color" content="#14302B">
+    <meta name="description" content="Game về một xóm trọ và những lời nhờ qua điện thoại: có đúng người không, và chuyện có thật không?">
     <title>Ting Ting</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon-192.png">
@@ -12,23 +12,44 @@
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
+    <canvas id="world" aria-label="Xóm trọ"></canvas>
+
+    <div id="hud" hidden>
+      <div id="status"></div>
+      <p id="goal" role="status"></p>
+      <ul id="banners" class="notices"></ul>
+      <i id="aim"></i>
+      <button id="use" hidden></button>
+      <button id="take" data-act="togglePhone" aria-label="Mở điện thoại"><i></i><kbd>F</kbd></button>
+      <div id="stick"><i></i></div>
+    </div>
+
+    <section id="talk" hidden></section>
+
     <div class="phone">
       <header class="bar">
         <span id="clock">21:00</span>
+        <i class="lens"></i>
         <svg class="signal" viewBox="0 0 46 14" aria-hidden="true"><path d="M1 13V9M6 13V6M11 13V3M16 13V1" /><rect x="24" y="2" width="18" height="10" rx="3" /><path d="M27 5h9v4h-9z" class="fill" /><path d="M44.5 5.5v3" /></svg>
-        <button id="power" class="power" aria-label="Nút nguồn, giữ một giây để tắt máy">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0" /></svg>
-        </button>
       </header>
       <main id="screen"></main>
       <nav class="nav"><button data-act="home" aria-label="Về màn hình chính"><i></i></button></nav>
-      <p id="toast" class="toast" role="status"></p>
+      <button id="power" class="power" aria-label="Nút nguồn, giữ một giây để tắt máy"><i></i></button>
+      <button class="put-away" data-act="closePhone">Cất điện thoại</button>
     </div>
 
+    <p id="toast" class="toast" role="status"></p>
+    <div id="fade"></div>
+
+    <script src="three.min.js"></script>
     <script src="content.js"></script>
     <script src="cases.js"></script>
     <script src="rules.js"></script>
+    <script src="faces.js"></script>
+    <script src="world.js"></script>
+    <script src="shift.js"></script>
     <script src="apps.js"></script>
+    <script src="play.js"></script>
     <script src="game.js"></script>
   </body>
 </html>

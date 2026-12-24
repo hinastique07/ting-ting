@@ -18,7 +18,7 @@ const CONTENT = {
       name: "Linh", sign: "Linh", role: "Bạn thân từ cấp 3",
       habit: "Xưng mày - tao, hay mở đầu bằng \"Ê\", gửi nhiều tin ngắn liên tiếp.",
       fact: "Năm lớp 11 hai đứa trốn học thêm đi ăn bánh tráng, bị mẹ bạn bắt gặp.",
-      traits: ["Học ở thành phố khác. Mượn tiền luôn trả đúng hẹn.", "Học gần trường bạn. Mượn tiền hay trả trễ vài ngày."],
+      traits: ["Trọ ở xóm kế bên. Mượn tiền luôn trả đúng hẹn.", "Trọ ở xóm kế bên. Mượn tiền hay trả trễ vài ngày."],
       secret: { ask: "Năm lớp 11 tụi mình trốn học thêm rồi sao nữa, nhớ không?", reply: "Trời, giờ này còn nhắc. Đang ăn bánh tráng thì mẹ mày đứng ngay sau lưng chứ gì", dodge: "Giờ này mà mày còn đố tao hả? Tao đang rối muốn chết nè" },
       urge: "Lẹ nha mày, tao đang cần",
       unknown: "Vụ đó tao không biết. Mà mày coi chừng nha",
@@ -40,7 +40,7 @@ const CONTENT = {
       name: "Chị Vy", sign: "Vy", role: "Sếp chỗ làm thêm",
       habit: "Ngắn, rõ, không dùng biểu tượng cảm xúc. Việc liên quan tới tiền luôn nói trong nhóm làm việc trước.",
       fact: "Buổi phỏng vấn, bạn đến trễ 15 phút vì đi nhầm hẻm.",
-      traits: ["Quản lý một quán cà phê nhỏ.", "Quản lý một cửa hàng tiện lợi."],
+      traits: ["Chủ quán cà phê trong hẻm. Kỹ tính, nói ít.", "Chủ quán cà phê trong hẻm. Nghiêm nhưng hay để dành bánh cho bạn."],
       secret: { ask: "Hôm phỏng vấn em bị sao, chị còn nhớ không?", reply: "Em đến trễ 15 phút vì đi nhầm hẻm. Sao em hỏi vậy?", dodge: "Chị đang bận. Em làm giúp chị việc này trước đã." },
       urge: "Em làm sớm giúp chị.",
       unknown: "Chị không rõ việc đó. Em kiểm tra kỹ rồi hãy làm.",
@@ -177,6 +177,38 @@ const CONTENT = {
       skipped: ["Bạn đã bỏ qua đoạn này", "Bạn không mất tiền. Trong đoạn đó, một người giả danh công an gọi điện và ép bạn chuyển tiền."],
     },
     lesson: "Ai tự xưng công an mà gọi điện đòi chuyển tiền, cài phần mềm hay bắt thuê phòng ở một mình thì đó là dấu hiệu lừa đảo. Cúp máy, rồi kể cho một người bạn tin.",
+  },
+
+  // Chuyện trong xóm: nói chơi, đồ vật để xem, ca làm ở quán
+  xom: {
+    names: { bac: "Bác chủ trọ", school: "Phòng đào tạo", khach: "Khách", khach2: "Khách", me: "Mẹ" },
+    chat: {
+      khang: ["Ê, nồi cơm mới nè. Lần này tui canh lửa đàng hoàng kkk.", "Tui mới thấy quảng cáo việc nhẹ lương cao. Nghe đã ghê.", "Quạt kêu cót két vậy mà tui ngủ ngon lắm nha.", "Tiền điện tui dán trên tủ lạnh rồi đó."],
+      vy: ["Khách chuyển khoản thì đợi tiếng ting ting rồi hãy đưa ly.", "Hôm nay em ăn gì chưa? Có bánh mì trên kệ.", "Chuyện tiền bạc chị luôn nói trong nhóm. Em nhớ vậy là được."],
+      quan: ["Khoản thu nào của trường cũng có trên cổng thông tin. Bạn tra giúp mình nhé.", "Mình đang chờ bảo vệ mở cổng. Bạn tới sớm vậy.", "Bảng thông báo mới dán lịch thi. Bạn xem thử nhé."],
+      linh: ["Ngồi đi mày, trà đá ba nghìn một ly.", "Bữa giờ nhiều đứa mất tài khoản lắm. Mày đặt mật khẩu cho kỹ vô.", "Nhớ bánh tráng năm lớp 11 ghê."],
+      bac: ["Ở trọ thì nhớ khóa cửa nghen con. Xóm này hiền, mà người lạ thì nhiều.", "Bác đóng tiền điện ngoài bưu điện cho chắc. Ai gọi đòi là bác cúp máy.", "Con Mực nó hiền lắm. Xoa đầu nó đi.", "Bữa trước có người xưng công an gọi bác. Bác nói: có gì ra phường gặp."],
+      school: ["Em cần hỏi gì? Khoản thu nào của trường cũng có tên trên cổng thông tin."],
+    },
+    look: {
+      tuLanh: ["Tủ lạnh", "Hóa đơn tiền điện Khang dán lên: 120 nghìn một người, có chữ ký bác chủ trọ."],
+      muoiMe: ["Hũ muối mè", "Mẹ nhét vào ba lô hôm bạn lên trường. Trên nắp dán miếng băng keo ghi: an voi com nong."],
+      lich: ["Lịch treo tường", "Có người khoanh đỏ mỗi tối: 9 giờ, gọi về nhà."],
+      bang: ["Bảng thông báo", "Nhà trường không thu tiền qua tài khoản cá nhân, ngoài các khoản lớp trưởng gom có danh sách."],
+      cho: ["Mực", "Mực vẫy đuôi lia lịa. Nó không hỏi mượn tiền ai bao giờ."],
+    },
+    absent: "Hôm nay không thấy ngoài hẻm.",
+    shift: {
+      invite: "Quán đang đông. Em đứng quầy giúp chị một ca nhé?",
+      firstTime: "Khách gọi món nào thì bấm đúng nguyên liệu, rồi đưa ly. Ai chuyển khoản thì đợi loa kêu ting ting. Ảnh chụp màn hình không tính là tiền.",
+      wrong: "Khách nhìn ly: \"Ủa, mình đâu có gọi món này.\" Làm lại ly khác nhé.",
+      claim: ["Mình chuyển khoản rồi nha, hình đây nè.", "Chuyển rồi đó, đưa ly giùm mình, mình trễ giờ rồi.", "Quét mã rồi nha bạn. Thấy không, có dấu tích xanh luôn."],
+      paid: "Loa trên quầy: ting ting, đã nhận tiền.",
+      fakeCaught: ["Ủa chưa vô hả? Vậy để mình trả tiền mặt.", "Ờ... chắc mạng lỗi. Thôi mình khỏi lấy nữa."],
+      thanks: ["Cảm ơn nha.", "Thơm quá. Mai mình ghé nữa."],
+      stolen: "Khách đi mất rồi mà loa không kêu. Hình chuyển khoản đó là giả. Ly này chị trừ vào ca của em, lần sau cứ đợi tiếng ting ting.",
+      done: "Hết ca rồi. Em làm tốt lắm.",
+    },
   },
 
   endings: {

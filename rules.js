@@ -109,7 +109,12 @@ function buildCase(slot, templates, content) {
     checks[who] = { solid: !!c.solid, reply: slot.real ? c.real : (slot.hard && c.hard) || c.fake };
   }
   // Có lúc người nhắn không bắt máy, ở cả vụ thật lẫn vụ giả
-  if (slot.offline && checks[v.from]) checks[v.from] = { solid: false, reply: content.offline };
+  // Có lúc gọi không được. Khi đó tới gặp tận mặt (face) thì vẫn hỏi được.
+  let face = null;
+  if (slot.offline && checks[v.from]) {
+    face = { who: v.from, ...checks[v.from] };
+    checks[v.from] = { solid: false, reply: content.offline };
+  }
 
   const isThem = slot.real || v.kind === "victim";
   return {
@@ -121,7 +126,7 @@ function buildCase(slot, templates, content) {
     later: v.later[which] + (slot.urged ? ". " + voice.urge : ""),
     proof: v.proof[which],
     secret: isThem ? voice.secret.reply : odd ? content.easySecret : voice.secret.dodge,
-    checks, post: v.post[slot.real ? 0 : 1], warnReply: v.warn, paid: v.paid, refused: v.refused,
+    checks, face, post: v.post[slot.real ? 0 : 1], warnReply: v.warn, paid: v.paid, refused: v.refused,
     news: v.news[slot.real ? "real" : "fake"], clues: v.clues[slot.real ? "real" : "fake"],
   };
 }
@@ -203,13 +208,18 @@ function postpone(s, d) {
   if (d.postponeCost) addPoints(s, d.person, -d.postponeCost);
 }
 
-// Gọi hỏi một nơi về vụ này, tốn một buổi. Trả về false nếu không gọi được.
-function check(s, d, who) {
+// Câu trả lời của một người về vụ này. inPerson: hỏi tận mặt, không qua điện thoại
+const answerOf = (d, who, inPerson = false) => (inPerson && d.face?.who === who ? d.face : d.checks[who]);
+const checkKey = (d, who, inPerson) => (inPerson && d.face?.who === who ? who + " gặp mặt" : who);
+const hasAsked = (s, d, who, inPerson = false) => s.cases[d.id].checked.includes(checkKey(d, who, inPerson));
+
+// Hỏi một người về vụ này, tốn một buổi. Trả về false nếu không hỏi được.
+function check(s, d, who, inPerson = false) {
   const c = s.cases[d.id];
-  if (s.slots === 0 || c.checked.includes(who)) return false;
+  if (s.slots === 0 || hasAsked(s, d, who, inPerson)) return false;
   s.slots -= 1;
-  c.checked.push(who);
-  if (d.checks[who]?.solid) c.known = true;
+  c.checked.push(checkKey(d, who, inPerson));
+  if (answerOf(d, who, inPerson)?.solid) c.known = true;
   return true;
 }
 
@@ -266,6 +276,16 @@ function learn(s, tpl) {
 }
 
 // ---------- Hết tuần, hết tháng ----------
+
+// Tự đứng quầy một ca: nhận lương liền, trừ những ly bị quỵt tiền
+const canWork = (s) => shiftsLeft(s) > 0;
+function work(s, lost = 0) {
+  if (!canWork(s)) return false;
+  s.slots -= 1;
+  s.worked += 1;
+  move(s, RULES.shiftPay - lost, lost ? "Lương một ca, trừ ly chưa trả tiền" : "Lương một ca");
+  return true;
+}
 
 // Số ca sẽ đi làm nếu kết thúc tuần ngay bây giờ
 const shiftsLeft = (s) => Math.min(s.slots, RULES.maxShifts - s.worked);
@@ -335,6 +355,6 @@ function ending(s) {
 if (typeof module !== "undefined") {
   module.exports = {
     RULES, PEOPLE_IDS, makeRandom, newQuickGame, newLongGame, buildCase, arrivals, openCase, isWaiting, help, refuse, postpone,
-    check, canWarn, warn, takeTip, meet, nextToMeet, learn, shiftsLeft, endWeek, endMonth, monthDue, lenders, borrow, payMonth, whoCalls, lostPeople, ending, total,
+    check, answerOf, hasAsked, canWork, work, canWarn, warn, takeTip, meet, nextToMeet, learn, shiftsLeft, endWeek, endMonth, monthDue, lenders, borrow, payMonth, whoCalls, lostPeople, ending, total,
   };
 }

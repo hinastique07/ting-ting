@@ -97,7 +97,7 @@ const TEMPLATES = {
           work: { solid: true, real: "Chị Vy ghim trong nhóm từ trưa: hôm nay mua đồ, ai ứng được thì cuối tuần chị hoàn.", fake: "Không có tin nào của chị Vy về chuyện mua đồ. Một bạn nữa cũng vừa bị hỏi ứng tiền." },
           khang: { real: "Hồi tui làm, chị Vy cũng có nhờ ứng một lần, trả đủ à", fake: "Hồi tui làm, chị Vy cũng có nhờ ứng một lần. Mà chị nói trong nhóm trước" },
         },
-        post: [["vy", "Hôm nay cửa hàng nghỉ sớm để sắp xếp lại đồ."], ["vy", "Tuần này nhiều khách. Cảm ơn cả nhóm."]],
+        post: [["vy", "Hôm nay quán nghỉ sớm để sắp xếp lại đồ."], ["vy", "Tuần này nhiều khách. Cảm ơn cả nhóm."]],
         warn: "Cảm ơn em. Chị báo cả nhóm ngay.",
         paid: "Chị nhận được rồi. Cảm ơn em.",
         refused: "Vậy để chị hỏi bạn khác.",
