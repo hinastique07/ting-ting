@@ -13,6 +13,8 @@ const RULES = {
   weeks: 36,
   climaxWeek: 35,
   goodMoney: 3000000,
+  tip: 1000, // khách cho thêm khi ly đúng món
+  bestTip: 3000, // ly đúng thứ tự và đưa sớm
 };
 const PEOPLE_IDS = ["me", "linh", "khang", "vy", "quan", "di"];
 
@@ -37,6 +39,9 @@ function shuffle(list, random) {
   return a;
 }
 
+// Xúc xắc của riêng một tuần. salt khác nhau thì ra dãy số khác nhau, và không đụng tới các lời nhờ.
+const dice = (s, salt) => makeRandom(s.seed * 1000 + s.week * 10 + salt);
+
 // ---------- Tạo ván ----------
 
 function baseGame(mode, seed) {
@@ -47,8 +52,12 @@ function baseGame(mode, seed) {
     gone: [], met: [], secretsUsed: [], tips: [], warned: [],
     owed: [], loans: [], newLoans: [], lent: [], prepaid: 0,
     traps: [], falls: 0, lastTrap: null, plan: [], cases: {}, tx: [],
+    keeps: [], oddDone: 0, // người đã tặng kỷ vật, và tuần gần nhất đã xử lý vật lạ
   };
 }
+
+// Ván lưu từ bản cũ thiếu vài ô: ô nào thiếu thì lấy giá trị ban đầu
+const fillGame = (saved) => ({ ...baseGame(saved.mode, saved.seed), ...saved });
 
 function newQuickGame() {
   const s = baseGame("quick", 0);
@@ -118,7 +127,7 @@ function buildCase(slot, templates, content) {
 
   const isThem = slot.real || v.kind === "victim";
   return {
-    id: slot.id, tpl: slot.tpl, from: v.from, person: v.person, real: slot.real, unknown: !!v.unknown,
+    id: slot.id, tpl: slot.tpl, from: v.from, person: v.person, real: slot.real, kind: v.kind, unknown: !!v.unknown,
     ask: t.ask, help: t.help, billed: !!t.billed, repayIn: v.repayIn ?? t.repayIn ?? 0,
     trial: t.trial ?? 0, trialReply: v.trialReply, deposit: v.deposit,
     postponeCost: slot.real ? t.postponeCost ?? 0 : 0,
@@ -248,6 +257,7 @@ function meet(s, person) {
   if (s.slots === 0 || s.met.includes(person) || s.gone.includes(person)) return false;
   s.slots -= 1;
   s.met.push(person);
+  if (!s.keeps.includes(person)) s.keeps.push(person); // lần đầu gặp thì được tặng kỷ vật
   return true;
 }
 
@@ -275,15 +285,107 @@ function learn(s, tpl) {
   }
 }
 
+// ---------- Mưa và vật lạ trong xóm ----------
+
+// Khoảng một phần ba số tuần có mưa. Tuần đầu luôn nắng, tuần cao trào luôn mưa.
+function isRainy(s) {
+  if (s.week === 1) return false;
+  return (s.mode === "long" && s.week === RULES.climaxWeek) || dice(s, 0)() < 1 / 3;
+}
+
+// Vật lạ: ai vui khi bạn xử lý đúng, và cái giá nhỏ khi xử lý sai (tiền hoặc điểm thân)
+const ODD_RULES = {
+  qr: { who: "vy", money: 20000 },
+  toroi: { who: "linh", points: 3 },
+  goihang: { who: "khang", money: 49500 },
+  thongbao: { who: "quan", money: 50000 },
+  quatang: { who: "di", points: 3 },
+};
+
+// Vật lạ của tuần này, hoặc null. Năm loại xoay vòng nên hai tuần liền không trùng nhau.
+function oddOf(s) {
+  if (s.mode === "quick") return "quatang";
+  if (dice(s, 1)() > 0.7) return null; // khoảng ba phần mười số tuần thì xóm yên
+  const order = shuffle(Object.keys(ODD_RULES), makeRandom(s.seed + 77));
+  return order[s.week % order.length];
+}
+const oddNow = (s) => (s.oddDone === s.week ? null : oddOf(s));
+
+// Trả về số tiền mất (0 nếu không mất), hoặc null nếu tuần này không còn gì để xử lý
+function handleOdd(s, right) {
+  const kind = oddNow(s);
+  if (!kind) return null;
+  const { who, money = 0, points = 0 } = ODD_RULES[kind];
+  s.oddDone = s.week;
+  if (!s.gone.includes(who)) addPoints(s, who, right ? 5 : -points);
+  const lost = right ? 0 : Math.min(s.money, money);
+  if (lost) move(s, -lost, "Mất vì tin vật lạ trong xóm");
+  return lost;
+}
+
+// Gỡ mã bị dán đè ngay trong ca. Nếu đó là vật lạ của tuần này thì tính luôn là đã xử lý.
+function peelSticker(s) {
+  if (oddNow(s) === "qr") handleOdd(s, true);
+  else if (!s.gone.includes("vy")) addPoints(s, "vy", 2);
+}
+
+// ---------- Ca đứng quầy ----------
+
+// Lên kịch bản một ca: chuyện rắc rối trong ngày và từng người khách.
+// pay: real (tiền tới sớm), slow (mạng chậm), fake (hình giả), short (chuyển thiếu), cash (tiền mặt)
+function planShift(s, drinks, first = false) {
+  const random = dice(s, 3 + s.slots); // mỗi ca trong tuần còn một số buổi khác nhau
+  const guests = shuffle(["khach", "khach2", "khach3", "khach4"], random);
+  let trouble = "none";
+  let pays = ["real", "fake"];
+  let menu = drinks;
+  if (!first) {
+    // Mã của quán đang bị dán đè ngoài kia thì vào ca cũng gặp. Đã gỡ rồi thì tuần này không bị nữa.
+    const troubles = ["none", "pin", "dong", ...(oddOf(s) === "qr" ? [] : ["dan"])];
+    trouble = oddNow(s) === "qr" ? "dan" : troubles[Math.floor(random() * troubles.length)];
+    pays = shuffle(["slow", "fake", "short", random() < 0.5 ? "cash" : "real"], random);
+    pays.splice(trouble === "dan" ? 0 : Math.floor(random() * 5), 0, "real"); // mã dán đè: khách đầu trả thật để thấy tiền đi lạc
+    menu = shuffle(drinks, random);
+  }
+  return {
+    trouble, first,
+    guests: pays.map((pay, i) => {
+      const drink = menu[i % menu.length];
+      return {
+        who: guests[i % guests.length], pay, drink,
+        order: drink.say[first ? 0 : Math.floor(random() * drink.say.length)],
+        delay: (pay === "slow" ? 9 : 2) + random() * 2.5, // bao nhiêu giây thì tiền tới
+        bait: random() < 0.5 ? "old" : "amount", // dòng dễ nhầm trong danh sách giao dịch khi khách đưa hình giả
+        cash: random() < 0.5, // bị hỏi lại thì trả tiền mặt, hay bỏ đi
+      };
+    }),
+  };
+}
+
+// Số tiền thật sự tới tài khoản của quán
+const moneyIn = (pay, price) => ({ real: price, slow: price, cash: price, short: price / 10, fake: 0 })[pay];
+
+// So ly đã pha với công thức: "wrong" thiếu hoặc thừa, "ok" đủ món, "best" đúng cả thứ tự
+function judgeCup(cup, need) {
+  if (cup.length !== need.length || !need.every((id) => cup.includes(id))) return "wrong";
+  return cup.every((id, i) => id === need[i]) ? "best" : "ok";
+}
+// patience chạy từ 100 xuống 0
+const tipFor = (cup, patience) => (cup === "best" && patience > 40 ? RULES.bestTip : RULES.tip);
+
+// Chị Vy chỉ nhắc một điều, điều nào đáng tiền nhất thì nhắc trước
+const shiftAdvice = (mistakes) => ["fake", "short", "sticker", "hasty", "hurt", "wrong", "slow"].find((m) => mistakes[m]) ?? "good";
+
 // ---------- Hết tuần, hết tháng ----------
 
-// Tự đứng quầy một ca: nhận lương liền, trừ những ly bị quỵt tiền
+// Tự đứng quầy một ca: nhận lương liền, trừ những ly bị quỵt tiền, cộng tiền tip
 const canWork = (s) => shiftsLeft(s) > 0;
-function work(s, lost = 0) {
+function work(s, lost = 0, tips = 0) {
   if (!canWork(s)) return false;
   s.slots -= 1;
   s.worked += 1;
   move(s, RULES.shiftPay - lost, lost ? "Lương một ca, trừ ly chưa trả tiền" : "Lương một ca");
+  if (tips) move(s, tips, "Tiền tip của khách");
   return true;
 }
 
@@ -354,7 +456,8 @@ function ending(s) {
 
 if (typeof module !== "undefined") {
   module.exports = {
-    RULES, PEOPLE_IDS, makeRandom, newQuickGame, newLongGame, buildCase, arrivals, openCase, isWaiting, help, refuse, postpone,
-    check, answerOf, hasAsked, canWork, work, canWarn, warn, takeTip, meet, nextToMeet, learn, shiftsLeft, endWeek, endMonth, monthDue, lenders, borrow, payMonth, whoCalls, lostPeople, ending, total,
+    RULES, PEOPLE_IDS, ODD_RULES, makeRandom, shuffle, newQuickGame, newLongGame, fillGame, buildCase, arrivals, openCase, isWaiting, help, refuse, postpone,
+    check, answerOf, hasAsked, canWork, work, canWarn, warn, takeTip, meet, nextToMeet, learn, isRainy, oddOf, oddNow, handleOdd, peelSticker, planShift, moneyIn, judgeCup, tipFor, shiftAdvice,
+    shiftsLeft, endWeek, endMonth, monthDue, lenders, borrow, payMonth, whoCalls, lostPeople, ending, total,
   };
 }

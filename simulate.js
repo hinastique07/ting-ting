@@ -1,6 +1,8 @@
 // Mô phỏng ván 9 tháng để xem luật có cân bằng không. Chạy: node simulate.js [số ván]
 //
 // Giả định: người chơi giữ đủ 8 ca làm mỗi tháng, buổi dư mới dùng để báo tin và gặp người ít thân nhất.
+// Hai dòng "có thêm": tự đứng quầy mọi ca (tip khoảng 10.000đ một ca) và tuần nào cũng đụng vật lạ.
+// Người tin tất cả thì tin luôn vật lạ, người xác minh thì xử lý đúng. Những dòng khác không dùng.
 // Ở cao trào, 80% nói thật khi có người gọi, và một nửa nhớ ra nút nguồn.
 const content = require("./content.js");
 const templates = require("./cases.js");
@@ -32,7 +34,7 @@ function spareSlots(s) {
   return s.slots + weeksLeft * r.RULES.slotsPerWeek - (r.RULES.maxShifts - s.worked);
 }
 
-function play(seed, decide) {
+function play(seed, decide, extra) {
   const s = r.newLongGame(seed, templates);
   const random = r.makeRandom(seed + 1e6);
   const open = [];
@@ -61,6 +63,10 @@ function play(seed, decide) {
         s.robbed = true;
       }
     }
+    if (extra) {
+      r.handleOdd(s, extra === "đúng");
+      while (r.work(s, 0, 10000));
+    }
     r.endWeek(s);
     if ((s.week - 1) % 4 === 0) {
       r.endMonth(s);
@@ -76,9 +82,14 @@ function play(seed, decide) {
 }
 
 const table = {};
-for (const [name, decide] of Object.entries(players)) {
+const rows = [
+  ...Object.entries(players),
+  ["Tin tất cả, có thêm", players["Tin tất cả"], "sai"],
+  ["Xác minh, đúng 90%, có thêm", players["Xác minh, đúng 90%"], "đúng"],
+];
+for (const [name, decide, extra] of rows) {
   const count = { "Kết đẹp nhất": 0, "Qua được": 0, "Hết tiền": 0, "Mất người": 0, "Cao trào": 0 };
-  for (let i = 1; i <= RUNS; i++) count[play(i, decide)] += 1;
+  for (let i = 1; i <= RUNS; i++) count[play(i, decide, extra)] += 1;
   const pct = (n) => Math.round((n / RUNS) * 100) + "%";
   table[name] = { "Thắng": pct(count["Kết đẹp nhất"] + count["Qua được"]), ...Object.fromEntries(Object.entries(count).map(([k, n]) => [k, pct(n)])) };
 }

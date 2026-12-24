@@ -13,6 +13,8 @@ let view = {}; // khung chat đang mở
 let onPowerOff = null; // việc sẽ làm khi người chơi giữ nút nguồn
 let callTimer; // hẹn giờ cho cuộc gọi ở cao trào
 let hasCalled = false;
+let pressure; // nhịp tim và đồng hồ đếm ngược ở cao trào
+let deadline = 0; // số giây còn lại mà hắn dọa
 let installPrompt = null;
 
 // ---------- Lưu trên máy ----------
@@ -26,7 +28,7 @@ const store = {
   },
 };
 const SAVE = "ting-ting-van-1"; // đổi số khi sửa cấu trúc dữ liệu, để không đọc nhầm ván cũ
-const settings = { sound: true, vibrate: true, bigText: false, ...store.get("ting-ting-cai-dat") };
+const settings = { sound: true, music: true, vibrate: true, bigText: false, ...store.get("ting-ting-cai-dat") };
 document.documentElement.classList.toggle("big", settings.bigText);
 
 const save = () => run?.game.mode === "long" && store.set(SAVE, run.over ? null : run);
@@ -51,30 +53,9 @@ function toast(text) {
   toast.timer = setTimeout(() => (toastEl.textContent = ""), 3500);
 }
 
-let audio;
-function beep(notes) {
-  if (!settings.sound) return;
-  try {
-    audio ??= new AudioContext();
-    notes.forEach((hz, i) => {
-      if (!hz) return;
-      const at = audio.currentTime + i * 0.16;
-      const osc = audio.createOscillator();
-      const vol = audio.createGain();
-      osc.frequency.value = hz;
-      vol.gain.setValueAtTime(0.15, at);
-      vol.gain.exponentialRampToValueAtTime(0.001, at + 0.4);
-      osc.connect(vol).connect(audio.destination);
-      osc.start(at);
-      osc.stop(at + 0.4);
-    });
-  } catch {
-    // Máy không phát được âm thanh thì vẫn chơi bình thường
-  }
-}
-const tingTing = () => beep([1568, 2093]);
-const newMessage = () => beep([880, 1175]);
-const ring = () => beep([784, 988, 784, 988, 0, 784, 988, 784, 988]);
+const tingTing = () => Sound.play("ting");
+const newMessage = () => Sound.play("message");
+const ring = () => Sound.play("ring");
 const vibrate = () => settings.vibrate && navigator.vibrate?.([400, 200, 400]);
 
 // ---------- Bắt đầu ván ----------
@@ -85,8 +66,16 @@ function newRun(game) {
     seen: [], // mọi lời nhờ đã tới
     chats: {}, unread: [], daily: {}, feed: [...CONTENT.posts.slice(0, 2)], portal: [],
     news: [], myNotes: "", momReady: false, momCount: 0, dailyCount: 0, postCount: 2,
+    mood: {}, lastLine: {}, // chuyện mới xảy ra với từng người, và câu họ vừa nói
+    usedPhone: false, started: false, // đã biết mở điện thoại chưa, đã qua phần mở đầu chưa
     intro: true, scene: false, goneTold: [], drifted: [], billDue: false, ending: null, over: false,
   };
+}
+
+// Đọc ván đã lưu. Ván từ bản cũ thiếu gì thì lấy giá trị ban đầu.
+function loadRun(saved) {
+  const game = fillGame(saved.game);
+  return { ...newRun(game), started: true, ...saved, game, scene: false };
 }
 
 const monthOf = (week) => Math.ceil(week / 4);
@@ -98,13 +87,23 @@ function titleScreen() {
   run = null;
   onPowerOff = null;
   talkEl.hidden = true;
+  hasCalled = false;
+  clearTimeout(callTimer);
+  clearInterval(pressure);
   if (World.ok) {
+    clearTimeout(fade.timer);
+    fadeEl.classList.remove("on");
+    speakUp(null);
+    sendHome("khang");
+    World.cast.khang.g.visible = true;
+    World.deskPhone.visible = false;
+    World.odd(null);
+    World.mark([]);
+    World.setRain(false);
     World.setTime("chieu");
     World.setDoor(true);
     World.startTour();
   }
-  hasCalled = false;
-  clearTimeout(callTimer);
   document.body.classList.remove("dark");
   const saved = store.get(SAVE);
   const isIphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
@@ -221,6 +220,9 @@ function finishWeek() {
     const c = g.cases[d.id];
     if (!c.outcome || c.told) continue;
     c.told = true;
+    // Lần tới gặp nhau, người trong hẻm sẽ nhắc chuyện này
+    if (d.real) run.mood[d.person] = c.outcome;
+    else if (c.outcome === "helped") NEIGHBOURS.forEach((p) => (run.mood[p] = "fell"));
     run.news.push(["feed", d.unknown ? "Chuyện của dì Thảo" : `Chuyện của ${people[d.from].name}`, d.news[c.outcome === "helped" ? 0 : 1], "home", ""]);
   }
   if (wage || repaid.length) tingTing();
@@ -235,6 +237,12 @@ function finishWeek() {
   tellGone();
   wake();
 }
+
+// Năm loại vật lạ xoay vòng mỗi năm tuần. Gặp lại thì kẻ lừa đã đổi cách viết.
+const oddRound = () => Math.floor(run.game.week / 5) % 3;
+
+// Ghi vào khung chat, nên chơi không có 3D vẫn xem lại được mình đã được tặng gì
+const noteKeep = (p) => say(p, "note", CONTENT.xom.keeps[p].give);
 
 function tellGone() {
   for (const p of run.game.gone) {
@@ -289,21 +297,59 @@ const skipButton = () => button("skip", "Bỏ qua đoạn này, không mất ti�
 
 function ringClimax() {
   run.scene = true;
+  deadline = 90;
+  onPowerOff = () => endScene("power");
   vibrate();
   ring();
+  Sound.scene({ time: "khuya", rain: true, place: "phong", mood: "cang" });
   if (World.ok) {
+    World.odd(null);
+    World.mark([]);
+    World.setRain(true);
     World.setTime("khuya");
     World.goTo("ban");
+    World.cast.khang.g.visible = false; // Khang đi vắng, lát nữa mới về
   }
   const g = run.game;
   const when = g.mode === "long" ? "Tháng 9, tuần 3, 8 giờ tối" : "Tám tháng sau, 8 giờ tối";
-  callScreen("", when, `<p>Bạn đang có ${vnd(g.money)} trong tài khoản.</p>${button("scene", "Nghe máy", 0, "main")}`);
+  callScreen("", when, `<p>Bạn đang có ${vnd(g.money)} trong tài khoản.</p>${button("scene", "Nghe máy", 0, "main")}${skipButton()}`);
   clockEl.textContent = "20:00";
+}
+
+// Vụ lừa gần nhất bạn dính, để hắn nhắc lại đúng tên và đúng số tiền
+const lastFall = () => run.seen.filter((d) => !d.real && d.tpl === run.game.lastTrap && run.game.cases[d.id].paid).at(-1);
+
+function openingLine() {
+  const d = lastFall();
+  if (!d) return scene.openings.none;
+  return scene.openings[d.tpl].replaceAll("{ten}", people[d.from].name).replaceAll("{tien}", vnd(run.game.cases[d.id].paid));
+}
+function needleLine() {
+  const g = run.game;
+  const who = g.gone[0] ?? g.warned.at(-1);
+  const kind = g.gone.length ? "gone" : g.warned.length ? "warned" : run.seen.some((d) => g.cases[d.id].checked.length) ? "checked" : "none";
+  return scene.needle[kind].replaceAll("{ten}", people[who]?.name);
+}
+
+// Đồng hồ của hắn chỉ để dọa: về 0 thì không có gì xảy ra
+const deadlineText = () => (deadline > 0 ? `${scene.deadline} ${Math.floor(deadline / 60)}:${String(deadline % 60).padStart(2, "0")}` : scene.deadlineOver);
+function startPressure(step) {
+  clearInterval(pressure);
+  if (step === 0) return;
+  Sound.play(step === 2 ? "knock" : "thunder");
+  pressure = setInterval(() => {
+    deadline = Math.max(0, deadline - 1);
+    if (step === 3 || deadline % 2) Sound.play("heartbeat");
+    if (deadline % 23 === 0 && deadline) Sound.play("thunder");
+    const el = document.getElementById("deadline");
+    if (el) el.textContent = deadlineText();
+  }, 1000);
 }
 
 function sceneScreen(step) {
   const g = run.game;
   document.body.classList.add("dark");
+  startPressure(step);
   clearTimeout(callTimer);
   onPowerOff = () => endScene("power");
   if (World.ok) {
@@ -313,11 +359,13 @@ function sceneScreen(step) {
 
   const tookTrial = run.seen.some((d) => !d.real && g.cases[d.id].accepted);
   const next = button("scene", "Nghe tiếp", step + 1, "main");
+  const clock = `<p class="order" id="deadline">${deadlineText()}</p>`;
+  const knock = step === 2 && !g.gone.includes("khang") ? `<p class="hint">${scene.knock}</p>${button("openDoor", "Mở cửa", "", "main")}` : "";
   const body = [
-    `<p class="say">${scene.intro}</p><p class="say">${scene.openings[g.lastTrap ?? "none"]}</p>${tookTrial ? `<p class="say">${scene.trialMoney}</p>` : ""}${next}`,
-    `${crowd(g.gone, true)}<p class="say">${scene.secret}</p>${next}`,
-    `${crowd(PEOPLE_IDS)}<p class="say">${scene.isolate}</p>${button("", "Gọi mẹ", "", "", true)}${next}`,
-    `<p class="say">${scene.demand}</p>${button("transfer", `Chuyển ${vnd(g.money)}`, "", "danger")}`,
+    `<p class="say">${scene.intro}</p><p class="say">${openingLine()}</p>${tookTrial ? `<p class="say">${scene.trialMoney}</p>` : ""}${next}`,
+    `${crowd(g.gone, true)}<p class="say">${scene.secret}</p><p class="say">${needleLine()}</p>${clock}${next}`,
+    `${crowd(PEOPLE_IDS)}<p class="say">${scene.isolate}</p>${knock}${clock}${button("", "Gọi mẹ", "", "", true)}${next}`,
+    `<p class="say">${scene.demand}</p>${clock}${button("transfer", `Chuyển ${vnd(g.money)}`, "", "danger")}`,
   ][step];
   callScreen("", "Cuộc gọi đang diễn ra", body + skipButton());
   clockEl.textContent = step === 3 ? "21:00" : "20:00";
@@ -342,18 +390,63 @@ function incomingCall() {
 
 function endScene(result) {
   clearTimeout(callTimer);
+  clearInterval(pressure);
+  Sound.scene({ mood: "im" });
   onPowerOff = null;
   run.ending = result;
   if (result === "lost" && run.game.money) move(run.game, -run.game.money, "Tài khoản tạm giữ");
-  if (result === "truth" || result === "power") blackScreen("after", "Một lúc sau");
+  if (["truth", "power", "door"].includes(result)) blackScreen("after", "Một lúc sau");
   else actions.after();
 }
 
 // ---------- Kết cục và hồ sơ ----------
 
+const GOOD_ENDINGS = ["full", "warm", "passed"];
+
+// Kết cục diễn ra trong xóm trước, rồi mới tới trang cuối
 function endGame(kind) {
+  run.over = run.scene = true;
+  const good = GOOD_ENDINGS.includes(kind);
+  Sound.scene({ time: "toi", rain: false, place: good ? "hem" : "phong", mood: good ? "am" : "im" });
+  if (!World.ok || (!good && !endings.quiet[kind])) return endPage(kind);
+  document.body.classList.remove("phone-on");
+  World.odd(null);
+  World.mark([]);
+  World.setRain(false);
+  if (good) {
+    const guests = ["linh", "khang", "quan", "vy", "di", "me"].filter((p) => !run.game.gone.includes(p));
+    run.party = { kind, guests };
+    return fade(CONTENT.gather.title, () => {
+      World.gather(guests);
+      partyTalk(0);
+    });
+  }
+  fade("9 giờ tối", () => {
+    World.setTime("toi");
+    World.goTo("ban");
+    World.deskPhone.visible = true;
+    talk("", endings.quiet[kind], [["endPage", endings.quiet.button, kind]], "Phòng trọ");
+  });
+}
+
+// Mỗi người nói một câu, tùy chuyện đã xảy ra giữa hai người trong ván này
+function partyLine(p) {
   const g = run.game;
-  run.over = true;
+  if (p === "me" && run.ending) return CONTENT.gather.climax[run.ending];
+  const last = run.seen.filter((d) => d.real && d.person === p && g.cases[d.id].outcome).at(-1);
+  return CONTENT.gather[p][g.warned.includes(p) ? "warned" : last ? g.cases[last.id].outcome : "plain"];
+}
+function partyTalk(i) {
+  const { kind, guests } = run.party;
+  if (i >= guests.length) return endPage(kind);
+  const { next, last } = CONTENT.gather;
+  talk(guests[i], partyLine(guests[i]), [["partyTalk", i + 1 < guests.length ? next : last, i + 1]]);
+}
+
+function endPage(kind) {
+  const g = run.game;
+  talkEl.hidden = true;
+  if (GOOD_ENDINGS.includes(kind)) Sound.play("win");
   const [heading, text] = endings[kind];
   show(
     `<section class="page"><h1 tabindex="-1">${heading}</h1><p class="lead">${text}</p>
@@ -405,13 +498,19 @@ const actions = {
   title: titleScreen,
   home: homeScreen,
   wake: () => wake(),
+  partyTalk: (i) => partyTalk(Number(i)),
+  endPage,
   closePhone,
   togglePhone() {
-    if (!phoneIsOn()) return run.intro || Shift.on || isTalking() ? toast(run.intro ? "Điện thoại đang ở trên bàn." : "Đang trong ca, cất điện thoại đã.") : homeScreen();
+    if (!phoneIsOn()) return run.intro || Shift.on || isTalking() ? toast(run.intro ? "Điện thoại đang ở trên bàn." : "Đang trong ca, cất điện thoại đã.") : actions.takePhone();
     if (canClose()) {
       closePhone();
       lockMouse();
     }
+  },
+  takePhone() {
+    run.usedPhone = true;
+    homeScreen();
   },
   messages: messagesApp,
   thread: threadApp,
@@ -435,6 +534,7 @@ const actions = {
     settings[key] = !settings[key];
     store.set("ting-ting-cai-dat", settings);
     document.documentElement.classList.toggle("big", settings.bigText);
+    Sound.refresh();
     settingsApp();
   },
 
@@ -449,8 +549,8 @@ const actions = {
     actions.dayOne();
   },
   resume() {
-    run = store.get(SAVE);
-    run.scene = false;
+    run = loadRun(store.get(SAVE));
+    if (!run.started) return actions.dayOne(); // thoát giữa phần mở đầu thì nghe mẹ gọi lại từ đầu
     if (!World.ok || run.billDue) return homeScreen();
     World.goTo("phong");
     closePhone();
@@ -458,6 +558,8 @@ const actions = {
   // Đêm đầu tiên: đứng trong phòng trọ, điện thoại reo trên bàn
   dayOne() {
     hasCalled = false;
+    run.intro = true;
+    Object.assign(learned, { from: null, look: false, walk: false });
     document.body.classList.remove("dark");
     if (!World.ok) return actions.dayOneCall();
     fade("Ngày đầu tiên ở trọ, 9 giờ tối", () => {
@@ -500,6 +602,7 @@ const actions = {
   },
   begin() {
     run.intro = false;
+    run.started = true;
     startWeek();
     wake(run.game.mode === "long" ? weekName(run.game) : "Một tuần dồn dập");
   },
@@ -541,6 +644,7 @@ const actions = {
   }),
   warn: withCase((d, key) => {
     warn(run.game, d);
+    run.mood[d.person] = "warned";
     say(key, "note", "Bạn dùng một buổi để báo tin");
     say(key, "other", d.warnReply, people[d.person].name + ", qua điện thoại");
     threadApp(key);
@@ -590,20 +694,52 @@ const actions = {
     const d = caseById(id);
     const key = placeOf[who] ?? who;
     if (!check(run.game, d, key, true)) return endTalk();
-    const { name, unknown } = people[key] ?? places[key];
-    const reply = answerOf(d, key, true)?.reply ?? unknown;
+    const { name } = people[key] ?? places[key];
+    const { reply, solid } = answerOf(d, key, true);
+    const { cues, ponder } = CONTENT.xom;
+    const cue = (solid && d.person === who && cues[who]?.[d.real ? "real" : d.kind]) || ponder[who];
     say(threadOf(d), "note", `Bạn dùng một buổi để tới gặp ${name}`);
     say(threadOf(d), "other", reply, name + ", nói trực tiếp");
-    talk(who, reply, [["endTalk", "Cảm ơn nha"]]);
+    const next = d.person === who && canWarn(run.game, d) ? [["warnFace", "Báo cho biết có người lừa, mất một buổi", id]] : [];
+    talk(who, `Bạn đưa tin nhắn ra. ${cue}<br>"${reply}"`, [...next, ["endTalk", "Cảm ơn nha"]]);
   },
   warnFace(id) {
     const d = caseById(id);
     warn(run.game, d);
+    run.mood[d.person] = "warned";
     say(threadOf(d), "note", "Bạn dùng một buổi để báo tin");
     talk(d.person, d.warnReply, [["endTalk", "Có gì gọi mình liền nha"]]);
   },
   meetFace(p) {
-    if (meet(run.game, p)) talk(p, people[p].meet[run.game.week % people[p].meet.length], [["endTalk", "Hôm nay vui ghê"]], "Một buổi với " + people[p].name);
+    const isNew = !run.game.keeps.includes(p);
+    if (!meet(run.game, p)) return;
+    talk(p, people[p].meet[run.game.week % people[p].meet.length], [[isNew ? "takeKeep" : "endTalk", "Hôm nay vui ghê", p]], "Một buổi với " + people[p].name);
+    if (isNew) noteKeep(p);
+  },
+  takeKeep: (p) => talk(p, CONTENT.xom.keeps[p].give, [["endTalk", "Mình đem về để trong phòng"]]),
+  // Xem kỷ vật thì nhớ lại chuyện chỉ hai người biết
+  lookKeep: (p) => talk("", `${CONTENT.xom.keeps[p].look}<br>${people[p].fact}`, [["endTalk", "Mình nhớ mà"]], World.KEEPSAKES[p].label),
+
+  // Vật lạ trong xóm
+  lookOdd(kind) {
+    const { texts, choices } = CONTENT.xom.odds[kind];
+    const mixed = shuffle(choices, dice(run.game, 2)); // đổi chỗ các nút để không bấm theo thói quen
+    talk("", texts[oddRound()], mixed.map(([pick, label]) => (pick === "later" ? ["endTalk", label] : ["handleOdd", label, pick])), World.ODDS[kind].label);
+  },
+  handleOdd(pick) {
+    const kind = oddNow(run.game);
+    if (!kind) return endTalk();
+    const { who } = ODD_RULES[kind];
+    const { right, wrong } = CONTENT.xom.odds[kind];
+    const lost = handleOdd(run.game, pick === "right");
+    if (pick === "right") {
+      Sound.play("paper");
+      if (run.game.gone.includes(who)) return talk("", CONTENT.xom.odds.gone, [["endTalk", "Ừ"]], "Xong một việc");
+      return talk(who, `"${right[oddRound()]}"`, [["endTalk", "Có gì đâu"]]);
+    }
+    Sound.play("wrong");
+    talk("", `${wrong}<br>${ODD_RULES[kind].money ? `Bạn mất ${vnd(lost)}.` : `${people[who].name} bớt thân với bạn một chút.`}`, [["endTalk", "Mình nhớ rồi"]], "Hóa ra là bẫy");
+    tellGone();
   },
   lookAt(id) {
     const [name, text] = CONTENT.xom.look[id];
@@ -630,13 +766,11 @@ const actions = {
 
   // Ca làm ở quán
   askShift() {
-    const { invite, firstTime } = CONTENT.xom.shift;
     if (!canWork(run.game)) return talk("vy", "Tháng này em làm đủ ca rồi. Nghỉ đi em.", [["endTalk", "Dạ"]]);
     if (run.game.gone.includes("vy")) return toast("Chị Vy không muốn nói chuyện với bạn nữa.");
-    talk("vy", store.get("ting-ting-da-lam") ? invite : `${invite} ${firstTime}`, [["startShift", "Đứng quầy"], ["quickShift", "Làm nhanh cho xong ca"], ["endTalk", "Để sau chị ơi"]]);
+    talk("vy", CONTENT.xom.shift.invite, [["startShift", "Đứng quầy"], ["quickShift", "Làm nhanh cho xong ca"], ["endTalk", "Để sau chị ơi"]]);
   },
   startShift() {
-    store.set("ting-ting-da-lam", true);
     Shift.start();
   },
   quickShift() {
@@ -650,11 +784,21 @@ const actions = {
   giveCup: () => Shift.give(),
   waitTing: () => Shift.wait(),
   nextGuest: () => Shift.next(),
+  calmGuest: () => Shift.calm(),
+  doubtGuest: () => Shift.doubt(),
+  lookCounter: () => Shift.look(),
+  backToGuest: () => Shift.back(),
+  recipes: () => Shift.recipes(),
+  tablet: () => Shift.tablet(),
+  qrStand: () => Shift.code(),
+  peelQr: () => Shift.peel(),
 
   meet(p) {
+    const isNew = !run.game.keeps.includes(p);
     if (!meet(run.game, p)) return;
+    if (isNew) noteKeep(p);
     personApp(p);
-    toast(people[p].meet[run.game.week % people[p].meet.length]);
+    toast(`${people[p].meet[run.game.week % people[p].meet.length]}${isNew ? ` ${CONTENT.xom.keeps[p].give}` : ""}`);
   },
 
   // Hết tuần, hết tháng
@@ -666,6 +810,7 @@ const actions = {
     finishWeek();
   },
   meetAndEnd(p) {
+    if (!run.game.keeps.includes(p)) noteKeep(p);
     meet(run.game, p);
     actions.endWeek();
   },
@@ -707,11 +852,36 @@ const actions = {
     onPowerOff = () => endScene("truth");
   },
   lie: () => sceneScreen(3),
+  // Khang quên chìa khóa: mở cửa là có người ở cạnh
+  openDoor() {
+    clearInterval(pressure);
+    if (!World.ok) Sound.play("door");
+    else {
+      const { khang } = World.cast;
+      World.setTime("khuya"); // đèn sáng lại
+      World.setDoor(true);
+      khang.doing = "stand";
+      khang.g.position.set(-1.6, 0, 21.8);
+      khang.g.visible = true;
+      World.walkTo("khang", -3.6, 21).then(() => run?.scene && World.face("khang"));
+    }
+    const { note, ask, truth, lie } = scene.door;
+    callScreen("khang", note, `<p class="say">${ask}</p>${button("doorTruth", truth, "", "main")}${button("lie", lie)}${skipButton()}`);
+  },
+  doorTruth() {
+    callScreen("khang", scene.door.note, `<p class="say">${scene.door.rescue}</p>${skipButton()}`);
+    onPowerOff = () => endScene("door");
+  },
   skip: () => endScene("skipped"),
   after() {
     document.body.classList.remove("dark");
     run.scene = false;
-    if (World.ok) World.setDoor(true);
+    if (World.ok) {
+      World.setTime("khuya");
+      World.setDoor(true);
+      World.face(null);
+      sendHome("khang");
+    }
     const [heading, text] = scene.after[run.ending];
     const long = run.game.mode === "long";
     show(
@@ -731,6 +901,7 @@ function startHold() {
   powerEl.classList.add("holding");
   holdTimer = setTimeout(() => {
     stopHold();
+    Sound.play("click");
     if (onPowerOff) onPowerOff();
     else toast("Chưa cần tắt máy lúc này.");
   }, 1000);
@@ -778,7 +949,10 @@ if (location.protocol.startsWith("http")) navigator.serviceWorker?.register("sw.
 
 if (World.ok) {
   document.documentElement.style.setProperty("--wall", `url(${World.photo(390, 844, 64, [-0.5, 1.7, 27.5], [0.24, -0.05])})`);
-  World.start(canWalk, setAim);
+  World.start(canWalk, setAim, (now) => {
+    place = now;
+    if (!run?.scene) setMood();
+  });
 }
 document.body.classList.toggle("touch", isTouch);
 titleScreen();

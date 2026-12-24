@@ -135,4 +135,110 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
   assert.ok(r.isWaiting(s, job));
 }
 
+// Ván lưu từ bản cũ thiếu ô mới thì được thêm vào, ô cũ giữ nguyên
+{
+  const old = r.newLongGame(9, templates);
+  old.money = 123;
+  delete old.keeps;
+  delete old.oddDone;
+  const s = r.fillGame(JSON.parse(JSON.stringify(old)));
+  assert.equal(s.money, 123);
+  assert.ok(r.meet(s, "linh"));
+  assert.deepEqual(s.keeps, ["linh"]);
+  s.met = []; // qua tháng mới gặp lại thì không tặng thêm
+  r.meet(s, "linh");
+  assert.deepEqual(s.keeps, ["linh"]);
+}
+
+// Mưa và vật lạ: cùng mã ván thì giống nhau, xử lý mỗi tuần một lần
+{
+  let rainy = 0, odd = 0, weeks = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    const s = r.newLongGame(seed, templates);
+    let last = null;
+    for (s.week = 1; s.week <= 36; s.week++) {
+      const kind = r.oddOf(s);
+      assert.equal(kind, r.oddOf(s));
+      if (kind) assert.notEqual(kind, last);
+      last = kind;
+      weeks += 1;
+      odd += kind ? 1 : 0;
+      rainy += r.isRainy(s) ? 1 : 0;
+      if (s.week === 1) assert.equal(r.isRainy(s), false);
+      if (s.week === 35) assert.ok(r.isRainy(s));
+    }
+  }
+  assert.ok(rainy / weeks > 0.28 && rainy / weeks < 0.4, "mưa " + rainy / weeks);
+  assert.ok(odd / weeks > 0.6 && odd / weeks < 0.8, "vật lạ " + odd / weeks);
+
+  for (const [kind, { who, money = 0, points = 0 }] of Object.entries(r.ODD_RULES)) {
+    assert.ok(money <= 50000 && points <= 3);
+    const at = () => {
+      const s = r.newLongGame(5, templates);
+      while (r.oddOf(s) !== kind) s.week += 1;
+      return s;
+    };
+    const good = at(), bad = at(), poor = at(), before = good.points[who];
+    assert.equal(r.handleOdd(good, true), 0);
+    assert.equal(good.points[who], before + 5);
+    assert.equal(r.handleOdd(good, true), null);
+    assert.equal(r.oddNow(good), null);
+    assert.equal(r.handleOdd(bad, false), money);
+    assert.equal(bad.money, 1000000 - money);
+    assert.equal(bad.points[who], before - points);
+    poor.money = 0; // ví trống thì không bị âm tiền
+    assert.equal(r.handleOdd(poor, false), 0);
+    assert.equal(poor.money, 0);
+    assert.ok(content.xom.odds[kind].choices.some(([k]) => k === "right") && content.xom.odds[kind].texts.length === 3 && content.xom.odds[kind].right.length === 3 && content.xom.odds[kind].wrong, kind);
+  }
+}
+
+// Ca đứng quầy: kịch bản cố định theo mã ván, đủ loại rắc rối, đủ kiểu trả tiền
+{
+  const { drinks } = content.xom.shift;
+  const seen = new Set();
+  for (let seed = 1; seed <= 200; seed++) {
+    const s = r.newLongGame(seed, templates);
+    s.week = 1 + (seed % 36);
+    const plan = r.planShift(s, drinks);
+    assert.deepEqual(plan, r.planShift(s, drinks));
+    seen.add(plan.trouble);
+    assert.equal(plan.guests.length, 5);
+    plan.guests.forEach((g, i) => assert.ok(g.order && g.who !== plan.guests[i + 1]?.who));
+    const pays = plan.guests.map((g) => g.pay);
+    for (const pay of ["real", "slow", "fake", "short"]) assert.ok(pays.includes(pay));
+    if (plan.trouble === "dan") assert.equal(pays[0], "real");
+    if (r.oddNow(s) === "qr") {
+      assert.equal(plan.trouble, "dan");
+      r.peelSticker(s);
+      assert.equal(r.oddNow(s), null);
+      assert.notEqual(r.planShift(s, drinks).trouble, "dan");
+    }
+  }
+  assert.deepEqual([...seen].sort(), ["dan", "dong", "none", "pin"]);
+  const first = r.planShift(r.newQuickGame(), drinks, true);
+  assert.equal(first.trouble, "none");
+  assert.deepEqual(first.guests.map((g) => g.pay), ["real", "fake"]);
+
+  assert.equal(r.moneyIn("short", 25000), 2500);
+  assert.equal(r.moneyIn("fake", 25000), 0);
+  assert.equal(r.judgeCup(["phin", "sua", "da"], ["sua", "phin", "da"]), "ok");
+  assert.equal(r.judgeCup(["sua", "phin", "da"], ["sua", "phin", "da"]), "best");
+  assert.equal(r.judgeCup(["sua", "phin"], ["sua", "phin", "da"]), "wrong");
+  assert.equal(r.tipFor("best", 80), r.RULES.bestTip);
+  assert.equal(r.tipFor("best", 10), r.RULES.tip);
+  assert.equal(r.shiftAdvice({}), "good");
+  assert.equal(r.shiftAdvice({ wrong: 3, fake: 1 }), "fake");
+  for (const m of ["good", "fake", "short", "sticker", "hasty", "hurt", "wrong", "slow"]) assert.ok(content.xom.shift.advice[m], m);
+
+  const s = r.newLongGame(4, templates);
+  assert.ok(r.work(s, 22500, 12000));
+  assert.equal(s.money, 1000000 + 625000 - 22500 + 12000);
+}
+
+// Người trong hẻm có ít nhất 8 câu nói chơi
+for (const [who, lines] of Object.entries(content.xom.chat)) {
+  if (who !== "school") assert.ok(Object.values(lines).flat().length >= 8, who);
+}
+
 console.log("Luật chơi chạy đúng.");

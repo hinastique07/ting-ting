@@ -10,6 +10,15 @@ const fadeEl = document.getElementById("fade");
 const stickEl = document.getElementById("stick");
 const worldEl = document.getElementById("world");
 const isTouch = matchMedia("(pointer: coarse)").matches;
+let place = "phong"; // người chơi đang ở phong, quan hay hem
+
+// Đưa một người về chỗ quen thuộc sau khi kéo họ đi chỗ khác
+function sendHome(id) {
+  const p = World.cast[id];
+  p.g.position.set(p.home.x, 0, p.home.z);
+  p.g.rotation.y = p.home.turn;
+  Object.assign(p, { doing: p.home.doing, goal: null, walking: false });
+}
 
 // ---------- Cầm và cất điện thoại ----------
 
@@ -26,7 +35,7 @@ function openPhone() {
 const canClose = () => World.ok && !!screenEl.querySelector(".app, .home");
 function closePhone() {
   if (!World.ok) return homeScreen();
-  if (run.game.mode === "long" && lostPeople(run.game)) return endGame("alone");
+  if (run.game.mode === "long" && !run.over && lostPeople(run.game)) return endGame("alone");
   document.body.classList.remove("phone-on");
   view = {};
 }
@@ -44,27 +53,68 @@ function talk(who, text, options, name = people[who]?.name ?? CONTENT.xom.names[
     <div class="answers">${options.map(([act, label, arg = ""]) => button(act, label, arg)).join("")}</div></div>`;
   if (document.pointerLockElement) document.exitPointerLock();
   talkEl.querySelector("h2").focus({ preventScroll: true });
+  if (World.ok) speakUp(who, text);
 }
 function endTalk() {
   talkEl.hidden = true;
+  if (World.ok) speakUp(null);
+  if (Shift.on) World.goTo("quay"); // nhìn xuống quầy lại để lấy đồ
   lockMouse();
+}
+
+// Người đang nói cử động tay miệng một lúc. Đứng gần thì máy quay nhìn về phía họ.
+function speakUp(who, text = "") {
+  clearTimeout(speakUp.timer);
+  for (const p of Object.values(World.cast)) p.talking = false;
+  const p = World.cast[who];
+  const near = p?.g.visible && Math.hypot(p.g.position.x - World.me.x, p.g.position.z - World.me.z) < 4;
+  if (!run?.over) World.face(near ? who : null); // bữa lẩu cuối năm thì máy quay tự trôi
+  if (!p) return;
+  p.talking = true;
+  speakUp.timer = setTimeout(() => (p.talking = false), 600 + text.length * 45);
 }
 
 // who: người quen, hoặc "bac" (chủ trọ), "school" (phòng đào tạo)
 const placeOf = { bac: "landlord" };
-function talkTo(who) {
+
+// Những vụ mà người này biết chút gì đó, và bạn còn chưa rõ
+function canAsk(who) {
   const g = run.game;
   const key = placeOf[who] ?? who;
+  return askable().filter((d) => !g.cases[d.id].known && answerOf(d, key, true) && !hasAsked(g, d, key, true));
+}
+const NEIGHBOURS = ["khang", "linh", "vy", "quan", "bac"];
+const isAround = (who) => World.ok && World.cast[who].g.visible;
+const helpers = () => (run.game.slots ? NEIGHBOURS.filter((who) => isAround(who) && canAsk(who).length) : []);
+const toWarn = (who) => run.seen.find((d) => d.person === who && canWarn(run.game, d));
+
+// Tháng 1 là lúc nhập học, tháng 5 giáp Tết, hai tháng cuối là mùa thi
+const seasonOf = (week) => ({ 1: "nhaphoc", 2: "nhaphoc", 5: "tet", 8: "thi", 9: "thi" })[monthOf(week)];
+
+// Chọn câu nói chơi: chuyện vừa xảy ra thì nhắc trước, không thì tùy giờ, trời mưa, mùa và độ thân
+function smallTalk(who) {
   const lines = CONTENT.xom.chat[who];
-  const options = askable()
-    .filter((d) => !hasAsked(g, d, key, true))
-    .map((d) => ["askFace", `Hỏi chuyện của ${threadName(threadOf(d))}, mất một buổi`, `${who}:${d.id}`]);
-  const warnable = run.seen.find((d) => d.person === who && canWarn(g, d));
+  const g = run.game;
+  const news = lines[run.mood[who]];
+  delete run.mood[who];
+  if (news) return news[0];
+  const points = g.points[who] ?? 60;
+  const pool = points < 40
+    ? lines.cool
+    : [lines.any, lines[TIME_OF[g.slots]], isRainy(g) && lines.rain, lines[seasonOf(g.week)], points >= 80 && lines.warm].flatMap((x) => x || []);
+  const fresh = pool.filter((line) => line !== run.lastLine[who]);
+  return (run.lastLine[who] = fresh[Math.floor(Math.random() * fresh.length)] ?? pool[0]);
+}
+
+function talkTo(who) {
+  const g = run.game;
+  const options = canAsk(who).map((d) => ["askFace", d.person === who ? "Hỏi thẳng về tin nhắn mình nhận được, mất một buổi" : `Hỏi chuyện của ${threadName(threadOf(d))}, mất một buổi`, `${who}:${d.id}`]);
+  const warnable = toWarn(who);
   if (warnable) options.unshift(["warnFace", "Báo cho biết có người lừa, mất một buổi", warnable.id]);
   if (g.mode === "long" && people[who]?.meet && !g.met.includes(who)) options.push(["meetFace", "Rủ đi chơi, mất một buổi", who]);
   if (who === "vy" && canWork(g)) options.push(["askShift", "Xin đứng quầy một ca"]);
   if (g.slots === 0) options.length = 0;
-  talk(who, lines[Math.floor(Math.random() * lines.length)], [...options, ["endTalk", "Chào nha, mình đi đây"]]);
+  talk(who, smallTalk(who), [...options, ["endTalk", "Chào nha, mình đi đây"]]);
 }
 
 // Màn đen có chữ, dùng khi qua đêm hay qua tuần
@@ -72,7 +122,7 @@ function fade(text, then) {
   if (!World.ok) return then();
   fadeEl.textContent = text;
   fadeEl.classList.add("on");
-  setTimeout(() => {
+  fade.timer = setTimeout(() => {
     then();
     syncWorld();
     fadeEl.classList.remove("on");
@@ -85,21 +135,69 @@ fade.ms = 1300;
 const TIME_OF = ["khuya", "toi", "chieu", "sang"]; // còn 0, 1, 2, 3 buổi
 const TIME_NAME = { khuya: "Khuya", toi: "Tối", chieu: "Chiều", sang: "Sáng" };
 
+// Đêm đầu tiên: dạy nhìn, đi, rồi bấm. Làm được bước nào thì dòng nhắc chuyển sang bước sau.
+const learned = { from: null, look: false, walk: false };
+const walkHint = () => (isTouch ? "Kéo ngón tay ở góc trái bên dưới để bước đi" : "Bấm W, A, S, D để bước đi");
+function introText() {
+  if (!learned.look) return isTouch ? "Vuốt nửa phải màn hình để nhìn quanh phòng" : "Bấm vào màn hình rồi rê chuột để nhìn quanh phòng";
+  if (!learned.walk) return walkHint();
+  return isTouch ? "Điện thoại trên bàn đang reo. Lại gần rồi chạm vào nó" : "Điện thoại trên bàn đang reo. Lại gần, nhìn vào nó rồi bấm E";
+}
+let ringIn = 0;
+function watchIntro() {
+  if (!run || !canWalk() || (learned.look && learned.walk && !run.intro)) return;
+  ringIn = (ringIn + 1) % 14;
+  if (run.intro && ringIn === 0) Sound.play("ring");
+  const { me: { yaw, pitch }, input: { keys, stick } } = World;
+  learned.from ??= { yaw, pitch };
+  const look = learned.look || Math.abs(yaw - learned.from.yaw) + Math.abs(pitch - learned.from.pitch) > 0.35;
+  const walk = learned.walk || keys.size > 0 || Math.hypot(...stick) > 0.2;
+  if (look === learned.look && walk === learned.walk) return;
+  Object.assign(learned, { look, walk });
+  syncWorld();
+}
+
+// Luôn chỉ một việc hợp lý kế tiếp, gọi tên người và chỗ
 function goalText() {
   const g = run.game;
-  if (Shift.on) return `Khách gọi ${Shift.order}`;
-  if (run.intro) return "Điện thoại trên bàn đang reo";
-  const wait = waiting().length;
-  if (wait) return `${wait} người đang nhờ bạn. Đọc tin, rồi đi hỏi cho ra chuyện`;
-  if (run.momReady) return "Mẹ gọi. Mở điện thoại để nghe máy";
-  if (g.slots === 0) return "Hết buổi rồi. Về giường ngủ";
-  return canWork(g) ? "Rảnh tay. Ra quán làm một ca, đi gặp ai đó, hoặc ngủ qua tuần" : "Tháng này làm đủ ca rồi. Đi gặp ai đó, hoặc ngủ qua tuần";
+  if (Shift.on) return Shift.goal;
+  if (run.intro) return introText();
+  const { where } = CONTENT.xom;
+  const how = run.usedPhone ? "" : isTouch ? " (nút tròn góc phải)" : " (phím F)";
+  const wait = waiting();
+  if (wait.length) {
+    const unread = wait.filter((d) => run.unread.includes(threadOf(d)));
+    if (unread.length) return `${[...new Set(unread.map((d) => threadName(threadOf(d))))].join(", ")} nhắn nhờ bạn. Mở điện thoại đọc tin${how}`;
+    const sure = wait.find((d) => g.cases[d.id].known);
+    if (sure) return `Bạn đã rõ chuyện của ${threadName(threadOf(sure))}. Mở điện thoại trả lời`;
+    const name = threadName(threadOf(wait[0]));
+    const about = helpers().filter((p) => canAsk(p).includes(wait[0]));
+    const who = about.includes(wait[0].from) ? wait[0].from : about[0]; // có chính người nhắn thì hỏi thẳng họ
+    if (who) return `Chuyện của ${name}: hỏi thử ${nameIn(who)} ${where[who]}, hoặc trả lời luôn trong điện thoại`;
+    return g.slots ? `Chuyện của ${name}: mở điện thoại, gọi hỏi ai đó rồi trả lời` : `Hết buổi để đi hỏi rồi. Mở điện thoại trả lời ${name}, rồi về giường ngủ`;
+  }
+  if (run.momReady) return `Mẹ gọi. Mở điện thoại nghe máy${how}`;
+  if (g.slots === 0) return "Hết buổi rồi. Về phòng, tới giường ngủ qua tuần";
+  const warnable = NEIGHBOURS.find((p) => people[p] && isAround(p) && toWarn(p));
+  if (warnable) return `Có người lấy tên ${people[warnable].name} đi lừa. Tới ${where[warnable]} báo một tiếng`;
+  if (canWork(g)) return "Ra quán cà phê của chị Vy đứng quầy một ca, hoặc về giường ngủ qua tuần";
+  const friend = g.mode === "long" && NEIGHBOURS.find((p) => people[p] && isAround(p) && !g.met.includes(p));
+  return friend ? `Tháng này làm đủ ca rồi. Rủ ${people[friend].name} ${where[friend]} đi chơi, hoặc về giường ngủ` : "Tháng này làm đủ ca rồi. Về giường ngủ qua tuần";
+}
+const nameIn = (who) => people[who]?.name ?? CONTENT.xom.names[who].toLowerCase();
+
+// Âm thanh nền ngày thường, theo giờ, mưa và chỗ đứng. Chạy cả khi chơi không có 3D.
+// Cao trào và kết cục tự chọn âm thanh riêng (run.scene).
+function setMood() {
+  const g = run?.game;
+  Sound.scene({ time: World.time ?? (g ? TIME_OF[g.slots] : "chieu"), rain: !!g && isRainy(g), place: run ? place : "title", mood: "binh" });
 }
 
 // Gọi sau mỗi hành động: đổi giờ trong ngày, ai có mặt trong xóm, và chữ trên màn hình
 function syncWorld() {
+  if (!run?.scene) setMood();
   if (!World.ok) return;
-  hudEl.hidden = !run;
+  hudEl.hidden = !run || run.over;
   if (!run) return;
   const g = run.game;
   if (!run.scene) {
@@ -108,10 +206,14 @@ function syncWorld() {
     const away = run.seen.filter((d) => d.face && !g.cases[d.id].outcome).map((d) => d.face.who);
     for (const p of ["khang", "vy", "quan", "linh"]) World.cast[p].g.visible = !g.gone.includes(p) && !(p === "linh" && away.includes("linh"));
     World.deskPhone.visible = !!run.intro;
+    World.setRain(isRainy(g));
+    World.odd(Shift.on ? (Shift.sticker ? "qr" : null) : oddNow(g));
+    World.keepsakes(g.keeps);
+    World.mark(Shift.on || run.intro ? [] : helpers());
   }
   const unread = run.unread.length + (run.momReady ? 1 : 0);
-  statusEl.innerHTML = `<b>${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</b><span>${TIME_NAME[TIME_OF[g.slots]]}, còn ${g.slots} buổi</span><span class="cash">${vnd(g.money)}</span>`;
-  goalEl.textContent = goalText();
+  statusEl.innerHTML = `<b>${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</b><span>${run.intro ? "9 giờ tối" : `${TIME_NAME[TIME_OF[g.slots]]}, còn ${g.slots} buổi`}</span><span class="cash">${vnd(g.money)}</span>`;
+  goalEl.textContent = goalText() + (learned.walk || run.intro || Shift.on ? "" : `. ${walkHint()}`);
   bannersEl.innerHTML = run.intro || Shift.on ? "" : notices().slice(0, 3).map(noticeRow).join("");
   document.getElementById("take").dataset.count = unread || "";
 }
@@ -138,16 +240,18 @@ if (World.ok) {
   World.thing("Nói chuyện với Linh", [1.35, 0, 28.5], [0.7, 1.4, 0.7], "talkTo", "linh", here("linh"));
   World.thing("Nói chuyện với bác chủ trọ", [-1.75, 0, 25.8], [0.7, 1.4, 0.7], "talkTo", "bac", idle);
   World.thing("Hỏi phòng đào tạo", [1.95, 0.9, 2.9], [0.7, 1.3, 1], "talkTo", "school", idle);
-  World.thing("Đứng quầy một ca, mất một buổi", [5.6, 0, 11.4], [0.8, 1.35, 4.4], "askShift", "", () => idle() && canWork(run.game));
+  World.thing("Đứng quầy một ca, mất một buổi", [5.6, 0, 10.9], [0.8, 1.35, 3.4], "askShift", "", () => idle() && canWork(run.game));
   World.thing("Ngủ, hết tuần", [-6.55, 0.3, 18.2], [1.1, 0.6, 2.1], "sleep", "", idle);
   World.thing("Xem hóa đơn trên tủ lạnh", [-6.85, 0, 22.55], [0.6, 1.3, 0.6], "lookAt", "tuLanh", idle);
-  World.thing("Xem hũ muối mè", [-4.1, 0.74, 17.35], [0.22, 0.26, 0.25], "lookAt", "muoiMe", idle);
   World.thing("Xem lịch", [-5.6, 1.4, 17.1], [0.5, 0.7, 0.1], "lookAt", "lich", idle);
   World.thing("Đọc bảng thông báo", [-2.25, 0.9, 3.75], [0.3, 1.2, 1.3], "board", "", idle);
   World.thing("Xoa đầu Mực", [-0.6, 0, 24.8], [0.6, 0.8, 0.8], "lookAt", "cho", idle);
   World.thing(() => (World.door ? "Đóng cửa" : "Mở cửa"), [-2.9, 0.6, 22.15], [1, 1.1, 0.3], "door", "", () => idle() && World.door);
   World.thing(() => (World.door ? "Đóng cửa" : "Mở cửa"), [-2.4, 0, 21.8], [0.25, 2.1, 1], "door", "", () => idle() && !World.door);
+  for (const [kind, o] of Object.entries(World.ODDS)) World.thing(o.label, o.at, o.size, "lookOdd", kind, () => idle() && oddNow(run.game) === kind);
+  for (const [p, o] of Object.entries(World.KEEPSAKES)) World.thing(o.label, o.at, o.size, "lookKeep", p, () => idle() && (p === "me" || run.game.keeps.includes(p)));
   Shift.things();
+  setInterval(watchIntro, 300);
 }
 
 // ---------- Bàn phím và chuột ----------
