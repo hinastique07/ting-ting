@@ -164,6 +164,7 @@ body:not(.touch) .answers .btn::before { counter-increment: n; content: counter(
 #pause input { width: 170px; height: 44px; accent-color: var(--ve); }
 /* Thanh âm lượng: chữ, thanh kéo, con số */
 .vol label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 150px) 2.2em; align-items: center; gap: 12px; width: 100%; max-width: none !important; }
+.settings .vol label { grid-template-columns: minmax(0, 1fr) 92px 1.9em; gap: 8px; }
 .vol input { width: 100% !important; height: 44px; margin: 0; accent-color: var(--ve); }
 .vol output { text-align: right; font-variant-numeric: tabular-nums; }
 #pause .picks { display: flex; gap: 4px; }
@@ -672,4 +673,10 @@ html.big .notes { --dong: 35px; }
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   /* Giữ nút nguồn thì vẫn phải thấy thời gian trôi */
   .power.holding i::after, .phone:has(.holding)::after { animation-duration: 1s !important; }
+}
+/* Điện thoại nhỏ: thu gọn nút để còn thấy Abi đang diễn */
+@media (max-width: 600px) {
+  #talk.abi .answers { gap: 6px; margin-top: 10px; }
+  #talk.abi .answers .btn { min-height: 44px; padding: 6px 10px; font-size: 0.9375rem; }
+  #talk.abi .line { font-size: 1rem; }
 }
