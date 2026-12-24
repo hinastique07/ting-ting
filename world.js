@@ -200,6 +200,7 @@ const World = (() => {
   // ---------- Đổi giờ, đổi thời tiết: ánh sáng trôi từ từ ----------
 
   let now = "chieu", from = MOODS.chieu, state = MOODS.chieu, glide = 1;
+  BASE.ground.roughnessMap = puddles; // gắn sẵn chỗ đọng nước, đợi mưa mới gắn thì phải dịch lại hiệu ứng, khựng một nhịp
   let rain = false, wet = 0, stage = -1; // stage: cao trào đã tắt đèn tới bước nào
   const lampOn = lamps.map(() => 1);
 
@@ -214,8 +215,6 @@ const World = (() => {
   function setRain(on) {
     if (rain === on) return;
     rain = on;
-    BASE.ground.roughnessMap = on ? puddles : BASE.ground.roughnessMap;
-    if (on) BASE.ground.needsUpdate = true;
     glide = Math.min(glide, 0.98);
   }
   // Cao trào: đèn trong xóm tắt dần. step chạy từ 0 tới 3
@@ -602,8 +601,9 @@ const World = (() => {
   // ---------- Vòng lặp: mỗi khung hình tính lại một lần ----------
 
   let active = () => false, onAim = () => {}, onPlace = () => {};
-  let aimed = null, place = "", last = 0, frames = 0, zoom = 1, soft = 0;
-  let scale = 1, slow = [];
+  let aimed = null, place = "", last = 0, clock = 0, lastShadow = 0, zoom = 1, soft = 0;
+  let scale = 1, slow = [], lost = false, onLost = () => {};
+  const paused = () => document.body.classList.contains("paused");
 
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -618,14 +618,17 @@ const World = (() => {
   }
   // Máy vẽ không kịp thì tự giảm độ nét, giảm nữa thì bỏ bớt hiệu ứng
   function keepSmooth(ms) {
-    if (ms > 160 || document.hidden) return;
+    if (ms > 160 || document.hidden || !document.hasFocus()) return; // cửa sổ khác đang ở trên thì trình duyệt tự vẽ chậm lại, không tính
     slow.push(ms);
     if (slow.length < 70) return;
     const middleOne = slow.sort((a, b) => a - b)[35];
     slow = [];
     if (middleOne < 24 || scale < 0.5) return;
-    scale *= 0.8;
-    if (scale < 0.7 && lens.corners) lens.lighter();
+    quality(scale * 0.8);
+  }
+  function quality(value) {
+    scale = value;
+    lens.rich(scale >= 0.7);
     resize();
   }
 
@@ -633,9 +636,42 @@ const World = (() => {
     requestAnimationFrame(frame);
     const ms = t - last;
     last = t;
-    keepSmooth(ms);
-    update(Math.min(0.25, ms / 1000 || 0), t / 1000);
+    if (lost) return;
+    if (!paused()) {
+      keepSmooth(ms);
+      const dt = Math.min(0.25, ms / 1000 || 0);
+      update(dt, (clock += dt)); // đồng hồ riêng của xóm, để lúc tạm dừng thì mọi thứ đứng yên
+    }
     lens.render(scene, camera);
+  }
+
+  // Card đồ họa có thể bị ngắt giữa chừng (máy quá tải, vừa ngủ dậy). Có lại thì three.js tự nạp đồ,
+  // mình chỉ phải chụp lại ảnh trời, tính lại bóng, và vẽ nhẹ hơn một nấc.
+  canvas.addEventListener("webglcontextlost", () => onLost((lost = true)));
+  canvas.addEventListener("webglcontextrestored", () => {
+    lost = false;
+    reflect();
+    quality(Math.max(0.5, scale * 0.8));
+    renderer.shadowMap.needsUpdate = true;
+    onLost(false);
+  });
+
+  // Dịch hết hiệu ứng và nạp hết ảnh lên card đồ họa trước khi chơi. Không làm vậy thì quay đầu gặp món mới là khựng.
+  async function warm() {
+    const hidden = [], culled = [];
+    scene.traverse((o) => {
+      if (!o.visible) hidden.push(o), (o.visible = true);
+      if (o.frustumCulled) culled.push(o), (o.frustumCulled = false);
+    });
+    renderer.setRenderTarget(lens.shot);
+    const ready = renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+    await Promise.race([ready, new Promise((done) => setTimeout(done, 8000))]);
+    renderer.shadowMap.needsUpdate = true;
+    lens.render(scene, camera);
+    for (const o of hidden) o.visible = false;
+    for (const o of culled) o.frustumCulled = true;
+    renderer.shadowMap.needsUpdate = true;
   }
 
   const headAt = new THREE.Vector3();
@@ -660,8 +696,8 @@ const World = (() => {
         // Nhìn thấp hơn đầu một chút, để mặt người nằm ở nửa trên, chừa chỗ cho khung chữ
         me.pitch += (Math.atan2(headAt.y - 0.2 - me.eye, Math.hypot(dx, dz)) - me.pitch) * Math.min(1, calm * 6);
       }
-      camera.position.set(me.x, me.eye + Math.abs(Math.sin(me.bob)) * 0.028, me.z);
-      camera.rotation.set(me.pitch, me.yaw, Math.sin(me.bob) * 0.0025);
+      camera.position.set(me.x, me.eye + Math.sin(me.bob) ** 2 * 0.014, me.z); // sin² lên xuống tròn, không nảy cục như |sin|
+      camera.rotation.set(me.pitch, me.yaw, 0);
       if (me.fall) {
         // Trượt vỏ chuối: ngã ngửa trong 0,35 giây, nằm ngắm trời, rồi lồm cồm ngồi dậy
         me.fall = Math.max(0, me.fall - calm);
@@ -717,7 +753,8 @@ const World = (() => {
 
     const here = mode !== "walk" ? "title" : me.x < -HEDGE && me.z > 17 && me.z < 23 ? "phong" : me.x > HEDGE && me.z > 8 && me.z < 15 ? "quan" : "hem";
     if (here !== place) onPlace((place = here));
-    if (frames++ % (touch ? 6 : 2) === 0 && sun.intensity > 0.6) renderer.shadowMap.needsUpdate = true;
+    // Tính bóng theo giây chứ không theo khung hình, để màn 144 Hz không phải làm gấp đôi màn 60 Hz
+    if (t - lastShadow > (touch ? 0.1 : 0.033) && sun.intensity > 0.6) (lastShadow = t), (renderer.shadowMap.needsUpdate = true);
     const next = free && mode === "walk" ? pick() : null;
     if (next !== aimed) onAim((aimed = next));
   }
@@ -782,7 +819,7 @@ const World = (() => {
 
   return {
     ok: true, scene, camera, me, input, things, cast, deskPhone, ODDS, KEEPSAKES,
-    thing, movingThing, pick, look, goTo, setTime, setRain, lightsOut, setDoor, walkTo, face, mark, odd, keepsakes, gather, photo, portrait,
+    warm, quality, thing, movingThing, pick, look, goTo, setTime, setRain, lightsOut, setDoor, walkTo, face, mark, odd, keepsakes, gather, photo, portrait,
     get time() { return now; },
     get rain() { return rain; },
     get door() { return door.open; },
@@ -802,6 +839,7 @@ const World = (() => {
     },
     // Trò lầy: fn(kind) với kind là slip, ghe, dep, lon, bong, duck, steal, rooster, alarm
     onGag(fn) { onGag = fn; },
+    onLost(fn) { onLost = fn; },
     sign: alley.sign, dog: dog.g, cock: gags.cock.g, vendor: vendor.g,
     update, lens, renderer, gags,
   };

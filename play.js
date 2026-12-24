@@ -24,7 +24,7 @@ function sendHome(id) {
 
 const phoneIsOn = () => document.body.classList.contains("phone-on");
 const isTalking = () => !talkEl.hidden;
-const canWalk = () => !!run && !phoneIsOn() && !isTalking() && !fadeEl.classList.contains("on");
+const canWalk = () => !!run && !isPaused() && !phoneIsOn() && !isTalking() && !fadeEl.classList.contains("on");
 
 function openPhone() {
   if (!phoneIsOn()) Fun.hush(); // mở máy lên thì cất câu đang nói dở, khỏi che màn hình
@@ -40,9 +40,63 @@ function closePhone() {
   document.body.classList.remove("phone-on");
   view = {};
 }
-function lockMouse() {
-  if (!isTouch && canWalk()) worldEl.requestPointerLock?.()?.catch?.(() => {});
+// Xin chuột thô (unadjustedMovement) để Windows khỏi tăng tốc chuột làm camera giật. Máy không có thì xin kiểu thường.
+function lockMouse(again = true) {
+  if (isTouch || !canWalk() || document.pointerLockElement) return;
+  worldEl.requestPointerLock?.({ unadjustedMovement: true })?.catch?.((e) => {
+    if (e.name === "NotSupportedError") worldEl.requestPointerLock()?.catch?.(() => {});
+    else if (again) setTimeout(lockMouse, 1300, false); // vừa bấm Esc xong thì Chrome bắt chờ hơn một giây
+  });
 }
+
+// ---------- Tạm dừng ----------
+
+const pauseEl = document.getElementById("pause");
+const isPaused = () => pauseEl.open;
+function pause() {
+  if (!run || isPaused()) return;
+  World.input?.keys.clear();
+  pauseEl.showModal();
+  document.body.classList.add("paused");
+  pauseMenu();
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+const LOOKS_LIKE = [["Đẹp", 1], ["Vừa", 0.8], ["Nhẹ", 0.6]];
+function pauseMenu() {
+  const focus = document.activeElement?.closest?.("#pause [data-act]")?.dataset;
+  const toggle = (key, label) => `<li><span>${label}</span><button class="switch" role="switch" aria-checked="${settings[key]}" aria-label="${label}" data-act="toggle" data-arg="${key}"><i></i></button></li>`;
+  pauseEl.innerHTML = `<h2>Tạm dừng</h2>
+    <p class="small">${run.game.mode === "long" ? "Ván này tự lưu, thoát ra vẫn chơi tiếp được." : "Ván chơi nhanh không lưu, thoát ra là chơi lại từ đầu."}</p>
+    ${button("unpause", "Chơi tiếp", "", "main")}
+    <ul>${toggle("sound", "Âm thanh")}${toggle("music", "Nhạc nền")}
+    ${World.ok ? `<li><label for="speed">${isTouch ? "Tốc độ xoay" : "Độ nhạy chuột"}</label><input id="speed" type="range" min="0.3" max="2.5" step="0.1" value="${settings.speed}"></li>
+    <li><span>Hình ảnh</span><span class="picks">${LOOKS_LIKE.map(([label, value]) => `<button data-act="quality" data-arg="${value}" aria-pressed="${settings.quality === value}">${label}</button>`).join("")}</span></li>` : ""}</ul>
+    <div class="out">${button("title", "Về trang đầu")}${button("quit", "Thoát game")}</div>`;
+  pauseEl.querySelector(focus ? `[data-act="${focus.act}"][data-arg="${focus.arg}"]` : ".main")?.focus();
+}
+// Bấm Esc trong hộp, bấm Chơi tiếp hay về trang đầu đều đi qua đây
+pauseEl.addEventListener("close", () => {
+  document.body.classList.remove("paused");
+  lockMouse();
+});
+// Đang khóa chuột mà bấm Esc thì trình duyệt giữ phím đó, chỉ báo là chuột vừa được thả
+document.addEventListener("pointerlockchange", () => {
+  if (!document.pointerLockElement && canWalk()) pause();
+});
+
+// ---------- Mất hình ----------
+
+const bootEl = document.getElementById("boot");
+if (World.ok) World.onLost((gone) => {
+  clearTimeout(bootEl.timer);
+  bootEl.hidden = !gone;
+  if (!gone) return;
+  if (isPaused()) pauseEl.close();
+  bootEl.innerHTML = "<p>Card đồ họa vừa nghỉ giữa hiệp</p><small>Đang mở hình lại</small><i></i>";
+  bootEl.timer = setTimeout(() => {
+    bootEl.innerHTML = `<p>Hình chưa chịu lên</p><small>${run?.game.mode === "long" ? "Ván đã lưu. " : ""}Tải lại trang là có hình.</small><button class="btn" onclick="location.reload()">Tải lại</button>`;
+  }, 4000);
+});
 
 // ---------- Nói chuyện ----------
 
@@ -130,9 +184,12 @@ function fade(text, then, joke = "") {
   fadeEl.innerHTML = `<p>${text}</p>${joke && `<p class="small">${joke}</p>`}`;
   fadeEl.classList.add("on");
   fade.timer = setTimeout(() => {
-    then();
-    syncWorld();
-    fadeEl.classList.remove("on");
+    try {
+      then();
+      syncWorld();
+    } finally {
+      fadeEl.classList.remove("on"); // có lỗi gì thì cũng phải mở màn đen ra
+    }
   }, joke ? fade.ms * 2 : fade.ms);
 }
 fade.ms = 1300;
@@ -303,7 +360,11 @@ function releaseKey(e) {
 }
 
 addEventListener("keydown", (e) => {
-  if (!run || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === "Escape" && run && !isPaused()) {
+    e.preventDefault(); // không thì chính phím Esc này đóng luôn hộp vừa mở
+    return pause();
+  }
+  if (!run || isPaused() || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
   if (isTalking()) {
     const choice = talkEl.querySelectorAll("button")[Number(e.key) - 1];
     if (choice) choice.click();
@@ -324,9 +385,13 @@ worldEl.addEventListener("click", () => {
   if (document.pointerLockElement) use();
   else lockMouse();
 });
+let lastMove = 0;
 addEventListener("mousemove", (e) => {
-  if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; // Chrome thỉnh thoảng báo chuột nhảy cả màn hình, bỏ qua cho khỏi quay đầu bất ngờ
-  if (canWalk() && (document.pointerLockElement === worldEl || (e.buttons && e.target === worldEl && !isTouch))) World.look(e.movementX * 0.0024, e.movementY * 0.0024);
+  // Chrome thỉnh thoảng báo chuột nhảy vọt một phát. Tay người thì nhanh dần, nên cú vọt lẻ loi là hàng giả.
+  const size = Math.hypot(e.movementX, e.movementY), jump = size > 150 && size > lastMove * 6;
+  lastMove = size;
+  if (jump) return;
+  if (canWalk() && (document.pointerLockElement === worldEl || (e.buttons && e.target === worldEl && !isTouch))) World.look(e.movementX * 0.0024 * settings.speed, e.movementY * 0.0024 * settings.speed);
 });
 useEl.addEventListener("click", () => use());
 
@@ -352,7 +417,7 @@ worldEl.addEventListener("pointermove", (e) => {
     World.input.stick = [dx / k / 48, dy / k / 48];
     stickEl.firstElementChild.style.transform = `translate(${dx / k}px, ${dy / k}px)`;
   } else if (canWalk()) {
-    World.look((e.clientX - f.x) * 0.0052, (e.clientY - f.y) * 0.0052);
+    World.look((e.clientX - f.x) * 0.0052 * settings.speed, (e.clientY - f.y) * 0.0052 * settings.speed);
   }
   f.x = e.clientX;
   f.y = e.clientY;

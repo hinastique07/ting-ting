@@ -27,7 +27,7 @@ const store = {
   },
 };
 const SAVE = "ting-ting-van-1"; // đổi số khi sửa cấu trúc dữ liệu, để không đọc nhầm ván cũ
-const settings = { sound: true, music: true, vibrate: true, bigText: false, ...store.get("ting-ting-cai-dat") };
+const settings = { sound: true, music: true, vibrate: true, bigText: false, speed: 1, quality: 1, ...store.get("ting-ting-cai-dat") };
 document.documentElement.classList.toggle("big", settings.bigText);
 
 const save = () => run?.game.mode === "long" && store.set(SAVE, run.over ? null : run);
@@ -85,6 +85,7 @@ function titleScreen() {
   save();
   if (Shift.on) Shift.quit();
   run = null;
+  pauseEl.close();
   onPowerOff = null;
   talkEl.hidden = true;
   hasCalled = false;
@@ -117,9 +118,10 @@ function titleScreen() {
       ${button("startLong", saved ? "Ván 9 tháng mới <span>xóa ván đang lưu</span>" : "Chơi 9 tháng <span>khoảng 25 phút</span>")}
       <details><summary>Nhập mã ván</summary><input id="seed" inputmode="numeric" maxlength="6" aria-label="Mã ván" placeholder="Để trống thì ra ván ngẫu nhiên"></details>
       ${button("awards", Fun.awardsLabel())}
+      ${button("quit", "Thoát game")}
       ${installPrompt ? button("install", "Cài lên máy") : ""}
       ${isIphone ? `<p class="small">Muốn cài lên iPhone: bấm nút Chia sẻ của Safari, rồi chọn "Thêm vào MH chính".</p>` : ""}
-      <p class="small">${World.ok ? (isTouch ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "<kbd>WASD</kbd> đi, chuột nhìn, <kbd>E</kbd> bấm, <kbd>F</kbd> mở điện thoại.") : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>
+      <p class="small">${World.ok ? (isTouch ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "<kbd>WASD</kbd> đi, chuột nhìn, <kbd>E</kbd> bấm, <kbd>F</kbd> mở điện thoại, <kbd>Esc</kbd> tạm dừng.") : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>
       <p class="small">"Ting ting" là tiếng báo có tiền về tài khoản. Game có cảnh giả danh công an và ép chuyển tiền, đoạn đó có nút bỏ qua.</p></div>
     </section>`,
     "21:00"
@@ -343,6 +345,7 @@ function startPressure(step) {
   if (step === 0) return;
   Sound.play(step === 2 ? "knock" : "thunder");
   pressure = setInterval(() => {
+    if (isPaused()) return;
     deadline = Math.max(0, deadline - 1);
     if (step === 3 || deadline % 2) Sound.play("heartbeat");
     if (deadline % 23 === 0 && deadline) Sound.play("thunder");
@@ -379,6 +382,7 @@ function sceneScreen(step) {
 
 function incomingCall() {
   clearTimeout(callTimer);
+  if (isPaused()) return void (callTimer = setTimeout(incomingCall, 500));
   hasCalled = true;
   vibrate();
   ring();
@@ -543,7 +547,24 @@ const actions = {
     store.set("ting-ting-cai-dat", settings);
     document.documentElement.classList.toggle("big", settings.bigText);
     Sound.refresh();
-    settingsApp();
+    isPaused() ? pauseMenu() : settingsApp();
+  },
+  pause,
+  unpause: () => pauseEl.close(),
+  quality(value) {
+    settings.quality = Number(value);
+    store.set("ting-ting-cai-dat", settings);
+    World.quality(settings.quality);
+    pauseMenu();
+  },
+  // Mở như app thì đóng được cửa sổ. Mở bằng tab thì trình duyệt không cho, nên về trang đầu và nói rõ.
+  quit() {
+    save();
+    window.close();
+    setTimeout(() => {
+      titleScreen();
+      toast("Trình duyệt không cho game tự đóng tab. Bạn đóng tab này là thoát hẳn.");
+    }, 300);
   },
 
   // Mở đầu
@@ -943,6 +964,10 @@ document.addEventListener("click", (e) => {
 });
 
 document.addEventListener("input", (e) => {
+  if (e.target.id === "speed") {
+    settings.speed = Number(e.target.value);
+    return store.set("ting-ting-cai-dat", settings);
+  }
   if (e.target.id !== "my-notes") return;
   run.myNotes = e.target.value;
   save();
@@ -958,7 +983,14 @@ window.addEventListener("beforeinstallprompt", (e) => {
 // Phần chơi khi mất mạng chỉ chạy khi mở qua link web, không chạy khi bấm đúp file
 if (location.protocol.startsWith("http")) navigator.serviceWorker?.register("sw.js");
 
-if (World.ok) {
+// Làm hết việc nặng sau màn chờ: dịch hiệu ứng, chụp ảnh đại diện, chụp hình nền điện thoại
+async function boot() {
+  if (settings.quality !== 1) World.quality(settings.quality);
+  await World.warm();
+  for (const id of Object.keys(LOOKS)) {
+    portrait(id);
+    await new Promise((next) => setTimeout(next));
+  }
   document.documentElement.style.setProperty("--wall", `url(${World.photo(390, 844, 64, [-0.5, 1.7, 27.5], [0.24, -0.05])})`);
   World.start(canWalk, setAim, (now) => {
     place = now;
@@ -968,3 +1000,4 @@ if (World.ok) {
 document.body.classList.toggle("touch", isTouch);
 document.body.classList.toggle("flat", !World.ok);
 titleScreen();
+(World.ok ? boot() : Promise.resolve()).then(() => (bootEl.hidden = true));

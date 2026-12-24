@@ -21,7 +21,8 @@
       <i id="aim"></i>
       <button id="use" hidden></button>
       <button id="take" data-act="togglePhone" aria-label="Mở điện thoại"><i></i><kbd>F</kbd></button>
-      <p id="keys"><kbd>WASD</kbd> đi <kbd>E</kbd> bấm</p>
+      <p id="keys"><kbd>WASD</kbd> đi <kbd>E</kbd> bấm <kbd>Esc</kbd> dừng</p>
+      <button id="stop" data-act="pause" aria-label="Tạm dừng"><i></i></button>
       <div id="stick"><i></i></div>
     </div>
 
@@ -42,6 +43,15 @@
     <div id="murmur" role="status" hidden></div>
     <p id="toast" class="toast" role="status"></p>
     <div id="fade"></div>
+    <dialog id="pause" aria-label="Tạm dừng"></dialog>
+    <div id="boot" role="status"><p>Đang dọn xóm trọ</p><small>Bác chủ trọ quét chậm, lần đầu mở đợi vài giây nha</small><i></i></div>
+    <script>
+      // Có lỗi ngay lúc mở thì nói ra, đừng để màn hình trống mà vẫn có nhạc
+      for (const kind of ["error", "unhandledrejection"]) addEventListener(kind, () => {
+        const boot = document.getElementById("boot");
+        if (!boot.hidden) boot.innerHTML = '<p>Game mở không lên</p><small>Tải lại trang giúp mình nha.</small><button class="btn" onclick="location.reload()">Tải lại</button>';
+      });
+    </script>
 
     <script src="three.min.js"></script>
     <script src="content.js"></script>

@@ -106,11 +106,14 @@ function makeLens(renderer) {
       smoothPass.uniforms.px.value.set(2 / w, 2 / h);
       cornerPass.uniforms.aspect.value = w / h;
     },
-    lighter() {
-      shot.samples = 0;
+    // rich = false: bỏ khử răng cưa và góc kẹt cho máy yếu
+    rich(on) {
+      if (lens.corners === on) return;
+      lens.corners = on;
+      shot.samples = on ? 4 : 0;
       shot.dispose();
-      lens.corners = false;
     },
+    shot,
     render(scene, eye, target = null) {
       renderer.setRenderTarget(shot);
       renderer.render(scene, eye);

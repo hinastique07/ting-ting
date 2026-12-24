@@ -3,13 +3,13 @@ const CACHE = "ting-ting";
 const FILES = ["./", "index.html", "style.css", "three.min.js", "content.js", "hai.js", "cases.js", "rules.js", "sound.js", "faces.js", "people.js", "lens.js", "scenery.js", "alley.js", "gags.js", "world.js", "shift.js", "apps.js", "play.js", "fun.js", "game.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  e.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: "reload" })))));
 });
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: "no-cache" }) // hỏi lại máy chủ từng file, để không bị lẫn file cũ với file mới sau mỗi lần cập nhật
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();

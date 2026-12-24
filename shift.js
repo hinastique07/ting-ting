@@ -209,6 +209,7 @@ const Shift = (() => {
   // ---------- Đồng hồ: kiên nhẫn giảm dần, tiền tới sau một lúc ----------
 
   function tick() {
+    if (isPaused()) return;
     if (s.stage !== "order" && s.stage !== "pay") return drawBar();
     if (s.stage === "pay") {
       s.wait += STEP;

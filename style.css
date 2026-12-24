@@ -137,6 +137,31 @@ body:not(.touch) .answers .btn::before { counter-increment: n; content: counter(
 .toast:empty { display: none; }
 
 #fade { align-content: center; gap: 14px; }
+
+/* Màn chờ lúc mở game, và lúc card đồ họa bị ngắt */
+#boot { position: fixed; inset: 0; z-index: 8; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 24px; background: var(--ve-dam); color: #fff; text-align: center; }
+#boot p { font-size: clamp(1.5rem, 4vw, 2.25rem); font-weight: 700; letter-spacing: -0.02em; }
+#boot small { max-width: 34ch; color: #cfe0d7; font-size: 1.0625rem; }
+#boot i { width: 26px; height: 26px; margin-top: 18px; border-radius: 50%; background: var(--den); animation: bounce 0.5s ease-out infinite alternate; }
+#boot .btn { margin-top: 14px; border-color: transparent; background: var(--den); color: var(--muc); }
+@keyframes bounce { to { transform: translateY(-22px); } }
+
+/* Bảng tạm dừng */
+#stop { position: absolute; top: calc(122px + env(safe-area-inset-top)); left: 20px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 9px; background: rgb(8 20 17 / 0.55); }
+#stop i { display: block; width: 14px; height: 16px; margin: auto; border: solid #fff; border-width: 0 4px; }
+#stop:hover { background: var(--ve-dam); }
+#pause { width: min(400px, 100vw - 32px); max-height: calc(100dvh - 32px); margin: auto; padding: 22px 24px 24px; border: 0; border-radius: 14px; background: var(--giay); color: var(--muc); box-shadow: 0 24px 70px rgb(0 0 0 / 0.5); }
+#pause::backdrop { background: rgb(8 20 17 / 0.6); }
+#pause h2 { font-size: 1.625rem; letter-spacing: -0.02em; }
+#pause .small { margin: 4px 0 16px; color: var(--mo); }
+#pause .btn { width: 100%; }
+#pause ul { margin: 12px 0; padding: 0; list-style: none; }
+#pause li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; font-weight: 600; }
+#pause input { width: 170px; height: 44px; accent-color: var(--ve); }
+#pause .picks { display: flex; gap: 4px; }
+#pause .picks button { min-width: 56px; min-height: 44px; border: 0; border-radius: 9px; background: #e4ece7; color: var(--muc); font: inherit; }
+#pause .picks [aria-pressed="true"] { background: var(--ve); color: #fff; }
+#pause .out { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #fade .small { max-width: 34ch; color: #a9c2b5; font-size: 1.125rem; font-weight: 500; letter-spacing: 0; }
 
 /* Câu lầy chen ngang: chữ như phụ đề phim, ai nói thì kèm mặt người đó */
@@ -240,7 +265,8 @@ h2 { font-size: 1.125rem; line-height: 1.3; margin-top: 10px; font-weight: 700; 
 #screen > .title { padding: 0; gap: 0; background: linear-gradient(var(--ve) 40%, var(--ve-dam)); }
 .title .wall { flex: 1 0 auto; display: grid; align-content: end; gap: 14px; padding: 30px 40px 18px; border-bottom: 5px solid #f4f8f3; background: var(--vua), linear-gradient(#e3eee6, #cbdcd1); color: var(--muc); }
 .title .menu { display: grid; grid-template-columns: 1fr auto; gap: 9px; padding: 20px 40px 20px; }
-.title .menu > :not(details, [data-act="install"]) { grid-column: 1 / -1; }
+.title .menu > :not(details, [data-act="install"], [data-act="awards"], [data-act="quit"]) { grid-column: 1 / -1; }
+.title .menu > :is(details, [data-act="awards"]) { grid-column: 1; }
 .wordmark { display: block; width: min(350px, 31dvh); margin-left: -4px; overflow: visible; fill: none; stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; }
 .wordmark .shade { stroke: #6d1219; transform: translate(4px, 7px); }
 .wordmark .paint { stroke: #c02a33; }
