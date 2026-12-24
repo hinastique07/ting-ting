@@ -32,8 +32,8 @@ const HAI = {
     { at: [-2.265, 1.5, 15.6, "E", 0.56, 0.3, "vang"], lines: ["AI GÕ CỬA XIN", "GÕ ĐÚNG MẬT MÃ"], look: "Mật mã ghi ở mặt sau tờ giấy. Mặt sau thì dán vô cửa." },
     { at: [-2.28, 1.62, 20.85, "E", 0.52, 0.36, "hong"], lines: ["HỎI MƯỢN TIỀN", "THÌ GẶP MẶT", "NGẠI THÌ THÔI"], look: "Khang dán. Tới giờ có đúng một người gặp mặt hỏi mượn. Là Khang." },
     { at: [2.08, 1.6, 7.9, "W", 0.32, 0.2, "do"], lines: ["BÁNH MÌ: CÒN", "1 Ổ CUỐI CÙNG"], look: "Bảng ép nhựa, bắt vít bốn góc. Ổ cuối cùng mà tính chuyện lâu dài." },
-    { at: [2.08, 2.02, 22.6, "W", 0.34, 0.26, "xanh"], lines: ["DẠY KÈM TOÁN", "GỌI SỐ CHIA", "HẾT CHO 417"], look: "Gọi được thì khỏi cần học kèm. Tuyển sinh kỹ thiệt." },
-    { at: [2.08, 1.12, 22.6, "W", 0.34, 0.28, "giay"], lines: ["AI GỌI TUI XIN", "OTP HÔM QUA", "GỌI LẠI NHA"], look: "Chữ phòng 03. Bên dưới ghi thêm: tui còn nhiều câu muốn hỏi bạn lắm." },
+    { at: [2.08, 2.02, 21.5, "W", 0.34, 0.26, "xanh"], lines: ["DẠY KÈM TOÁN", "GỌI SỐ CHIA", "HẾT CHO 417"], look: "Gọi được thì khỏi cần học kèm. Tuyển sinh kỹ thiệt." },
+    { at: [2.08, 1.12, 21.5, "W", 0.34, 0.28, "giay"], lines: ["AI GỌI TUI XIN", "OTP HÔM QUA", "GỌI LẠI NHA"], look: "Chữ phòng 03. Bên dưới ghi thêm: tui còn nhiều câu muốn hỏi bạn lắm." },
     // Cuộc chiến anh Rô với anh Si trên tường cuối hẻm
     { at: [-2.33, 2.02, 35.72, "E", 1.15, 0.5, "son"], lines: ["ANH RÔ SỐ 1", "KHỎI CÃI"], look: "Sơn đỏ, chữ bác chủ trọ. Viết từ hồi bác còn leo thang được." },
     { at: [-2.33, 1.5, 35.72, "E", 1.15, 0.44, "phan"], lines: ["SỐ 1 LÀ ANH SI", "CÃI NHA BÁC"], look: "Phấn trắng, chữ Linh. Mưa trôi là viết lại, tới giờ được mười bốn lần." },
@@ -252,6 +252,7 @@ const HAI = {
     { id: "te_5", name: "Té Có Nghề", text: "Năm lần té, chưa lần nào rớt điện thoại. Người thì kệ người.", when: "te_5" },
     { id: "da_20", name: "Nỗi Sợ Của Đồ Nhựa", text: "Đá văng 20 món. Ghế trong hẻm bắt đầu đứng nép vô tường.", when: "da_20" },
     { id: "vuot_cho_20", name: "Người Nhà Của Abi", text: "Vuốt ve 20 lần. Nó vẫn lấy dép của bạn, nhưng lấy sau cùng.", when: "vuot_cho_20" },
+    { id: "abi_du_mon", name: "Huấn Luyện Viên Hẻm 417", text: "Abi làm đủ sáu trò cho bạn coi. Hoặc bạn làm đủ sáu lần khán giả cho nó.", when: "abi_du_mon" },
     { id: "go_cua_het", name: "Tiếp Thị Không Bán Gì", text: "Gõ hết cửa trong xóm mà không bán món nào. Ai cũng thấy đáng nghi hơn.", when: "go_cua_het" },
     { id: "vit_10", name: "Vịt Xin Nghỉ Phép", text: "Giẫm mười lần, con vịt nộp đơn xin nghỉ. Quân duyệt trong năm phút. Đơn của Quân thì chưa.", when: "vit_10" },
     { id: "pha_sai_3", name: "Nhà Phát Minh Đồ Uống", text: "Pha sai ba ly. Chị Vy đổ hai ly. Ly còn lại chị đang hỏi công thức.", when: "pha_sai_3" },
@@ -1179,6 +1180,36 @@ const HAI = {
     { who: "bac", text: "Cái xe đó nhát lắm con. Con mèo đi ngang nó còn la." },
     { who: "khang", text: "Hông phải tui nha! ...Ủa, lần này hông phải tui thiệt." },
   ],
+
+  // Chơi với Abi. need: phải thân cỡ nào nó mới chịu làm. no: câu khi nó từ chối, yes: câu khi nó làm
+  abi: {
+    mood: ["còn đang dò xét bạn", "thấy bạn cũng được", "coi bạn là bạn", "người một nhà"],
+    hello: [
+      "Con chó duy nhất của hẻm 417 ngước lên. Nó đang rảnh, và nó muốn bạn biết điều đó.",
+      "Abi ngoắc đuôi. Chưa rõ là mừng bạn hay mừng cái túi bánh mì.",
+      "Abi nhìn dép bạn. Chiếc trái.",
+    ],
+    tricks: [
+      { id: "ngoi", name: "Ngồi", need: 0, yes: ["Abi ngồi xuống ngay ngắn. Thật ra nó định ngồi từ trước rồi.", "Ngồi. Lưng thẳng hơn bạn lúc học online."], no: [""] },
+      { id: "battay", name: "Bắt tay", need: 2, yes: ["Abi đưa chân trái. Hai bên ký kết trong không khí hữu nghị.", "Bắt tay lần nữa. Tay bạn giờ có mùi hẻm."], no: ["Abi nhìn bàn tay bạn. Mới quen, bắt tay sớm quá, lỡ bạn là người lạ thì sao.", "Nó đang học thói cảnh giác. Vuốt nó thêm đi."] },
+      { id: "sua", name: "Sủa", need: 3, yes: ["Gâu! Phòng 03 đáp lại bằng một tiếng ho.", "Gâu gâu! Dịch ra là: ai gọi đòi mã thì cúp máy."], no: ["Abi ngáp. Nó chỉ sủa khi có hợp đồng.", "Nó liếc bác chủ trọ, ý là đang giờ nghỉ trưa."] },
+      { id: "lan", name: "Lăn", need: 6, yes: ["Abi lăn một vòng, chìa cái bụng. Đường mới quét, nó quét thêm lần nữa.", "Lăn xong nó nằm luôn. Coi như hết ca."], no: ["Abi nhìn mặt đường, nhìn bộ lông, nhìn bạn. Ai giặt?", "Lăn thì phải thân. Bụng là chỗ riêng tư."] },
+      { id: "xoay", name: "Đuổi đuôi", need: 9, yes: ["Abi rượt cái đuôi ba vòng. Tỉ số vẫn là đuôi dẫn trước.", "Suýt nữa bắt được. Cái đuôi này có nghề."], no: ["Nó với cái đuôi đang giận nhau. Để bữa khác.", "Abi thấy trò này hơi trẻ con so với mức thân hiện tại."] },
+      { id: "chet", name: "Giả chết", need: 12, yes: ["Abi ngã cái đùng, nằm im re. Đuôi thì vẫn vẫy.", "Diễn quá đạt. Con gà đi ngang cúi đầu mặc niệm."], no: ["Vai này nặng đô, Abi đòi cát xê trước. Trả bằng bánh mì.", "Nó chỉ chết vì người nhà thôi."] },
+    ],
+    fetch: [
+      "Abi nhả trái bóng dính nước miếng xuống chân bạn. Mời bạn cầm.",
+      "Bóng về tới nơi. Nó đang chờ, và nó biết bạn không có việc gì làm.",
+      "Lượt nữa? Abi hỏi bằng cái đuôi.",
+    ],
+    indoor: "Trong nhà mà ném bóng là đền ly. Dắt nó ra hẻm đã.",
+    busy: "Miệng Abi đang bận ngậm đồ. Đồ của ai thì nó không khai.",
+    sniff: "Abi hít hít mấy cái rồi chạy đi. Theo nó coi.",
+    found: "Abi ngồi xuống, nhìn chằm chằm. Chỗ này có gì đó bạn nên xem.",
+    stash: ["Abi dắt bạn tới kho dép của nó. Toàn chiếc trái. Nó tự hào lắm.", "Hôm nay hẻm không có gì lạ. Nó khoe kho dép cho bạn khỏi về tay không."],
+    walk: ["Abi đi theo sát gót. Từ giờ trở đi bạn có vệ sĩ cao bốn tấc.", "Hai đứa đi dạo. Người ngoài nhìn vô khó biết ai dắt ai."],
+    stay: "Abi ngồi lại. Nó sẽ đợi, miễn là không có bánh mì đi ngang.",
+  },
 
   // Cho Abi ăn bánh mì
   feed: [

@@ -27,7 +27,9 @@ const store = {
   },
 };
 const SAVE = "ting-ting-van-1"; // đổi số khi sửa cấu trúc dữ liệu, để không đọc nhầm ván cũ
-const settings = { sound: true, music: true, vibrate: true, bigText: false, speed: 1, quality: 1, ...store.get("ting-ting-cai-dat") };
+const settings = { sound: true, volume: 1, musicVol: 1, voiceVol: 1, effectVol: 1, airVol: 1, vibrate: true, bigText: false, speed: 1, quality: 1, ...store.get("ting-ting-cai-dat") };
+if (settings.music === false) settings.musicVol = 0; // bản cũ chỉ có nút bật tắt nhạc
+delete settings.music;
 document.documentElement.classList.toggle("big", settings.bigText);
 
 const save = () => run?.game.mode === "long" && store.set(SAVE, run.over ? null : run);
@@ -121,7 +123,7 @@ function titleScreen() {
       ${button("quit", "Thoát game")}
       ${installPrompt ? button("install", "Cài lên máy") : ""}
       ${isIphone ? `<p class="small">Muốn cài lên iPhone: bấm nút Chia sẻ của Safari, rồi chọn "Thêm vào MH chính".</p>` : ""}
-      <p class="small">${World.ok ? (isTouch ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "<kbd>WASD</kbd> đi, chuột nhìn, <kbd>E</kbd> bấm, <kbd>F</kbd> mở điện thoại, <kbd>Esc</kbd> tạm dừng.") : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>
+      <p class="small">${World.ok ? (isTouch ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "<kbd>WASD</kbd> đi, chuột nhìn, <kbd>E</kbd> bấm, <kbd>F</kbd> mở điện thoại, chuột giữa hiện con trỏ, <kbd>Esc</kbd> tạm dừng.") : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>
       <p class="small">"Ting ting" là tiếng báo có tiền về tài khoản. Game có cảnh giả danh công an và ép chuyển tiền, đoạn đó có nút bỏ qua.</p></div>
     </section>`,
     "21:00"
@@ -963,7 +965,20 @@ document.addEventListener("click", (e) => {
   if (target && actions[target.dataset.act]) act(target.dataset.act, target.dataset.arg);
 });
 
+// Thả tay khỏi thanh âm lượng thì cho nghe thử một tiếng
+document.addEventListener("change", (e) => {
+  const { vol } = e.target.dataset;
+  if (vol === "voiceVol") Sound.speak("linh", "Ê, nghe rõ hông bạn?");
+  else if (vol === "effectVol" || vol === "volume") Sound.play("ting");
+});
 document.addEventListener("input", (e) => {
+  const { vol } = e.target.dataset;
+  if (vol) {
+    settings[vol] = Number(e.target.value) / 100;
+    e.target.nextElementSibling.value = e.target.value;
+    Sound.refresh();
+    return store.set("ting-ting-cai-dat", settings);
+  }
   if (e.target.id === "speed") {
     settings.speed = Number(e.target.value);
     return store.set("ting-ting-cai-dat", settings);

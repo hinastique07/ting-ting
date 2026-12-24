@@ -1,7 +1,7 @@
 // Trò lầy trong xóm: ghế và dép đá văng được, vỏ chuối, vịt cao su, gà trống, chó tha dép, xe máy hú còi.
 // Không ảnh hưởng tới luật chơi. Mỗi lần có trò thì gọi tell(kind), play.js lo phần chữ hiện ra.
 
-function makeGags(scene, { me, solids, dog, tell }) {
+function makeGags(scene, { me, solids, dog, tell, crowd }) {
   const { M, dye, makeBatch, R, paint } = Scenery;
   const { bake, at, pill, orb } = People;
   const PI = Math.PI;
@@ -73,7 +73,8 @@ function makeGags(scene, { me, solids, dog, tell }) {
   function fly(it, dt) {
     const p = it.g.position, rot = it.g.rotation;
     it.vy -= 9.8 * dt;
-    if (hit(p.x + it.vx * dt, p.z, p.y, it.half)) (it.vx *= -0.5), (it.sz *= -0.5);
+    const lost = fetch && it === prey && Math.abs(p.x + it.vx * dt) > 2 && p.x * it.vx > 0; // bóng ném cho Abi thì dội lại ở mép hẻm, không lăn tuốt vô nhà
+    if (lost || hit(p.x + it.vx * dt, p.z, p.y, it.half)) (it.vx *= -0.5), (it.sz *= -0.5);
     else p.x += it.vx * dt;
     if (hit(p.x, p.z + it.vz * dt, p.y, it.half)) (it.vz *= -0.5), (it.sx *= -0.5);
     else {
@@ -154,7 +155,8 @@ function makeGags(scene, { me, solids, dog, tell }) {
       [orb(0.11), red, at(0, 0, 0, { sy: 0.95, sz: 1.35 })],
       [orb(0.075), gold, at(0, 0.075, 0.1, { sy: 1.2 })],
       ...[-1, 1].map((s) => [orb(0.08), "#7c2a18", at(s * 0.085, 0.01, -0.03, { sx: 0.35, sz: 1.35, sy: 0.75 })]),
-      ...[-2, -1, 0, 1, 2].map((i) => [new THREE.TorusGeometry(0.13, 0.019, 5, 10, PI * 0.75), black, at(i * 0.022, 0.02, -0.17, { ry: PI / 2 + i * 0.13, rz: 0.1 })]),
+      // Đuôi: lông dài ngắn xòe quạt, dẹt lại cho ra lông chứ không ra ống
+      ...[-3, -2, -1, 0, 1, 2, 3].map((i) => [new THREE.TorusGeometry(0.15 - Math.abs(i) * 0.013, 0.021, 6, 14, PI * (0.8 - Math.abs(i) * 0.05)), [black, "#2c5c4c", "#7c2a18", "#c06a24"][Math.abs(i)], at(i * 0.013, 0.02, -0.17 + Math.abs(i) * 0.014, { ry: PI / 2 + i * 0.2, rz: 0.1 + Math.abs(i) * 0.06, sz: 0.55 })]),
     ]));
     cock.head = new THREE.Group();
     cock.head.position.set(0, 0.13, 0.12);
@@ -175,6 +177,8 @@ function makeGags(scene, { me, solids, dog, tell }) {
     }
     scene.add(cock.g);
   }
+  // Người và xe bánh mì không nằm trong danh sách tường. Đang kẹt bên trong thì cho đi ra, chỉ cấm đi sâu thêm
+  const inCrowd = (x, z) => crowd().some(([a, b, r]) => Math.hypot(x - a, z - b) < r && Math.hypot(x - a, z - b) < Math.hypot(cock.x - a, cock.z - b));
   function moveCock(dt, t) {
     const dx = cock.x - me.x, dz = cock.z - me.z, far = Math.hypot(dx, dz);
     if (cock.friend && !cock.panic) {
@@ -194,7 +198,7 @@ function makeGags(scene, { me, solids, dog, tell }) {
     if (going) {
       const go = Math.min(left, (cock.panic ? 3.4 : cock.friend ? Math.min(4.2, far * 1.4) : 0.45) * dt);
       const nx = cock.x + (gx / left) * go, nz = cock.z + (gz / left) * go;
-      if (hit(nx, nz, 0.2, 0.12)) (cock.tx = cock.x), (cock.tz = cock.z);
+      if (hit(nx, nz, 0.2, 0.12) || inCrowd(nx, nz)) (cock.tx = cock.x), (cock.tz = cock.z);
       else (cock.x = nx), (cock.z = nz);
       let turn = Math.atan2(gx, gz) - cock.g.rotation.y;
       cock.g.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 9);
@@ -218,7 +222,7 @@ function makeGags(scene, { me, solids, dog, tell }) {
 
   // ---------- Xe máy bị đụng thì hú còi ----------
 
-  const bikes = [[1.72, 15.85], [1.74, 21.0], [-1.78, 31.5], [-1.76, 33.3]].map(([x, z]) => {
+  const bikes = [[1.72, 15.85], [1.62, 20.75], [-1.78, 31.5], [-1.76, 33.3]].map(([x, z]) => {
     const lampMat = new THREE.MeshBasicMaterial({ color: "#ffb02e" });
     const blink = new THREE.Group();
     for (const [dx, dz] of [[-0.17, 0.57], [0.17, 0.57], [-0.12, -0.88], [0.12, -0.88]]) {
@@ -255,9 +259,22 @@ function makeGags(scene, { me, solids, dog, tell }) {
 
   // ---------- Con Abi: đuổi theo bóng, thấy dép thì tha đi giấu ----------
 
-  let prey = null, loot = null, carry = 0;
+  let prey = null, loot = null, carry = 0, fetch = false, tired = 0;
   function dogHunt(dt) {
     const p = dog.g.position;
+    if (loot && fetch) {
+      // Ngậm bóng đem về tận chân bạn
+      carry -= dt;
+      const dx = me.x - p.x, dz = me.z - p.z, far = Math.hypot(dx, dz);
+      if (carry > 0 && far > 0.95) return { x: me.x, z: me.z, stop: 0.9 };
+      scene.attach(loot.g);
+      loot.g.position.set(p.x + (dx / (far || 1)) * 0.36, loot.half, p.z + (dz / (far || 1)) * 0.36);
+      loot.held = false;
+      loot = null;
+      fetch = false;
+      if (carry > 0) tell("fetch");
+      return null;
+    }
     if (loot) {
       carry -= dt;
       if (carry > 0 && Math.hypot(1.2 - p.x, 35.3 - p.z) > 0.6) return { x: 1.2, z: 35.3, stop: 0.2, fast: true };
@@ -271,8 +288,17 @@ function makeGags(scene, { me, solids, dog, tell }) {
     }
     if (!prey) return null;
     const q = prey.g.position, far = Math.hypot(q.x - p.x, q.z - p.z);
-    if (far > 0.42) return Math.abs(q.x) < 2.2 ? { x: q.x, z: q.z, stop: 0.25, fast: true } : ((prey = null), null);
-    if (prey.kind === "dep") {
+    tired += dt;
+    if (tired > 20) return (prey = null), (fetch = false), null; // bóng kẹt chỗ hiểm thì thôi
+    if (far > (fetch ? 0.6 : 0.42)) return Math.abs(q.x) < 2.2 ? { x: q.x, z: q.z, stop: 0.25, fast: true } : ((prey = null), null);
+    if (fetch) {
+      loot = prey;
+      carry = 20;
+      loot.held = true;
+      loot.awake = false;
+      dog.head.add(loot.g);
+      loot.g.position.set(0, -0.07, 0.25);
+    } else if (prey.kind === "dep") {
       loot = prey;
       carry = 14;
       loot.held = true;
@@ -288,6 +314,15 @@ function makeGags(scene, { me, solids, dog, tell }) {
 
   const api = {
     dropPeel,
+    // Ném bóng theo hướng đang nhìn cho Abi chạy nhặt. Abi đang ngậm đồ khác thì thôi
+    throwBall() {
+      if (loot || ball.held) return false;
+      ball.g.position.set(me.x, 1.25, me.z);
+      const sin = -Math.sin(me.yaw), cos = -Math.cos(me.yaw);
+      Object.assign(ball, { vx: sin * 6.5, vz: cos * 6.5, vy: 2.2, sx: cos * 9, sz: -sin * 9, awake: true });
+      [prey, fetch, tired] = [ball, true, 0];
+      return true;
+    },
     befriend: () => (cock.friend = true),
     // Làm con gà giật mình, dù đang đứng xa
     scare() {
@@ -309,7 +344,7 @@ function makeGags(scene, { me, solids, dog, tell }) {
             launch(it, dx + me.vx * 0.3, dz + me.vz * 0.3, 0.8 + speed * (it.kind === "bong" ? 1.5 : 0.95));
             Sound.play(it.kind === "bong" ? "boing" : "clack");
             tell(it.kind);
-            if (!loot && Math.abs(p.x) < 2.3 && (it.kind === "bong" || (it.kind === "dep" && Math.random() < 0.6))) prey = it;
+            if (!loot && Math.abs(p.x) < 2.3 && (it.kind === "bong" || (it.kind === "dep" && Math.random() < 0.6))) (prey = it), (tired = 0), (fetch = false);
           }
         }
         if (peel.visible && !me.fall && speed > 0.8 && Math.hypot(peel.position.x - me.x, peel.position.z - me.z) < 0.3) {

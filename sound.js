@@ -1,10 +1,12 @@
 // Âm thanh của cả game. Không có file nhạc nào: mọi tiếng đều do máy tự tạo ra bằng WebAudio.
-// Cách dùng: Sound.play("ting"), Sound.scene({ time: "toi", rain: true }), Sound.refresh().
+// Cách dùng: Sound.play("ting"), Sound.speak("linh", "Ê, ngồi đi"), Sound.scene({ time: "toi", rain: true }), Sound.refresh().
 //
 // Tiếng chạy qua các "ống" (bus) giống nước chảy ra vòi:
 //   hiệu ứng ──┐
-//   nền xóm  ──┼─> chặn tiếng quá to ─> loa
+//   nền xóm  ──┤
+//   giọng nói ─┼─> chặn tiếng quá to ─> loa
 //   nhạc     ──┘
+// Mỗi ống có một vòi riêng, thanh kéo trong Cài đặt vặn đúng cái vòi đó.
 
 const Sound = (() => {
   const FADE = 1.5; // giây, để tiếng nền và nhạc đổi êm khi đổi cảnh
@@ -26,6 +28,11 @@ const Sound = (() => {
   function setting(key) {
     // Lúc game.js chưa chạy tới thì settings chưa có: coi như đang bật.
     try { return settings[key] !== false; } catch { return true; }
+  }
+
+  // Thanh kéo chạy từ 0 tới 1. Tai người nghe theo cấp số nhân, nên bình phương lên thì kéo tới đâu nghe đổi đều tới đó.
+  function volume(key) {
+    try { return Math.min(1, Math.max(0, settings[key] ?? 1)) ** 2; } catch { return 1; }
   }
 
   // ---------- Đồ nghề ----------
@@ -117,7 +124,8 @@ const Sound = (() => {
     };
     const guard = new DynamicsCompressorNode(ctx, { threshold: -9, knee: 6, ratio: 16, attack: 0.002, release: 0.2 });
     // Bộ chặn tự nâng tiếng lên sau khi chặn, nên hạ lại một chút cho khỏi vỡ tiếng.
-    chain(guard, gain(0.6), ctx.destination);
+    const master = gain(0.6, ctx.destination);
+    guard.connect(master);
     const echo = new ConvolverNode(ctx, { buffer: makeBuffer(1.8, fillEcho, ctx.sampleRate, 2) });
     echo.connect(guard);
 
@@ -132,7 +140,9 @@ const Sound = (() => {
     chain(tape, slack, music);
     wander(slack.delayTime, 0.0012, 0.3);
 
-    bus = { effects, bell: gain(1, effects, gain(0.3, echo)), inside: ambience, outside, music, tape };
+    const voices = gain(1, guard, gain(0.12, echo));
+
+    bus = { master, voices, ambience, effects, bell: gain(1, effects, gain(0.3, echo)), inside: ambience, outside, music, tape };
   }
 
   // ---------- Hiệu ứng ----------
@@ -219,6 +229,14 @@ const Sound = (() => {
         tone(bus.bell, { at: at + wait, hz, to: hz * 0.5, type: "sawtooth", filters: [filter("bandpass", 1150, 1.6)], vol: 0.55, attack: 0.012, hold: 0.03, decay: 0.16 });
         hiss(bus.bell, { at: at + wait, hz: 1500, to: 800, q: 1.2, vol: 0.18, attack: 0.008, decay: 0.12 });
       }
+    },
+    // Hít hít đánh hơi
+    sniff(at) {
+      for (const wait of [0, 0.13, 0.26, 0.5, 0.63]) hiss(bus.effects, { at: at + wait, hz: 2600, to: 1700, q: 1.4, vol: 0.3, attack: 0.02, decay: 0.07 });
+    },
+    // Nhai bánh mì giòn
+    munch(at) {
+      for (let i = 0; i < 9; i++) hiss(bus.effects, { at: at + i * 0.27 + between(0, 0.05), hz: between(1500, 3200), q: 0.9, vol: 0.34, attack: 0.004, decay: 0.09 });
     },
     wrong(at) {
       tone(bus.bell, { at, hz: 311, type: "triangle", vol: 0.26, attack: 0.008, hold: 0.06, decay: 0.2 });
@@ -323,6 +341,45 @@ const Sound = (() => {
       tone(bus.bell, { at: at + 0.9, hz: 262, to: 196, type: "sawtooth", filters: [filter("lowpass", 900, 3)], vol: 0.3, attack: 0.03, hold: 0.5, decay: 0.5 });
     },
   };
+
+  // ---------- Giọng nói ----------
+
+  // Mỗi chữ là một tiếng bập bẹ. Độ cao là của từng người, còn lên hay xuống thì theo đúng dấu của chữ đó.
+  const VOICES = { linh: 262, vy: 236, me: 214, di: 222, co: 204, khang: 142, quan: 158, bac: 108, school: 186, khach: 134, khach2: 192, khach3: 122, khach4: 244 };
+  // Dấu: [cao độ lúc đầu, lúc cuối, dài bao nhiêu]
+  const TONES = { "\u0301": [1, 1.34, 1], "\u0300": [0.92, 0.74, 1.15], "\u0309": [0.96, 0.8, 1.1], "\u0303": [0.95, 1.3, 1.15], "\u0323": [0.9, 0.66, 0.6] };
+  // Miệng mở kiểu nào thì vang ở hai khúc nào
+  const MOUTHS = { a: [820, 1250], e: [520, 1850], i: [330, 2250], y: [330, 2250], o: [500, 950], u: [360, 820] };
+  let speech = null; // câu đang nói
+  function hush() {
+    if (!speech) return;
+    const { out } = speech;
+    speech = null;
+    out.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+    setTimeout(() => out.disconnect(), 400);
+  }
+  function speak(who, text) {
+    if (ctx?.state !== "running" || !setting("sound")) return;
+    hush();
+    const out = new GainNode(ctx, { gain: 1 });
+    out.connect(bus.voices);
+    speech = { out };
+    const base = VOICES[who] ?? 175;
+    let at = ctx.currentTime + 0.08;
+    const words = text.replace(/<[^>]*>/g, " ").trim().split(/\s+/).slice(0, 26); // nói dài quá thì nghe mệt, chữ còn lại tự đọc
+    words.forEach((word, i) => {
+      const plain = word.toLowerCase().normalize("NFD");
+      const vowel = plain.match(/[aeiouy]/)?.[0];
+      if (vowel) {
+        const [from, to, long] = TONES[plain.match(/[\u0300\u0301\u0303\u0309\u0323]/)?.[0]] ?? [1, 1, 1];
+        const hz = base * between(0.96, 1.05) * (1.06 - (0.12 * i) / words.length); // cuối câu xuống giọng
+        for (const [k, mouth] of MOUTHS[vowel].entries()) tone(out, { at, hz: hz * from, to: hz * to, type: "sawtooth", filters: [filter("bandpass", mouth, 3.5)], vol: k ? 0.2 : 0.42, attack: 0.012, hold: 0.045 * long, decay: 0.075 * long });
+        at += 0.118 * (0.7 + 0.3 * long);
+      }
+      if (/[.!?…]$/.test(word)) at += 0.2;
+      else if (/[,:;]$/.test(word)) at += 0.1;
+    });
+  }
 
   function play(name) {
     // Đang chưa mở được loa thì bỏ qua, để lúc mở không bị mấy tiếng cũ kêu dồn một lượt.
@@ -478,7 +535,11 @@ const Sound = (() => {
       glide(layer.gain.gain, level);
     }
     glide(bus.outside.frequency, { phong: 750, quan: 5000 }[scene.place] ?? 16000);
-    glide(bus.effects.gain, on ? 1 : 0, 0.1);
+    glide(bus.effects.gain, on ? volume("effectVol") : 0, 0.1);
+    glide(bus.voices.gain, on ? volume("voiceVol") : 0, 0.1);
+    glide(bus.ambience.gain, 0.4 * volume("airVol"), 0.1);
+    glide(bus.music.gain, 0.8 * volume("musicVol"), 0.1);
+    glide(bus.master.gain, 0.6 * volume("volume"), 0.1);
     chooseMusic();
   }
 
@@ -679,7 +740,7 @@ const Sound = (() => {
   // Đổi bản nhạc khi cảnh đổi: bài cũ nhỏ dần rồi gỡ ra, bài mới lên trên một ống riêng.
   function chooseMusic() {
     let name = scene.mood === "binh" && scene.place === "title" ? "title" : scene.mood;
-    if (name === "im" || !setting("music")) name = null;
+    if (name === "im" || !setting("sound") || !volume("musicVol")) name = null;
     if (name === (piece?.name ?? null)) return;
     if (piece) {
       const { out } = piece;
@@ -746,6 +807,8 @@ const Sound = (() => {
 
   return {
     play,
+    speak,
+    hush,
     scene(change) {
       if (Object.keys(change).every((key) => scene[key] === change[key])) return;
       Object.assign(scene, change);

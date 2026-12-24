@@ -16,7 +16,7 @@ Ting Ting là game web cho cuộc thi Cosmo Hacks. Bạn là sinh viên năm nh�
 - Xác minh thì tốn một buổi, nên phải chọn hỏi ai. Vụ nào cũng có ít nhất một cách ra sự thật, kể cả đi gặp tận mặt.
 - Ca đứng quầy: pha đúng món, nghe loa báo tiền rồi mới đưa ly.
 - Kẻ lừa đảo nhớ chiêu bạn từng sập và dùng lại. Biết chắc hắn là giả rồi thì được câu giờ hắn cho vui.
-- Tám app trong điện thoại, 36 tấm biển dán trong hẻm, 22 danh hiệu, một khung thành bằng gạch và một con chó tên Abi hay tha dép.
+- Tám app trong điện thoại, 36 tấm biển dán trong hẻm, 23 danh hiệu, một khung thành bằng gạch và một con chó tên Abi hay tha dép. Chơi với nó cho thân thì nó làm sáu trò, nhặt bóng, đi theo bạn và đánh hơi ra chỗ lạ trong hẻm.
 - Cuối game, bạn đọc hồ sơ hắn viết về bạn và xem lại những quyết định sai.
 
 Game có cảnh giả danh công an và ép chuyển tiền. Đoạn đó có nút bỏ qua.
@@ -29,6 +29,7 @@ Game có cảnh giả danh công an và ép chuyển tiền. Đoạn đó có n�
 | Nhìn | Chuột | Vuốt màn hình |
 | Bấm vào đồ vật, nói chuyện | `E` | Nút hiện trên màn hình |
 | Mở, cất điện thoại | `F` | Biểu tượng điện thoại ở góc |
+| Hiện con trỏ chuột | Bấm chuột giữa, bấm lần nữa để nhìn tiếp | Không cần |
 | Tạm dừng, thoát | `Esc` | Nút hai vạch ở góc trái |
 
 Máy không chạy được 3D thì game tự chuyển sang bản chỉ có điện thoại.

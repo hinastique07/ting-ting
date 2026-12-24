@@ -123,6 +123,10 @@ body:has(#talk:not([hidden])) :is(#aim, #use, #keys, #take, #goal, #stick) { vis
 #talk > img { width: 148px; height: 148px; flex: none; margin-top: -52px; border: 6px solid #fbfcf7; border-bottom-width: 18px; box-sizing: content-box; background: var(--voi); object-fit: cover; box-shadow: 0 6px 16px rgb(0 0 0 / 0.4); rotate: -2deg; }
 #talk > div { flex: 1; min-width: 0; max-height: calc(100dvh - 80px); overflow-y: auto; margin: -6px; padding: 6px; }
 #talk h2 { margin: 0 0 2px; font-size: 1.1875rem; font-weight: 700; color: var(--den); }
+/* Bảng chơi với Abi có nhiều nút: luôn xếp hàng ngang. Phím số chỉ tới 9, nút thứ mười trở đi không ghi số */
+#talk.abi .answers { flex-flow: row wrap; }
+#talk.abi .answers .btn { flex: 0 1 auto; width: auto; }
+body:not(.touch) #talk.abi .btn:nth-child(n + 10)::before { content: none; }
 #talk .line { font-size: 1.25rem; line-height: 1.45; text-wrap: pretty; }
 #talk .meter { height: 10px; margin: 12px 0 4px; background: rgb(0 0 0 / 0.35); }
 #talk .slip { max-width: 420px; margin: 14px 0 6px; font-size: 1rem; }
@@ -158,6 +162,10 @@ body:not(.touch) .answers .btn::before { counter-increment: n; content: counter(
 #pause ul { margin: 12px 0; padding: 0; list-style: none; }
 #pause li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; font-weight: 600; }
 #pause input { width: 170px; height: 44px; accent-color: var(--ve); }
+/* Thanh âm lượng: chữ, thanh kéo, con số */
+.vol label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 150px) 2.2em; align-items: center; gap: 12px; width: 100%; max-width: none !important; }
+.vol input { width: 100% !important; height: 44px; margin: 0; accent-color: var(--ve); }
+.vol output { text-align: right; font-variant-numeric: tabular-nums; }
 #pause .picks { display: flex; gap: 4px; }
 #pause .picks button { min-width: 56px; min-height: 44px; border: 0; border-radius: 9px; background: #e4ece7; color: var(--muc); font: inherit; }
 #pause .picks [aria-pressed="true"] { background: var(--ve); color: #fff; }

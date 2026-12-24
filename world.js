@@ -98,12 +98,12 @@ const World = (() => {
     { color: "#ffe0ae", power: 12, at: [-4.8, 2.35, 20.2], reach: 8, kind: "indoor", off: 9 },
     { color: "#ffc47a", power: 8, at: [5, 2.1, 11.5], reach: 9, kind: "indoor", off: 2 },
     { color: "#e8f3ff", power: 5, at: [3.5, 2.5, 18.4], reach: 6.5, kind: "indoor", off: 1 },
-    { color: "#ffcf87", power: 20, at: [1.15, 5.2, 7.9], reach: 13, kind: "lamp", off: 1 },
-    { color: "#ffcf87", power: 20, at: [1.15, 5.2, 22.6], reach: 13, kind: "lamp", off: 2 },
-    { color: "#ffbe6a", power: 13, at: [0, 3.1, 29.6], reach: 11, kind: "lamp", off: 1 },
+    { color: "#ffcf87", power: 6.5, at: [LAMP.x, 4.9, POLES[0]], reach: 13, fade: 1.05, kind: "lamp", off: 1 },
+    { color: "#ffcf87", power: 6.5, at: [LAMP.x, 4.9, POLES[1]], reach: 13, fade: 1.05, kind: "lamp", off: 2 },
+    { color: "#ffbe6a", power: 6, at: [0, 2.5, 30.6], reach: 11, fade: 1.1, kind: "lamp", off: 1 },
   ];
   for (const l of lamps) {
-    l.light = new THREE.PointLight(l.color, 0, l.reach, 1.7);
+    l.light = new THREE.PointLight(l.color, 0, l.reach, l.fade ?? 1.7); // fade nhỏ thì sáng đều hơn, tường sát đèn không bị cháy
     l.light.position.set(...l.at);
     scene.add(l.light);
   }
@@ -124,13 +124,13 @@ const World = (() => {
     vertexShader: "varying float k; varying vec3 n, v; void main() { k = uv.y; vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; v = p.xyz; gl_Position = projectionMatrix * p; }",
     fragmentShader: "varying float k; varying vec3 n, v; uniform float power; uniform vec3 color; void main() { float edge = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(color * power * k * k * edge * edge, 1.0); }",
   });
-  for (const [x, y, z, s] of [[1.13, 5.45, 7.9, 1.9], [1.13, 5.45, 22.6, 1.9], [1.13, 5.45, 34.5, 1.9], [2.2, 4.7, 37.6, 1], [-2.2, 4.7, 37.6, 1], [4.3, 2.24, 10, 0.8], [4.3, 2.24, 13, 0.8], [6.7, 2.24, 11.5, 0.8]]) {
+  for (const [x, y, z, s] of [...POLES.map((z) => [LAMP.x, LAMP.y - 0.02, z, 1.3]), [2.2, 4.7, 37.6, 1], [-2.2, 4.7, 37.6, 1], [4.3, 2.24, 10, 0.8], [4.3, 2.24, 13, 0.8], [6.7, 2.24, 11.5, 0.8]]) {
     const halo = new THREE.Sprite(haloMat);
     halo.position.set(x, y, z);
     halo.scale.setScalar(s);
     scene.add(halo);
     if (y > 5) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(2, 5.4, 28, 1, true), coneMat);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.95, 5.4, 36, 1, true), coneMat);
       cone.position.set(x, 2.75, z);
       scene.add(cone);
     }
@@ -262,10 +262,10 @@ const World = (() => {
     scene.fog.color.copy(dull(s.fog));
     scene.fog.near = s.near * (1 - wet * 0.5);
     scene.fog.far = s.far * (1 - wet * 0.42);
-    BASE.lamp.emissiveIntensity = 0.25 + s.lamp * 2.4 * (stage >= 1 ? 0.12 : 1);
+    BASE.lamp.emissiveIntensity = 0.25 + s.lamp * 1.5 * (stage >= 1 ? 0.12 : 1);
     WINDOWS.forEach((m, i) => (m.emissiveIntensity = s.win * 1.25 * (stage > 0 && i < stage * 1.5 ? 0 : 1)));
     alley.glow.forEach((m) => (m.emissiveIntensity = s.lamp * (stage >= 1 ? 0 : 0.85)));
-    haloMat.opacity = s.lamp * 0.5 * (stage >= 2 ? 0 : 1);
+    haloMat.opacity = s.lamp * 0.34 * (stage >= 2 ? 0 : 1);
     coneMat.uniforms.power.value = s.lamp * (0.11 + wet * 0.1) * (stage >= 1 ? 0.2 : 1);
     rayMat.opacity = s.ray * 0.34 * (1 - wet);
     BASE.ground.roughness = 0.95 - wet * 0.68;
@@ -326,8 +326,12 @@ const World = (() => {
     m.box(M.kinh, 0, 0.84, 0.02, 0.56, 0.4, 0.86);
     m.box(M.do, 0, 1.24, 0, 0.72, 0.05, 1.05);
     for (const a of [-0.29, 0.29]) for (const b of [-0.44, 0.46]) m.rod(M.inox, [a, 0.8, b], [a, 1.26, b], 0.012);
-    for (let i = 0; i < 9; i++) m.add(M.banhMi, new THREE.CapsuleGeometry(0.045, 0.16, 4, 10), m.place(-0.13 + (i % 2) * 0.25, 0.9 + Math.floor(i / 6) * 0.08, -0.3 + (i % 6) * 0.12, 0, 0, Math.PI / 2 - 0.1));
+    for (let i = 0; i < 9; i++) m.add(M.banhMi, new THREE.CapsuleGeometry(0.045, 0.16, 4, 10), m.place(-0.17 + (i % 3) * 0.17, 0.89, -0.25 + Math.floor(i / 3) * 0.27, Math.PI / 2, 0, 0.12));
     for (const a of [-0.32, 0.32]) for (const b of [-0.3, 0.32]) m.add(M.than, new THREE.TorusGeometry(0.17, 0.028, 8, 22), m.place(a, 0.2, b, 0, Math.PI / 2)), m.tube(M.inox, a, 0.17, b, 0.03, 0.03, 0.06, { rz: Math.PI / 2 });
+    for (const b of [-0.3, 0.32]) {
+      m.rod(M.sat, [-0.33, 0.2, b], [0.33, 0.2, b], 0.014);
+      for (const a of [-0.24, 0.24]) m.rod(M.sat, [a, 0.2, b], [a, 0.44, b], 0.014);
+    }
     m.rod(M.inox, [-0.24, 0.9, -0.62], [0.24, 0.9, -0.62], 0.016);
     for (const a of [-0.24, 0.24]) m.rod(M.inox, [a, 0.72, -0.46], [a, 0.9, -0.62], 0.013);
     m.ball(M.den1, 0, 1.18, 0, 0.04);
@@ -345,6 +349,12 @@ const World = (() => {
       board.rotation.y = s * EAST;
       g.add(board);
     }
+  }
+
+  // Chỗ đang có người đứng, để con gà né. Xe bánh mì nằm trước mặt cô hàng rong
+  function crowd() {
+    const { x, z } = vendor.g.position, turn = vendor.g.rotation.y;
+    return [[x + Math.sin(turn) * 0.95, z + Math.cos(turn) * 0.95, 0.85], ...Object.values(cast).filter((p) => p.g.visible).map((p) => [p.g.position.x, p.g.position.z, 0.42])];
   }
 
   // Dấu vàng lơ lửng trên đầu người giúp được vụ đang chờ
@@ -381,8 +391,9 @@ const World = (() => {
   const dog = (() => {
     const { bake, at, pill, orb } = People;
     const [fur, tan] = ["#2b2623", "#b9854f"];
-    const g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group();
-    g.add(body);
+    const g = new THREE.Group(), all = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group();
+    g.add(all);
+    all.add(body);
     body.add(bake([
       [pill(0.105, 0.27), fur, at(0, 0.36, 0, { rx: Math.PI / 2, sx: 0.95 })],
       [orb(0.108), fur, at(0, 0.385, 0.16, { sy: 1.12 })],
@@ -412,38 +423,116 @@ const World = (() => {
       const leg = new THREE.Group();
       leg.position.set(x, 0.32, z);
       leg.add(bake([[pill(0.028, 0.2), fur, at(0, -0.1, 0)], [pill(0.022, 0.08), tan, at(0, -0.24, 0.004)], [orb(0.031, 8), tan, at(0, -0.29, 0.018, { sy: 0.7, sz: 1.35 })]]));
-      g.add(leg);
+      all.add(leg);
       return leg;
     });
     g.position.set(-0.6, 0, 24.8);
     g.rotation.y = 0.8;
     scene.add(g);
-    return { g, body, head, tail, legs, happy: 0, follow: 0, step: 0 };
+    // trick: trò đang diễn, left: còn bao lâu. still: đứng yên bao lâu rồi
+    return { g, all, body, head, tail, legs, happy: 0, follow: 0, step: 0, trick: "", left: 0, still: 0, task: null, pose: { pitch: 0, roll: 0, down: 0, hind: 0, fore: 0, paw: 0, nod: 0 } };
   })();
+  // Mỗi dáng là vài con số: thân ngửa, lật ngang, hạ thấp, gập chân sau, gập chân trước, giơ tay, cúi đầu
+  const POSES = {
+    ngoi: { pitch: -0.5, down: 0.07, hind: -1.35 },
+    battay: { pitch: -0.5, down: 0.07, hind: -1.35, paw: -1.5 },
+    nam: { down: 0.21, hind: -1.4, fore: -1.45 },
+    ngu: { down: 0.21, hind: -1.4, fore: -1.45, nod: 0.5 },
+    lan: { roll: Math.PI, hind: 0.5, fore: -0.5 },
+    chet: { roll: Math.PI / 2, hind: 0.25, fore: -0.25 },
+    an: { nod: 0.95 },
+    sua: { pitch: -0.1, nod: -0.35 },
+  };
+  // Tìm đường cho Abi: chia nền xóm thành ô 0,2 m, rồi loang từ đích ra từng vòng như nước đổ.
+  // Mỗi ô nhớ mình cách đích mấy bước, nên Abi cứ bước sang ô có số nhỏ hơn là tới nơi.
+  const CELL = 0.2, COLS = 82, ROWS = 190, WESTMOST = -7.4, NORTHMOST = 2;
+  const cellOf = (x, z) => Math.max(0, Math.min(ROWS - 1, Math.round((z - NORTHMOST) / CELL))) * COLS + Math.max(0, Math.min(COLS - 1, Math.round((x - WESTMOST) / CELL)));
+  const spotOf = (c) => [WESTMOST + (c % COLS) * CELL, NORTHMOST + Math.floor(c / COLS) * CELL];
+  const SIDES = [1, -1, COLS, -COLS];
+  let floor = null, steps = null, flowKey = "";
+  function makeFloor() {
+    floor = new Uint8Array(COLS * ROWS);
+    for (let c = 0; c < floor.length; c++) {
+      const [x, z] = spotOf(c), edge = c % COLS === 0 || c % COLS === COLS - 1 || c < COLS || c >= COLS * (ROWS - 1);
+      floor[c] = !edge && !solids.some((b) => b.min.y < 0.5 && x + 0.13 > b.min.x && x - 0.13 < b.max.x && z + 0.13 > b.min.z && z - 0.13 < b.max.z) ? 1 : 0;
+    }
+  }
+  const shut = (c) => { const [x, z] = spotOf(c); return !door.open && Math.abs(x + HEDGE) < 0.25 && z > 21.2 && z < 22.4; };
+  // Ô trống gần chỗ này nhất
+  function openCell(x, z) {
+    let best = -1, near = 1;
+    for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
+      const c = cellOf(x + a * CELL, z + b * CELL), [cx, cz] = spotOf(c), far = Math.hypot(cx - x, cz - z);
+      if (floor[c] && far < near) [best, near] = [c, far];
+    }
+    return best;
+  }
+  // Điểm kế tiếp trên đường từ (x, z) tới đích, hoặc null nếu không có đường
+  function wayTo(x, z, goal) {
+    const end = openCell(goal.x, goal.z), from = openCell(x, z);
+    if (end < 0 || from < 0) return null;
+    if (flowKey !== end + "," + door.open) {
+      flowKey = end + "," + door.open;
+      steps = new Int16Array(floor.length).fill(-1);
+      steps[end] = 0;
+      for (let wave = [end]; wave.length; ) {
+        const next = [];
+        for (const c of wave) for (const s of SIDES) if (floor[c + s] && steps[c + s] < 0 && !shut(c + s)) (steps[c + s] = steps[c] + 1), next.push(c + s);
+        wave = next;
+      }
+    }
+    if (steps[from] < 0 || (!steps[from] && !floor[cellOf(goal.x, goal.z)])) return null; // hết đường, hoặc đã đứng sát món nằm trong vật cản
+    let c = from;
+    for (let i = 0; i < 2 && steps[c]; i++) c += SIDES.find((s) => steps[c + s] === steps[c] - 1);
+    if (!steps[c]) return floor[cellOf(goal.x, goal.z)] ? [goal.x, goal.z] : spotOf(c);
+    return spotOf(c);
+  }
   function moveDog(dt, t) {
     dog.happy = Math.max(0, dog.happy - dt);
     dog.follow = Math.max(0, dog.follow - dt);
-    const chase = gags.chase; // đang đuổi bóng hay tha dép thì chạy tới đó, không thì theo người chơi
-    const pos = dog.g.position, dx = (chase ?? me).x - pos.x, dz = (chase ?? me).z - pos.z, far = Math.hypot(dx, dz);
-    const run = chase ? far > chase.stop : dog.follow > 0 && far > 1.25 && Math.abs(me.x) < HEDGE;
+    dog.left = gags.chase ? 0 : Math.max(0, dog.left - dt); // thấy bóng là bỏ diễn
+    if (!dog.left) dog.trick = "";
+    const pos = dog.g.position, away = Math.hypot(me.x - pos.x, me.z - pos.z);
+    // Bóng với dép trước, rồi tới chỗ được sai đi, sau cùng mới tới bạn
+    const chase = gags.chase ?? dog.task;
+    const goal = chase ?? me, left = Math.hypot(goal.x - pos.x, goal.z - pos.z);
+    const way = !dog.trick && (chase ? left > chase.stop : dog.follow > 0 && away > 1.25) ? wayTo(pos.x, pos.z, goal) : null, run = !!way;
+    const [dx, dz] = way ? [way[0] - pos.x, way[1] - pos.z] : [goal.x - pos.x, goal.z - pos.z], far = Math.hypot(dx, dz) || 0.001;
     if (run) {
-      const go = Math.min(chase ? 3.6 : 2.7, 0.6 + far) * dt;
-      const clear = (x, z) => Math.abs(x) < 2.1 && !solids.some((b) => b.min.y < 0.5 && x + 0.16 > b.min.x && x - 0.16 < b.max.x && z + 0.16 > b.min.z && z - 0.16 < b.max.z);
-      if (clear(pos.x + (dx / far) * go, pos.z)) pos.x += (dx / far) * go;
-      if (clear(pos.x, pos.z + (dz / far) * go)) pos.z += (dz / far) * go;
+      const go = Math.min(far, Math.min(gags.chase ? 5.4 : 3.4, 0.6 + left) * dt);
+      pos.x += (dx / far) * go;
+      pos.z += (dz / far) * go;
       dog.step += dt * 13;
+    } else if (dog.task) {
+      dog.task.done?.();
+      dog.task = null;
     }
+    dog.still = run || dog.follow || away < 2 ? 0 : dog.still + dt;
     if (run || (dog.follow > 0 && far < 2)) {
       let turn = Math.atan2(dx, dz) - dog.g.rotation.y;
       turn = Math.atan2(Math.sin(turn), Math.cos(turn));
       dog.g.rotation.y += turn * Math.min(1, dt * 7);
     }
-    dog.legs.forEach((leg, i) => (leg.rotation.x = run ? Math.sin(dog.step + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.6 : leg.rotation.x * 0.8));
-    dog.body.position.y = run ? Math.abs(Math.sin(dog.step)) * 0.03 : dog.happy ? Math.abs(Math.sin(t * 9)) * 0.03 : 0;
+    // Rảnh lâu thì ngồi, rảnh nữa thì ngủ
+    const want = run ? {} : POSES[dog.trick] ?? (dog.still > 25 ? POSES.ngu : dog.still > 6 ? POSES.ngoi : {}), q = dog.pose;
+    for (const k in q) q[k] += ((want[k] ?? 0) - q[k]) * Math.min(1, dt * 7);
+    if (dog.trick === "xoay") dog.g.rotation.y += dt * 11;
+    dog.all.rotation.z = q.roll + (dog.trick === "lan" ? Math.sin(t * 7) * 0.22 * (q.roll / Math.PI) : 0);
+    dog.all.position.y = ((1 - Math.cos(q.roll)) / 2) * 0.46 + Math.sin(q.roll) * 0.1;
+    const flat = (1 - Math.cos(q.roll)) / 2; // nằm ngửa thì đầu duỗi thẳng theo lưng, khỏi chui xuống đất
+    dog.head.position.set(0, 0.555 - 0.2 * flat, 0.3 + 0.08 * flat);
+    dog.body.rotation.x = q.pitch;
+    dog.legs.forEach((leg, i) => {
+      const hind = i > 1, swing = run ? Math.sin(dog.step + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.6 : dog.trick === "xoay" ? Math.sin(t * 22 + i * 2) * 0.4 : dog.trick === "lan" ? Math.sin(t * 9 + i) * 0.35 : 0;
+      leg.rotation.x = swing + (hind ? q.hind : q.fore) + (i === 1 ? q.paw + (q.paw < -1 ? Math.sin(t * 9) * 0.18 : 0) : 0);
+      leg.position.y = 0.32 + (i === 1 ? q.paw * -0.07 : 0) - (hind && q.pitch < -0.2 ? 0.2 * (q.pitch / -0.5) : 0) - q.down * (q.fore < -0.5 ? 1.1 : 0);
+    });
+    dog.body.position.y = -q.down + (run ? Math.abs(Math.sin(dog.step)) * 0.03 : dog.happy ? Math.abs(Math.sin(t * 9)) * 0.03 : dog.still > 25 ? Math.sin(t * 1.6) * 0.006 : 0);
     dog.tail.rotation.z = Math.sin(t * (dog.happy || run ? 20 : 5)) * (dog.happy || run ? 0.8 : 0.35);
-    const look = far < 3.5 ? Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(Math.atan2(dx, dz) - dog.g.rotation.y), Math.cos(Math.atan2(dx, dz) - dog.g.rotation.y)))) : 0;
+    const look = left < 3.5 && !q.roll.toFixed(1) * 1 && dog.still < 25 ? Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(Math.atan2(dx, dz) - dog.g.rotation.y), Math.cos(Math.atan2(dx, dz) - dog.g.rotation.y)))) : 0;
     dog.head.rotation.y += (look - dog.head.rotation.y) * Math.min(1, dt * 4);
-    dog.head.rotation.x += ((far < 2.2 ? -0.42 : 0) - dog.head.rotation.x) * Math.min(1, dt * 4);
+    const nod = q.nod - q.pitch * 0.8 + (dog.trick === "an" ? Math.sin(t * 16) * 0.12 : dog.trick === "sua" ? Math.sin(t * 22) * 0.12 : 0);
+    dog.head.rotation.x += ((left < 2.2 && q.nod < 0.1 ? -0.42 : 0) + nod - dog.head.rotation.x) * Math.min(1, dt * 9);
     dog.head.rotation.z = Math.sin(t * 0.7) * 0.08;
   }
 
@@ -500,17 +589,24 @@ const World = (() => {
 
   const me = { x: -4.9, z: 20.2, yaw: WEST, pitch: 0, bob: 0, eye: 1.52, fixed: false, vx: 0, vz: 0, fall: 0 }; // fall: còn nằm dưới đất bao nhiêu giây
   const input = { keys: new Set(), stick: [0, 0] };
-  const door = { open: true, angle: 1.75, wall: new THREE.Box3(new THREE.Vector3(-HEDGE - 0.1, 0, 21.3), new THREE.Vector3(-HEDGE + 0.1, 2.15, 22.3)) };
+  const door = { open: true, angle: 1.75, leaf: new THREE.Box3(new THREE.Vector3(-HEDGE - 0.98, 0, 22.24), new THREE.Vector3(-HEDGE, 2.15, 22.44)), wall: new THREE.Box3(new THREE.Vector3(-HEDGE - 0.1, 0, 21.3), new THREE.Vector3(-HEDGE + 0.1, 2.15, 22.3)) };
   function setDoor(open) {
     if (door.open !== open) Sound.play("door");
     door.open = open;
   }
-  const blocked = (x, z) => {
-    const r = 0.24;
-    return solids.some((b) => b.min.y < 1.4 && b.max.y > 0.35 && x + r > b.min.x && x - r < b.max.x && z + r > b.min.z && z - r < b.max.z) ||
-      (!door.open && x + r > door.wall.min.x && x - r < door.wall.max.x && z + r > 21.3 && z - r < 22.3) ||
-      Object.values(cast).some((p) => p.g.visible && Math.hypot(p.g.position.x - x, p.g.position.z - z) < 0.42);
-  };
+  let crouch = 0;
+  const BODY = 0.24; // nửa bề ngang của bạn
+  // Đứng ở (x, z) thì lấn vào khối b bao nhiêu mét, 0 là không chạm
+  const into = (b, x, z) => Math.max(0, Math.min(x + BODY - b.min.x, b.max.x - x + BODY, z + BODY - b.min.z, b.max.z - z + BODY));
+  // Bước được khi không chạm gì, hoặc đang lỡ lún thì bước đó phải làm bớt lún. Xét riêng từng món,
+  // nên đứng sát người khác không còn là vé đi xuyên tường.
+  function blocked(x, z, x0 = x, z0 = z) {
+    const worse = (now, was) => now > 0 && (now >= was || (x === x0 && z === z0));
+    return solids.some((b) => b.min.y < 1.4 && b.max.y > 0.35 && worse(into(b, x, z), into(b, x0, z0))) ||
+      worse(into(door.open ? door.leaf : door.wall, x, z), into(door.open ? door.leaf : door.wall, x0, z0)) || // cửa mở thì cánh cửa nằm trong phòng
+      worse(0.62 - Math.hypot(crowd()[0][0] - x, crowd()[0][1] - z), 0.62 - Math.hypot(crowd()[0][0] - x0, crowd()[0][1] - z0)) || // xe bánh mì
+      Object.values(cast).some(({ g }) => g.visible && worse(0.42 - Math.hypot(g.position.x - x, g.position.z - z), 0.42 - Math.hypot(g.position.x - x0, g.position.z - z0)));
+  }
   function walk(dt, free) {
     if (me.fall) free = false;
     const k = free ? input.keys : new Set(), stick = free ? input.stick : [0, 0];
@@ -524,9 +620,8 @@ const World = (() => {
     me.vz += ((-side * sin - ahead * cos) * speed - me.vz) * ease;
     const going = Math.hypot(me.vx, me.vz);
     if (going < 0.05) return (me.bob += (Math.round(me.bob / Math.PI) * Math.PI - me.bob) * ease);
-    const stuck = blocked(me.x, me.z); // lỡ đứng trong vật cản thì cho đi ra
-    if (stuck || !blocked(me.x + me.vx * dt, me.z)) me.x += me.vx * dt;
-    if (stuck || !blocked(me.x, me.z + me.vz * dt)) me.z += me.vz * dt;
+    if (!blocked(me.x + me.vx * dt, me.z, me.x, me.z)) me.x += me.vx * dt;
+    if (!blocked(me.x, me.z + me.vz * dt, me.x, me.z)) me.z += me.vz * dt;
     const before = Math.floor(me.bob / Math.PI);
     me.bob += going * dt * 3.7;
     if (Math.floor(me.bob / Math.PI) !== before) Sound.play("step");
@@ -554,8 +649,11 @@ const World = (() => {
     Object.assign(me, { x, z, yaw, pitch, eye, bob: 0, vx: 0, vz: 0, fall: 0, fixed: name === "quay" });
     leaveFeast();
     mode = "walk";
+    // Sang cảnh khác mà Abi còn kẹt trong nhà người ta thì cho nó về chỗ nằm
+    if (Math.abs(dog.g.position.x) > HEDGE - 0.3) dog.g.position.set(-0.6, 0, 24.8);
+    Object.assign(dog, { task: null, trick: "", left: 0, follow: 0 });
   }
-  const face = (id) => (watching = cast[id]?.g.visible ? cast[id] : null);
+  const face = (id) => (watching = id === "abi" ? dog : cast[id]?.g.visible ? cast[id] : null);
 
   // Bữa lẩu cuối game: ai còn liên lạc thì ngồi quanh bàn
   const seats = [];
@@ -688,15 +786,17 @@ const World = (() => {
     } else {
       if (!me.fixed) walk(calm, free);
       if (watching) {
-        watching.head.getWorldPosition(headAt);
+        if (watching === dog) headAt.copy(dog.g.position).setY(0.08); // nhìn xuống chân nó, để cả con nằm trên khung chữ
+        else watching.head.getWorldPosition(headAt);
         const dx = headAt.x - me.x, dz = headAt.z - me.z;
         let turn = Math.atan2(-dx, -dz) - me.yaw;
         turn = Math.atan2(Math.sin(turn), Math.cos(turn));
         me.yaw += turn * Math.min(1, calm * 6);
         // Nhìn thấp hơn đầu một chút, để mặt người nằm ở nửa trên, chừa chỗ cho khung chữ
-        me.pitch += (Math.atan2(headAt.y - 0.2 - me.eye, Math.hypot(dx, dz)) - me.pitch) * Math.min(1, calm * 6);
+        me.pitch += (Math.atan2(headAt.y - (watching === dog ? 0.12 : 0.2) - me.eye + crouch, Math.hypot(dx, dz)) - me.pitch) * Math.min(1, calm * 6);
       }
-      camera.position.set(me.x, me.eye + Math.sin(me.bob) ** 2 * 0.014, me.z); // sin² lên xuống tròn, không nảy cục như |sin|
+      crouch += ((watching === dog ? 0.62 : 0) - crouch) * Math.min(1, calm * 6); // chơi với chó thì ngồi xổm xuống
+      camera.position.set(me.x, me.eye - crouch + Math.sin(me.bob) ** 2 * 0.014, me.z); // sin² lên xuống tròn, không nảy cục như |sin|
       camera.rotation.set(me.pitch, me.yaw, 0);
       if (me.fall) {
         // Trượt vỏ chuối: ngã ngửa trong 0,35 giây, nằm ngắm trời, rồi lồm cồm ngồi dậy
@@ -733,7 +833,7 @@ const World = (() => {
       if (id === "co" && !p.goal) {
         // Cô hàng rong đẩy xe đi tới đi lui trong hẻm
         const far = 24 / 0.8, k = (t % (far * 2)) / far;
-        const near = Math.hypot(p.g.position.x - me.x, p.g.position.z - me.z) < 1.9 && mode === "walk";
+        const near = Math.hypot(p.g.position.x - me.x, p.g.position.z - me.z) < 2.3 && mode === "walk";
         p.walking = !near;
         if (!near) {
           p.lag = (p.lag ?? 0);
@@ -808,7 +908,8 @@ const World = (() => {
 
   // ---------- Mở màn ----------
 
-  gags = makeGags(scene, { me, solids, dog, tell: (kind) => onGag(kind) });
+  gags = makeGags(scene, { me, solids, dog, tell: (kind) => onGag(kind), crowd });
+  makeFloor(); // tính sẵn lúc tải, khỏi khựng lần đầu gọi Abi
   alley.feast.visible = false;
   odd(null);
   keepsakes([]);
@@ -818,7 +919,7 @@ const World = (() => {
   update(0.02, 0.2);
 
   return {
-    ok: true, scene, camera, me, input, things, cast, deskPhone, ODDS, KEEPSAKES,
+    ok: true, scene, camera, me, blocked, input, things, cast, deskPhone, ODDS, KEEPSAKES,
     warm, quality, thing, movingThing, pick, look, goTo, setTime, setRain, lightsOut, setDoor, walkTo, face, mark, odd, keepsakes, gather, photo, portrait,
     get time() { return now; },
     get rain() { return rain; },
@@ -828,11 +929,15 @@ const World = (() => {
       watching = null;
       mode = "tour";
     },
-    petDog() {
-      dog.happy = 2.5;
-      dog.follow = 45;
-      Sound.play("bark");
+    // Abi diễn một trò trong vài giây
+    dogTrick(name, seconds = 4) {
+      Object.assign(dog, { trick: name, left: seconds, still: 0, task: null });
+      dog.happy = name === "chet" ? 0 : 2.5;
     },
+    dogFollow(seconds) { Object.assign(dog, { follow: seconds, trick: "", left: 0 }); },
+    get dogFollows() { return dog.follow > 0; },
+    // Sai Abi chạy tới một chỗ rồi gọi done
+    dogGo(x, z, done) { Object.assign(dog, { task: { x, z, stop: 0.45, done }, trick: "", left: 0 }); },
     start(isActive, aimHandler, placeHandler = () => {}) {
       [active, onAim, onPlace] = [isActive, aimHandler, placeHandler];
       requestAnimationFrame(frame);

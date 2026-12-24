@@ -68,7 +68,7 @@ function pauseMenu() {
   pauseEl.innerHTML = `<h2>Tạm dừng</h2>
     <p class="small">${run.game.mode === "long" ? "Ván này tự lưu, thoát ra vẫn chơi tiếp được." : "Ván chơi nhanh không lưu, thoát ra là chơi lại từ đầu."}</p>
     ${button("unpause", "Chơi tiếp", "", "main")}
-    <ul>${toggle("sound", "Âm thanh")}${toggle("music", "Nhạc nền")}
+    <ul>${toggle("sound", "Âm thanh")}${volumeRows()}
     ${World.ok ? `<li><label for="speed">${isTouch ? "Tốc độ xoay" : "Độ nhạy chuột"}</label><input id="speed" type="range" min="0.3" max="2.5" step="0.1" value="${settings.speed}"></li>
     <li><span>Hình ảnh</span><span class="picks">${LOOKS_LIKE.map(([label, value]) => `<button data-act="quality" data-arg="${value}" aria-pressed="${settings.quality === value}">${label}</button>`).join("")}</span></li>` : ""}</ul>
     <div class="out">${button("title", "Về trang đầu")}${button("quit", "Thoát game")}</div>`;
@@ -81,7 +81,19 @@ pauseEl.addEventListener("close", () => {
 });
 // Đang khóa chuột mà bấm Esc thì trình duyệt giữ phím đó, chỉ báo là chuột vừa được thả
 document.addEventListener("pointerlockchange", () => {
-  if (!document.pointerLockElement && canWalk()) pause();
+  if (document.pointerLockElement) freed = false;
+  else if (canWalk() && !freed) pause();
+  document.body.classList.toggle("freed", freed);
+});
+// Chuột giữa: thả con trỏ ra mà không dừng game, bấm lần nữa thì nhìn tiếp
+let freed = false;
+addEventListener("mousedown", (e) => {
+  if (e.button !== 1 || !run) return;
+  e.preventDefault(); // không thì trình duyệt bật kiểu cuộn trang bằng chuột giữa
+  if (!canWalk() || isPaused()) return;
+  if (!document.pointerLockElement) return lockMouse();
+  freed = true;
+  document.exitPointerLock();
 });
 
 // ---------- Mất hình ----------
@@ -102,15 +114,19 @@ if (World.ok) World.onLost((gone) => {
 
 // options: danh sách [hành động, chữ trên nút, dữ liệu kèm theo]
 function talk(who, text, options, name = people[who]?.name ?? CONTENT.xom.names[who] ?? "") {
+  talkEl.classList.remove("abi");
   talkEl.hidden = false;
   talkEl.innerHTML = `${LOOKS[who] ? `<img src="${portrait(who)}" alt="">` : ""}
     <div><h2 tabindex="-1">${name}</h2><div class="line">${text}</div>
     <div class="answers">${options.map(([act, label, arg = ""]) => button(act, label, arg)).join("")}</div></div>`;
   if (document.pointerLockElement) document.exitPointerLock();
   talkEl.querySelector("h2").focus({ preventScroll: true });
+  if (name && who) Sound.speak(who, text);
+  else Sound.hush();
   if (World.ok) speakUp(who, text);
 }
 function endTalk() {
+  Sound.hush();
   talkEl.hidden = true;
   if (World.ok) speakUp(null);
   if (Shift.on) World.goTo("quay"); // nhìn xuống quầy lại để lấy đồ
@@ -380,9 +396,12 @@ addEventListener("keydown", (e) => {
 addEventListener("keyup", (e) => e.code && World.input && releaseKey(e));
 addEventListener("blur", () => World.input?.keys.clear());
 
-worldEl.addEventListener("click", () => {
+worldEl.addEventListener("click", (e) => {
   if (isTouch || !canWalk()) return;
-  if (document.pointerLockElement) use();
+  if (document.pointerLockElement) return use();
+  // Đang có con trỏ thì bấm thẳng vào người hay đồ vật được luôn, bấm chỗ trống thì nhìn tiếp
+  const thing = freed && World.pick(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2));
+  if (thing) use(thing);
   else lockMouse();
 });
 let lastMove = 0;

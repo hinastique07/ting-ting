@@ -17,6 +17,7 @@ const Fun = (() => {
     murmurEl.innerHTML = name ? `<img src="${portrait(who)}" alt=""><p><b>${name}</b>${text}</p>` : `<p>${text}</p>`;
     murmurEl.className = name ? "voice" : "";
     murmurEl.hidden = false;
+    if (name) Sound.speak(who, text);
     murmur.timer = setTimeout(() => (murmurEl.hidden = true), 2200 + text.length * 45);
   }
 
@@ -79,6 +80,7 @@ const Fun = (() => {
     if (kind === "slip") return count("te"), line(next("slip", HAI.slip));
     if (kind === "duck") return count("vit"), line(next("duck", HAI.duck));
     if (kind === "rooster") return line(next("rooster", HAI.rooster));
+    if (kind === "fetch") return Sound.play("bark"), closer(2), count("nhatbong"), line(next("fetch", HAI.abi.fetch));
     if (kind === "steal") return line(next("steal", HAI.steal));
     if (kind === "alarm") return line(next("alarm", HAI.alarm));
     if (kind === "goal") {
@@ -134,7 +136,7 @@ const Fun = (() => {
     stare("Nhìn góc thờ nhỏ", [8, 0, 14.55], [0.5, 0.6, 0.55], "banthogoc");
     for (const [x, z] of [[1.72, 15.85], [1.74, 21], [-1.78, 31.5], [-1.76, 33.3]]) stare("Soi gương xe", [x, 0.85, z + 0.4], [0.7, 0.55, 0.5], "guong_xemay");
     World.movingThing("Bắt con gà", World.cock, 0.75, 0.75, "catchCock", "", ready);
-    World.movingThing("Vuốt Abi", World.dog, 0.8, 0.85, "petDog", "", ready);
+    World.movingThing("Chơi với Abi", World.dog, 0.8, 0.85, "abi", "", ready);
     World.movingThing("Hỏi mua bánh mì", World.vendor, 1.0, 1.75, "askBread", "", ready);
   }
 
@@ -228,6 +230,22 @@ const Fun = (() => {
     screenEl.insertAdjacentHTML("beforeend", `<div class="ad" role="dialog" aria-label="Quảng cáo"><span class="tag">Quảng cáo</span><b>${ad.from}</b><p>${ad.text}</p><button class="close-ad" data-act="closeAd" data-arg="0">${ad.close}</button></div>`);
   }
 
+  // ---------- Abi ----------
+
+  const trust = () => run.fun.than ?? 0; // Abi thân với bạn tới đâu
+  const closer = (n) => (run.fun.than = Math.min(20, trust() + n));
+  function abiMenu(text) {
+    const { tricks, mood } = HAI.abi;
+    talk("", text, [
+      ["abiPet", "Vuốt đầu"],
+      ...(run.fun.bread ? [["abiFeed", "Cho ăn bánh mì"]] : []),
+      ...tricks.map((x) => ["abiTrick", x.name, x.id]),
+      ["abiBall", "Ném bóng"], ["abiSniff", "Đánh hơi đi"], ["abiWalk", World.dogFollows ? "Ở lại đây nha" : "Đi theo mình"], ["endTalk", "Thôi, chào Abi"],
+    ], `Abi, ${mood[Math.min(mood.length - 1, Math.floor(trust() / 5))]}`);
+    document.getElementById("talk").classList.add("abi");
+    World.face("abi");
+  }
+
   const actions = {
     awards: awardsPage,
     readSign(i) {
@@ -252,14 +270,63 @@ const Fun = (() => {
       World.gags.scare();
       murmur(next("ganong", HAI.look.ganong));
     },
-    petDog() {
-      World.petDog();
+    abi: () => abiMenu(next("abi", HAI.abi.hello)),
+    abiPet() {
       count("cho");
-      if (run.fun.bread) {
-        run.fun.bread = false;
-        return murmur(next("chobanhmi", HAI.feed));
+      closer(1);
+      Sound.play("bark");
+      const text = next("dog", HAI.dog);
+      World.dogTrick(turns.dog % HAI.dog.length ? "ngoi" : "lan", 5);
+      abiMenu(text);
+    },
+    abiFeed() {
+      run.fun.bread = false;
+      closer(3);
+      World.dogTrick("an", 4);
+      Sound.play("munch");
+      abiMenu(next("chobanhmi", HAI.feed));
+    },
+    // Chưa đủ thân thì nó giả bộ không hiểu
+    abiTrick(id) {
+      const trick = HAI.abi.tricks.find((x) => x.id === id);
+      if (trust() < trick.need) {
+        World.dogTrick(next("abiche", ["ngoi", "nam", "sua"]), 3);
+        return abiMenu(next("no" + id, trick.no));
       }
-      murmur(next("dog", HAI.dog));
+      World.dogTrick(id, id === "xoay" ? 2.4 : 5);
+      if (id === "sua" || id === "xoay") Sound.play("bark");
+      run.fun.mon ??= [];
+      if (!run.fun.mon.includes(id)) run.fun.mon.push(id), closer(1);
+      if (run.fun.mon.length === HAI.abi.tricks.length) award("abi_du_mon");
+      abiMenu(next("yes" + id, trick.yes));
+    },
+    abiBall() {
+      endTalk();
+      if (Math.abs(World.me.x) > 2.4) return murmur(HAI.abi.indoor);
+      if (!World.gags.throwBall()) return murmur(HAI.abi.busy);
+      World.look(0, 0);
+      Sound.play("boing");
+    },
+    // Hôm nay trong hẻm có món gì lạ thì Abi dắt tới, không thì nó dắt đi coi kho dép
+    abiSniff() {
+      endTalk();
+      const odd = World.ODDS[oddNow(run.game)];
+      const [x, , z] = odd && run.game.slots ? odd.at : [1.2, 0, 35];
+      Sound.play("sniff");
+      murmur(HAI.abi.sniff);
+      World.dogGo(Math.max(-1.7, Math.min(1.7, x)), z, () => {
+        Sound.play("bark");
+        World.dogTrick("ngoi", 12);
+        murmur(odd ? HAI.abi.found : next("kho", HAI.abi.stash));
+      });
+    },
+    abiWalk() {
+      const stay = World.dogFollows;
+      endTalk();
+      World.dogFollow(stay ? 0 : 600);
+      if (stay) World.dogTrick("ngoi", 6);
+      Sound.play("bark");
+      murmur(stay ? HAI.abi.stay : next("dao", HAI.abi.walk));
     },
     askBread() {
       met("co");

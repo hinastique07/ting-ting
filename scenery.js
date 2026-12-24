@@ -353,8 +353,34 @@ const Scenery = (() => {
   // ---------- Chất liệu ----------
   // Một "món sơn" = chất liệu gốc + màu. Nhiều màu dùng chung một chất liệu nên máy vẽ nhanh.
 
+  // Hoa giấy: mỗi bông ba cánh tròn, nhụy sáng ở giữa
+  const blooms = texture(128, 128, (c) => {
+    for (let i = 0; i < 11; i++) {
+      const a = i * 2.4, r = Math.sqrt(i / 11) * 48, s = R(15, 11), turn = paint() * 7;
+      for (let k = 0; k < 3; k++) {
+        c.save();
+        c.translate(64 + Math.cos(a) * r, 64 + Math.sin(a) * r);
+        c.rotate(turn + k * 2.09);
+        c.fillStyle = ["#d8407f", "#e8629a", "#c93877", "#f083ae"][(i + k) % 4];
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.bezierCurveTo(s * 0.9, -s * 0.2, s * 0.7, -s, 0, -s * 1.15);
+        c.bezierCurveTo(-s * 0.7, -s, -s * 0.9, -s * 0.2, 0, 0);
+        c.fill();
+        c.restore();
+      }
+      c.fillStyle = "#fff2c4";
+      c.beginPath(), c.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 2.6, 0, 7), c.fill();
+    }
+  });
+
   const rough = (s, extra) => new THREE.MeshLambertMaterial({ map: s.map, bumpMap: s.bumpMap, bumpScale: 1.6, vertexColors: true, ...extra });
   const shiny = (s, roughness, extra) => new THREE.MeshStandardMaterial({ map: s?.map ?? null, bumpMap: s?.bumpMap ?? null, bumpScale: 0.8, vertexColors: true, roughness, envMapIntensity: 0.8, ...extra });
+  // Lá mỏng nhìn mặt nào cũng sáng như nhau, không thì lật mặt sau lại là đen thui
+  const thin = (m) => {
+    m.onBeforeCompile = (s) => (s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;"));
+    return m;
+  };
   const BASE = {
     matte: new THREE.MeshLambertMaterial({ vertexColors: true }),
     cloth: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
@@ -364,10 +390,13 @@ const Scenery = (() => {
     plaster: rough(plaster), smooth: rough(smooth, { bumpScale: 0.7 }), concrete: rough(concrete), wood: rough(wood), tin: shiny(tin, 0.55, { metalness: 0.35 }),
     ground: shiny(ground, 0.95), road: rough(concrete), cementTile: shiny(cementTile, 0.34), floorTile: shiny(floorTile, 0.3), wallTile: shiny(wallTile, 0.4),
     shutter: shiny(shutter, 0.5, { metalness: 0.35 }), louver: new THREE.MeshLambertMaterial({ map: louver, vertexColors: true }), door: new THREE.MeshLambertMaterial({ map: panelDoor, vertexColors: true }),
-    leaf: new THREE.MeshLambertMaterial({ map: clump(["#4f8f3c", "#3b7a35", "#69a748", "#2f6430"], 0.75, 34), alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }),
-    petal: new THREE.MeshLambertMaterial({ map: clump(["#d8407f", "#e8629a", "#b92f6c", "#f083ae"], 1.2, 26), alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }),
+    blade: thin(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
+    leaf: thin(new THREE.MeshLambertMaterial({ map: clump(["#4f8f3c", "#3b7a35", "#69a748", "#2f6430"], 0.75, 34), alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true })),
+    petal: thin(new THREE.MeshLambertMaterial({ map: blooms, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true })),
     lamp: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: "#ffd48a", emissiveIntensity: 0 }),
   };
+  // Trời khô (roughness 0,95) thì mặt đường lì đều. Càng ướt, chỗ trũng càng bóng
+  BASE.ground.onBeforeCompile = (s) => (s.fragmentShader = s.fragmentShader.replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness * mix(1.0, texture2D(roughnessMap, vRoughnessMapUv).g, smoothstep(0.95, 0.5, roughness));"));
   const dye = (base, color = "#ffffff", size = 0) => ({ base: BASE[base] ?? base, color, size });
   const flat = (c) => dye("matte", c);
   const M = {
@@ -468,16 +497,36 @@ const Scenery = (() => {
         const matrix = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()));
         batch.add(m, new THREE.CylinderGeometry(r, r, dir.length(), sides), matrix.setPosition(p.add(q).multiplyScalar(0.5)));
       },
+      // Một phiến lá thật, gập nhẹ theo gân giữa. dir: hướng lá vươn ra. Dùng cho cây trong chậu, nhìn gần vẫn ra lá
+      blade(m, [x, y, z], dir, long, wide, sag = 0.12) {
+        const g = new THREE.BufferGeometry(), w = wide / 2;
+        // Mỗi nửa lá: cuống, hai điểm ở mép, chóp. Mép nhấc cao hơn gân giữa, càng xa cuống càng rủ xuống
+        const p = [[0, 0], [0.9, 0.28], [0.85, 0.68], [0, 1], [0, 0.45]].map(([a, t]) => [a * w, (a ? 0.14 * wide : 0) - sag * long * t * t, t * long]);
+        const half = [0, 1, 4, 1, 2, 4, 4, 2, 3].map((i) => p[i]);
+        g.setAttribute("position", new THREE.Float32BufferAttribute([...half, ...half.map((_, i) => half[i - (i % 3) + 2 - (i % 3)]).map(([a, b, c]) => [-a, b, c])].flat(), 3));
+        g.setAttribute("uv", new THREE.Float32BufferAttribute(new Array(36).fill(0), 2));
+        g.computeVertexNormals();
+        g.applyMatrix4(new THREE.Matrix4().lookAt(new THREE.Vector3(...dir), new THREE.Vector3(), new THREE.Vector3(0, 1, 0.001)).setPosition(x, y, z));
+        // Mặt lá ngửa lên trời để bắt sáng, vẫn giữ chút nghiêng cho thấy nếp gập
+        const n = new THREE.Vector3(), list = g.attributes.normal;
+        for (let i = 0; i < 18; i++) {
+          n.fromBufferAttribute(list, i);
+          if (n.y < 0) n.negate();
+          list.setXYZ(i, ...n.add(new THREE.Vector3(0, 0.7, 0)).normalize());
+        }
+        batch.add(m, g);
+      },
       // Tán lá: nhiều tấm lá xoay đủ hướng, sáng tối tính như một khối tròn
       leaves(m, x, y, z, rx, ry, rz, n, size = 0.4) {
         const out = new THREE.Vector3(), nm = new THREE.Vector3();
         for (let i = 0; i < n; i++) {
           out.setFromSphericalCoords(Math.cbrt(R(1, 0.25)), Math.acos(R(1, -1)), paint() * 7);
-          const g = new THREE.PlaneGeometry(size, size);
-          g.applyMatrix4(batch.place(out.x * rx, out.y * ry, out.z * rz, paint() * 7, paint() * 7, paint() * 7));
+          // Mặt lá hướng ra ngoài tán, lệch chút đỉnh. Xoay bừa thì nhiều tấm quay cạnh về phía mình, nhìn như sợi chỉ
+          const g = new THREE.PlaneGeometry(size, size).rotateZ(paint() * 7).rotateX(R(0.6, -0.6)).rotateY(R(0.6, -0.6));
+          g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), nm.copy(out).normalize())).translate(out.x * rx, out.y * ry, out.z * rz);
           const p = g.attributes.position, nn = g.attributes.normal;
           for (let k = 0; k < p.count; k++) {
-            nm.set(p.getX(k) / rx, p.getY(k) / ry + 0.35, p.getZ(k) / rz).normalize();
+            nm.set(p.getX(k) / rx, p.getY(k) / ry + 0.6, p.getZ(k) / rz).normalize();
             nn.setXYZ(k, nm.x, nm.y, nm.z);
           }
           g.translate(x, y, z);

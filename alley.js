@@ -5,11 +5,13 @@
 const HEDGE = 2.4; // nửa bề rộng hẻm
 const EAST = Math.PI / 2; // mặt quay sang +x
 const WEST = -Math.PI / 2; // mặt quay sang -x
+const POLES = [7.9, 21.5, 34.5]; // cột điện đứng ở khe giữa hai nhà, không chắn cửa, không đâm ban công
+const LAMP = { x: 0.8, y: 5.46 }; // bóng đèn đường, treo ra gần giữa hẻm
 
 function buildAlley(scene) {
   const { paint, R, M, WINDOWS, dye, texture, makeBatch } = Scenery;
   const kit = makeBatch(scene);
-  const { box, tube, ball, rod, leaves, cut, wall, add, place, solids } = kit;
+  const { box, tube, ball, rod, blade, leaves, cut, wall, add, place, solids } = kit;
   const PI = Math.PI;
   const out = { solids, glow: [], sway: [], spin: [], odds: {}, keepsakes: {}, sign };
 
@@ -104,19 +106,37 @@ function buildAlley(scene) {
     for (const a of [0, 1]) box(M.sat, x, 0, z, a ? 0.5 : 0.05, 0.03, a ? 0.05 : 0.5);
     wall(x, 0, z, w - 0.08, h, w - 0.08);
   }
+  const GREENS = ["#4f8f3c", "#3b7a35", "#69a748", "#2f6430", "#5c9a45"];
   function plant(x, z, s = 1, kind = "la", y = 0) {
-    tube(paint() < 0.5 ? M.datNung : M.trang, x, y, z, 0.19 * s, 0.13 * s, 0.3 * s);
-    tube(M.nau, x, y + 0.27 * s, z, 0.165 * s, 0.165 * s, 0.03 * s);
+    // Chậu xoay tròn từ một đường viền: thành ngoài, vành dày, thành trong. Đất nằm thấp hơn vành
+    const rim = [[0, 0], [0.125, 0], [0.175, 0.26], [0.2, 0.265], [0.2, 0.325], [0.172, 0.325], [0.16, 0.24]].map(([a, b]) => new THREE.Vector2(a * s, b * s));
+    add(dye("cloth", paint() < 0.5 ? "#a8603c" : "#ece9e0"), new THREE.LatheGeometry(rim, 26), place(x, y, z));
+    tube(M.nau, x, y + 0.255 * s, z, 0.168 * s, 0.168 * s, 0.03 * s, { sides: 26 });
+    if (!y) wall(x, 0, z, 0.36 * s, 0.6, 0.36 * s);
     if (kind === "dai") {
       // Lá dài như cây lưỡi hổ
       for (let i = 0; i < 12; i++) {
         const a = i * 2.4, r = 0.05 + (i % 4) * 0.022, h = (0.42 + paint() * 0.34) * s;
-        add(i % 3 ? dye("cloth", "#3f7d45") : dye("cloth", "#86ab52"), new THREE.ConeGeometry(0.034 * s, h, 4, 1).scale(1, 1, 0.28), place(x + Math.cos(a) * r * s, y + 0.28 * s + h / 2, z + Math.sin(a) * r * s, Math.sin(a) * 0.24, a, -Math.cos(a) * 0.24));
+        blade(dye("blade", i % 3 ? "#3f7d45" : "#86ab52"), [x + Math.cos(a) * r * s, y + 0.27 * s, z + Math.sin(a) * r * s], [Math.cos(a) * 0.25, 1, Math.sin(a) * 0.25], h, 0.075 * s, -0.02);
       }
       return;
     }
-    leaves(M.la, x, y + 0.56 * s, z, 0.26 * s, 0.26 * s, 0.26 * s, 20, 0.27 * s);
-    if (kind === "hoa") leaves(M.hoaGiay, x, y + 0.64 * s, z, 0.3 * s, 0.25 * s, 0.3 * s, 12, 0.17 * s);
+    // Từng nhánh cong mọc lên từ đất, lá so le hai bên, cây hoa thì mỗi ngọn một chùm bông ba cánh
+    for (let i = 0; i < 13; i++) {
+      const a = i * 2.4, lean = 0.12 + 0.3 * Math.sqrt(i / 13), tall = R(0.62, 0.42) * (1.1 - lean * 0.6);
+      const at = (t) => [x + Math.cos(a) * (0.05 + lean * t * t) * s, y + (0.28 + tall * t) * s, z + Math.sin(a) * (0.05 + lean * t * t) * s];
+      for (const t of [0, 0.5]) rod(dye("matte", "#55702f"), at(t), at(t + 0.5), 0.006 * s, 4);
+      for (let k = 0; k < 9; k++) {
+        const b = a + k * 2.4, up = R(0.5, 0.05);
+        blade(dye("blade", GREENS[Math.floor(paint() * GREENS.length)]), at(0.3 + k * 0.085), [Math.cos(b), up, Math.sin(b)], R(0.19, 0.13) * s, 0.088 * s, 0.25);
+      }
+      if (kind !== "hoa" || i % 4 === 3) continue;
+      for (let f = 0; f < 3; f++) {
+        const [px, py, pz] = at(1.02), b = a + f * 2.1, o = [px + Math.cos(b) * 0.035 * s, py + (0.01 + f * 0.03) * s, pz + Math.sin(b) * 0.035 * s];
+        for (let k = 0; k < 3; k++) blade(dye("blade", ["#d8407f", "#e8629a", "#c93877"][k]), o, [Math.cos(b + k * 2.09), 0.7, Math.sin(b + k * 2.09)], 0.085 * s, 0.085 * s, 0.1);
+        ball(M.kem, o[0], o[1] + 0.02 * s, o[2], 0.009 * s);
+      }
+    }
   }
   function tree(x, z, h, r, flower) {
     rod(M.nau, [x, -0.1, z], [x + 0.15, h * 0.7, z], 0.13);
@@ -192,7 +212,18 @@ function buildAlley(scene) {
     tube(M.than, f(0.415), y + 0.255, z + 0.08, 0.2, 0.2, 0.012, { rz: PI / 2, sides: 22 });
     for (const r of [0.07, 0.13, 0.19]) add(M.trang, new THREE.TorusGeometry(r, 0.006, 5, 22), place(f(0.425), y + 0.26, z + 0.08, 0, PI / 2));
     for (const s of [-1, 1]) rod(M.sat, [f(0), y - 0.16, z + s * 0.28], [f(0.42), y - 0.01, z + s * 0.28], 0.014);
-    rod(M.trang, [f(0.14), y + 0.1, z - 0.4], [f(0.05), y - 1.3, z - 0.46], 0.02);
+    rod(M.trang, [f(0.2), y + 0.12, z - 0.36], [f(0.06), y + 0.02, z - 0.46], 0.018); // ống gas chui vô tường
+    rod(M.trang, [f(0.06), y + 0.02, z - 0.46], [f(-0.02), y - 0.02, z - 0.46], 0.022);
+  }
+  // Đồng hồ điện: mặt kính có vạch số, hai cọng dây chui xuống
+  function meter(x, y, z, side, m = M.trang) {
+    box(m, x, y, z, 0.13, 0.32, 0.23);
+    const face = x - side * 0.068;
+    tube(M.xam, face, y + 0.185, z, 0.088, 0.088, 0.014, { rz: PI / 2, sides: 20 });
+    tube(M.giay, face - side * 0.006, y + 0.187, z, 0.072, 0.072, 0.01, { rz: PI / 2, sides: 20 });
+    box(M.than, face - side * 0.012, y + 0.195, z, 0.004, 0.03, 0.085);
+    box(M.do, face - side * 0.012, y + 0.165, z, 0.004, 0.007, 0.06);
+    box(M.than, face, y + 0.03, z, 0.012, 0.045, 0.13);
   }
   function balcony(side, y, z0, z1, wallMat, pots) {
     const f = (d) => side * (HEDGE - d), mid = (z0 + z1) / 2, len = z1 - z0;
@@ -201,10 +232,13 @@ function buildAlley(scene) {
     const iron = side < 0 ? M.sat : M.trang;
     for (const [h, r] of [[0.92, 0.024], [0.8, 0.011], [0.08, 0.011]]) rod(iron, [f(0.8), y + h, z0 + 0.03], [f(0.8), y + h, z1 - 0.03], r);
     for (let z = z0 + 0.05; z <= z1; z += 0.145) rod(iron, [f(0.8), y, z], [f(0.8), y + 0.92, z], 0.0085, 5);
-    for (const z of [z0 + 0.03, z1 - 0.03]) rod(iron, [f(0), y + 0.92, z], [f(0.8), y + 0.92, z], 0.02);
-    for (let i = 0; i < pots; i++) plant(f(0.62), z0 + 0.35 + ((len - 0.7) * i) / Math.max(1, pots - 1), 0.62 + paint() * 0.2, ["hoa", "la", "dai"][Math.floor(paint() * 3)], y);
+    for (const z of [z0 + 0.03, z1 - 0.03]) {
+      for (const [h, r] of [[0.92, 0.02], [0.08, 0.011]]) rod(iron, [f(0), y + h, z], [f(0.8), y + h, z], r);
+      for (let d = 0.14; d < 0.75; d += 0.145) rod(iron, [f(d), y, z], [f(d), y + 0.92, z], 0.0085, 5);
+    }
+    for (let i = 0; i < pots; i++) plant(f(0.5), z0 + 0.35 + ((len - 0.7) * i) / Math.max(1, pots - 1), 0.62 + paint() * 0.2, ["hoa", "la", "dai"][Math.floor(paint() * 3)], y);
   }
-  function house(side, z0, z1, floors, wallMat, { from = 0, base = M.gachOp, leaf = M.sach, door = "cuon", deck = true, shift = 0 } = {}) {
+  function house(side, z0, z1, floors, wallMat, { from = 0, base = M.gachOp, leaf = M.sach, door = "cuon", deck = true, shift = 0, at, wide = Math.min(3, (z1 - z0) * 0.56) } = {}) {
     const mid = (z0 + z1) / 2, len = z1 - z0, top = floors * 3.1;
     const f = (d) => side * (HEDGE - d);
     box(wallMat, side * (HEDGE + 3), from * 3.1, mid, 6, top - from * 3.1, len, { solid: from === 0 });
@@ -220,20 +254,20 @@ function buildAlley(scene) {
       for (let i = 0; i < n; i++) {
         const z = z0 + ((i + 0.5) * len) / n;
         windowAt(side, y + (fl === 1 && deck ? 0.62 : 0.9), z, { kind: i + fl + shift, leaf: (i + fl + shift) % 3 === 2 ? null : leaf, h: 1.35, lintel: !(deck && fl === 1) || true });
-        if ((i + fl + shift) % 2 === 0 && len / n > 2.2 && !(deck && fl === 1)) aircon(side, y + 0.25, z + len / n / 2);
+        if ((i + fl + shift) % 2 === 0 && len / n > 2.2 && !(deck && fl === 1)) aircon(side, y + 1, mid); // giữa hai cửa sổ, không lấn qua nhà bên
       }
       if (deck && fl === 1) balcony(side, y, z0 + 0.3, z1 - 0.3, wallMat, n + 1);
     }
     if (from === 0) {
       box(base, f(0.03), 0, mid, 0.09, 0.95, len);
-      box(M.trangVoi, f(0.05), 0.95, mid, 0.12, 0.05, len);
+      box(M.trangVoi, f(0.035), 0.95, mid, 0.1, 0.05, len); // mỏng hơn cánh cửa, khỏi cắt ngang mặt cửa
       if (door === "cuon") {
-        const wide = Math.min(3, len * 0.56), z = mid - len * 0.12;
+        const z = at ?? mid - len * 0.12;
         box(side < 0 ? M.cuaCuon : M.cuaCuonXanh, f(0.05), 0, z, 0.12, 2.5, wide);
         box(M.sat, f(0.12), 2.42, z, 0.3, 0.32, wide + 0.12);
         for (const s of [-1, 1]) box(M.sat, f(0.1), 0, z + s * (wide / 2 + 0.03), 0.14, 2.5, 0.07);
         box(M.tonDo, f(0.68), 2.78, z, 1.35, 0.03, wide + 0.5, { rz: side * 0.2 });
-        for (const s of [-1, 1]) rod(M.sat, [f(0), 2.2, z + (s * wide) / 2], [f(1.2), 2.68, z + (s * wide) / 2], 0.014);
+        for (const s of [-1, 1]) rod(M.sat, [f(0), 2.2, z + s * (wide / 2 + 0.17)], [f(1.2), 2.68, z + s * (wide / 2 + 0.17)], 0.014);
       }
       if (door === "nho") {
         const z = z0 + len * 0.27;
@@ -243,13 +277,14 @@ function buildAlley(scene) {
         ball(M.dong, f(0.13), 1.02, z + 0.38, 0.03);
         box(M.beTong, f(0.24), 0, z, 0.5, 0.12, 1.3);
         windowAt(side, 1.12, z0 + len * 0.68, { kind: 1 + shift, w: 1.25, h: 1.15, leaf });
-        ball(M.den1, f(0.16), 2.48, z, 0.075);
+        rod(M.sat, [f(0), 2.6, z], [f(0.16), 2.6, z], 0.014);
+        tube(M.sat, f(0.16), 2.54, z, 0.03, 0.05, 0.07);
+        ball(M.den1, f(0.16), 2.5, z, 0.06);
       }
     }
-    rod(M.trang, [f(0.1), 0, z0 + 0.3], [f(0.1), top, z0 + 0.3], 0.045);
+    rod(M.trang, [f(0.13), 0, z0 + 0.08], [f(0.13), top - 0.36, z0 + 0.08], 0.04, 12); // ống nước đi sát góc nhà, né ban công và bảng
     if (from === 0) {
-      box(M.trang, f(0.12), 1.62, z1 - 0.42, 0.13, 0.36, 0.26);
-      ball(M.kinh, f(0.2), 1.82, z1 - 0.42, 0.09, 0.9, 0.5);
+      meter(f(0.07), 1.62, z1 - 0.42, side);
     }
   }
 
@@ -270,7 +305,7 @@ function buildAlley(scene) {
       for (let i = 0; i < 4; i++) box(M.than, HEDGE - 0.42, 0.012, z - 0.27 + i * 0.18, 0.2, 0.008, 0.035);
     }
 
-    house(-1, 3, 10, 3, M.vang, { base: M.gachDo, leaf: M.sach });
+    house(-1, 3, 10, 3, M.vang, { base: M.gachDo, leaf: M.sach, at: 6.35, wide: 2.4 });
     house(-1, 10, 17, 2, M.xanh, { door: "none", leaf: M.sachVang });
     house(-1, 17, 23, 2, M.xanh, { from: 1, door: "none", leaf: M.sachVang, deck: false, shift: 1 });
     house(-1, 23, 30, 3, M.hong, { door: "nho", base: M.gachTrang, shift: 1 });
@@ -288,6 +323,7 @@ function buildAlley(scene) {
       ball(M.inox, -HEDGE + 0.13, 1.02, z + 0.36, 0.028);
       sign([["0" + (i + 1), 1]], -HEDGE + 0.13, 2.36, z, 0.36, 0.24, EAST, { bg: "#f4f0e4", fg: "#1f5a50", lit: false });
       box(M.tonXanh, -HEDGE + 0.5, 2.62, z, 1, 0.028, 1.5, { rz: -0.17 });
+      for (const s of [-1, 1]) rod(M.sat, [-HEDGE, 2.24, z + s * 0.62], [-HEDGE + 0.88, 2.56, z + s * 0.62], 0.012);
       if (i < 2) windowAt(-1, 1.2, z + 1.1, { kind: i, w: 0.6, h: 0.9, leaf: null, lintel: false });
     });
     plant(-HEDGE + 0.32, 14.45, 0.9, "dai");
@@ -299,14 +335,15 @@ function buildAlley(scene) {
     box(M.vang, HEDGE + 0.12, 0, 32, 0.24, 2.4, 10, { solid: true });
     box(M.gachDo, HEDGE - 0.02, 0, 32, 0.07, 0.8, 10);
     box(M.trangVoi, HEDGE + 0.12, 2.4, 32, 0.34, 0.09, 10);
-    leaves(M.la, HEDGE + 0.1, 2.75, 30.6, 0.75, 0.6, 2.6, 190, 0.42);
-    leaves(M.hoaGiay, HEDGE - 0.05, 2.75, 30.5, 0.8, 0.62, 2.7, 300, 0.27);
-    leaves(M.hoaGiay, HEDGE - 0.1, 2.05, 29.2, 0.3, 0.6, 0.7, 60, 0.24);
+    leaves(M.la, HEDGE + 0.15, 2.75, 29.3, 0.7, 0.6, 2.1, 190, 0.42);
+    leaves(M.hoaGiay, HEDGE + 0.05, 2.75, 29.3, 0.75, 0.62, 2.15, 260, 0.27);
+    leaves(M.la, HEDGE - 0.02, 2.2, 29.2, 0.22, 0.5, 0.6, 46, 0.3);
+    leaves(M.hoaGiay, HEDGE - 0.1, 2.15, 29.2, 0.26, 0.55, 0.65, 42, 0.24);
     tree(5.6, 33.4, 4.6, 2.3);
     tree(5.2, 28.6, 3.6, 1.7);
     box(M.beTongToi, HEDGE + 3.5, -0.1, 32, 6.6, 0.1, 10);
     box(M.kem, 9.2, 0, 32, 3, 6.4, 10);
-    sign([["KHOAN CẮT", 1], ["BÊ TÔNG", 1]], HEDGE - 0.062, 1.5, 34.9, 1.5, 0.72, WEST, { bg: "transparent", fg: "rgb(130 40 34 / 0.75)", lit: false });
+    sign([["KHOAN CẮT", 1], ["BÊ TÔNG", 1]], HEDGE - 0.062, 1.5, 33.58, 1.4, 0.68, WEST, { bg: "transparent", fg: "rgb(130 40 34 / 0.75)", lit: false });
 
     // Quán trà đá của Linh
     table(1.35, 29.2, 0.6, 0.47, M.go);
@@ -320,22 +357,34 @@ function buildAlley(scene) {
       tube(i ? M.banhMi : M.cam, 1.8, 0.66, 30.85 + i * 0.17, 0.055, 0.055, 0.11, { sides: 10 });
       tube(M.do, 1.8, 0.82, 30.85 + i * 0.17, 0.068, 0.068, 0.03, { sides: 12 });
     });
-    rod(M.inox, [1.85, 0, 31.75], [1.85, 2.42, 31.75], 0.022);
-    for (let i = 0; i < 8; i++) add(i % 2 ? dye("cloth", "#f3ede0") : dye("cloth", "#c93a40"), new THREE.CylinderGeometry(0.02, 1.45, 0.42, 1, 1, true, (i * PI) / 4, PI / 4), place(1.55, 2.32, 31.2));
+    // Dù che nắng: cán ngay tâm, tám gọng, mép dù cao hơn đầu tường
+    const [ux, uz] = [1.38, 31.78];
+    rod(M.inox, [ux, 0, uz], [ux, 2.98, uz], 0.022, 12);
+    tube(M.beTong, ux, 0, uz, 0.16, 0.2, 0.09, { sides: 18 });
+    wall(ux, 0, uz, 0.3, 2.4, 0.3);
+    ball(M.do, ux, 2.99, uz, 0.035);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * PI) / 4, tip = [ux + Math.sin(a) * 1.18, 2.555, uz + Math.cos(a) * 1.18], cloth = dye("cloth", i % 2 ? "#f3ede0" : "#c93a40");
+      add(cloth, new THREE.CylinderGeometry(0.02, 1.2, 0.4, 1, 1, true, a, PI / 4), place(ux, 2.76, uz));
+      add(cloth, new THREE.CylinderGeometry(1.2, 1.2, 0.09, 1, 1, true, a, PI / 4), place(ux, 2.515, uz));
+      rod(M.inox, [ux, 2.93, uz], tip, 0.007, 5);
+      rod(M.inox, [ux, 2.45, uz], [ux + Math.sin(a) * 0.6, 2.735, uz + Math.cos(a) * 0.6], 0.006, 5);
+    }
     sign([["TRÀ ĐÁ", 1]], 1.63, 0.32, 30.9, 0.7, 0.34, WEST, { bg: "#f7f1dc", fg: "#b8323a", lit: false });
     // Dây đèn vàng giăng ngang hẻm
-    for (const [z0, z1] of [[26.6, 28.4], [30.4, 28.6], [30.6, 32.6]]) {
+    for (const z of [28.6, 32.75]) rod(M.sat, [HEDGE + 0.1, 2.4, z], [HEDGE + 0.1, 3.74, z], 0.018);
+    for (const [z0, z1] of [[26.6, 28.6], [30.5, 28.6], [30.8, 32.75]]) { // một đầu buộc lan can, đầu kia buộc cọc trên tường
       let last = null;
       for (let i = 0; i <= 14; i++) {
-        const t = i / 14, p = [-HEDGE + 0.2 + t * (HEDGE * 2 - 0.4), 3.5 - Math.sin(t * PI) * 0.45, z0 + (z1 - z0) * t];
+        const t = i / 14, p = [-HEDGE + 0.8 + t * (HEDGE * 2 - 0.7), 4.02 - t * 0.3 - Math.sin(t * PI) * 0.45, z0 + (z1 - z0) * t];
         if (last) rod(M.than, last, p, 0.006, 4);
-        if (i && i < 14) ball(M.den1, p[0], p[1] - 0.06, p[2], 0.036);
+        if (i && i < 14) tube(M.than, p[0], p[1] - 0.045, p[2], 0.012, 0.014, 0.04, { sides: 8 }), ball(M.den1, p[0], p[1] - 0.07, p[2], 0.03, 1.2);
         last = p;
       }
     }
 
     // Trước nhà bác chủ trọ
-    sign([["PHÒNG TRỌ", 1], ["CHO THUÊ", 1]], -HEDGE + 0.2, 2.72, 28.1, 1.5, 0.62, EAST, { bg: "#1f5f54", fg: "#f3e6b8" });
+    sign([["PHÒNG TRỌ", 1], ["CHO THUÊ", 1]], -HEDGE + 0.92, 3.5, 27.6, 1.7, 0.7, EAST, { bg: "#1f5f54", fg: "#f3e6b8" });
     table(-1.75, 26.7, 0.5, 0.45, M.go);
     tube(M.trang, -1.8, 0.485, 26.7, 0.07, 0.055, 0.1);
     rod(M.trang, [-1.73, 0.55, 26.7], [-1.66, 0.58, 26.7], 0.012);
@@ -346,37 +395,49 @@ function buildAlley(scene) {
     plant(-2, 29.35, 1.05, "la");
 
     motorbike(1.72, 15.85, "#c9343c");
-    motorbike(1.74, 21.0, "#2f6ac0", 0.1);
+    motorbike(1.62, 20.75, "#2f6ac0", 0.1);
     motorbike(-1.78, 31.5, "#3a3d42");
     motorbike(-1.76, 33.3, "#e9e6dc", -0.08);
     // Thùng xốp trồng rau
     [[2.02, 25], [2.02, 25.85], [2.02, 26.7]].forEach(([x, z], i) => {
-      box(M.trang, x, 0, z, 0.48, 0.3, 0.7);
-      box(M.nau, x, 0.27, z, 0.4, 0.04, 0.62);
-      leaves(M.la, x, 0.42, z, 0.2, 0.12, 0.3, 16, 0.2);
-      if (i === 1) leaves(M.hoaGiay, x, 0.5, z, 0.2, 0.08, 0.3, 6, 0.13);
+      // Bốn thành xốp dày, đất thấp hơn miệng thùng, rau trồng thành hai hàng
+      box(M.trang, x, 0, z, 0.48, 0.2, 0.7);
+      wall(x, 0, z, 0.48, 0.4, 0.7);
+      for (const s of [-1, 1]) box(M.trang, x + s * 0.215, 0.1, z, 0.05, 0.22, 0.7), box(M.trang, x, 0.1, z + s * 0.325, 0.4, 0.22, 0.05);
+      box(M.nau, x, 0.2, z, 0.39, 0.055, 0.61);
+      for (let k = 0; k < 8; k++) {
+        const px = x + (k % 2 ? 0.09 : -0.09), pz = z - 0.22 + Math.floor(k / 2) * 0.145;
+        for (let n = 0; n < 10; n++) {
+          const a = n * 2.4 + k, up = 0.45 + (n / 10) * 1.6;
+          if (i === 1) blade(dye("blade", "#5c9a45"), [px, 0.25, pz], [Math.cos(a), up * 1.6, Math.sin(a)], R(0.26, 0.17), 0.018, 0.1); // hành lá
+          else blade(dye("blade", i ? "#8a4a5c" : ["#7dba4e", "#94cc5c", "#69a748"][n % 3]), [px, 0.25, pz], [Math.cos(a), up, Math.sin(a)], R(0.14, 0.1), 0.085, 0.3); // xà lách, tía tô
+        }
+      }
     });
     // Tiệm sửa xe
-    sign([["SỬA XE", 1.2], ["BƠM VÁ", 1]], -HEDGE + 0.2, 3.02, 5.3, 1.9, 0.62, EAST, { bg: "#2b5fa8", fg: "#ffffff" });
+    sign([["SỬA XE", 1.2], ["BƠM VÁ", 1]], -HEDGE + 0.92, 3.5, 6.35, 1.9, 0.72, EAST, { bg: "#2b5fa8", fg: "#ffffff" });
     box(M.do, -1.95, 0, 8.15, 0.5, 0.46, 0.4, { solid: true });
     box(M.sat, -1.95, 0.46, 8.15, 0.44, 0.05, 0.34);
     for (let i = 0; i < 3; i++) add(M.than, new THREE.TorusGeometry(0.24, 0.055, 8, 22), place(-1.98, 0.06 + i * 0.11, 8.9, PI / 2));
+    wall(-1.98, 0, 8.9, 0.5, 0.4, 0.5);
     add(M.than, new THREE.TorusGeometry(0.24, 0.055, 8, 22), place(-HEDGE + 0.16, 1.5, 9.2, 0, PI / 2));
-    // Biển vẫy nhô ra hẻm
+    // Biển vẫy nhô ra hẻm, treo đúng khe hở giữa hai ban công
     const flag = (text, side, y, z, bg, fg) => {
       for (const facing of [0, PI]) sign([...text].map((l) => [l, 1]), side * (HEDGE - 0.62), y, z + (facing ? -0.075 : 0.075), 0.62, 1.5, facing, { bg, fg, frame: false });
       box(M.sat, side * (HEDGE - 0.62), y - 0.78, z, 0.68, 1.56, 0.13);
       for (const dy of [-0.5, 0.5]) rod(M.sat, [side * HEDGE, y + dy, z], [side * (HEDGE - 0.3), y + dy, z], 0.02);
     };
-    flag(["GIẶT", "ỦI"], 1, 4.15, 4.2, "#2f8f7c", "#ffffff");
-    flag(["CẮT", "TÓC"], -1, 4.3, 30.6, "#c93a40", "#fff3cf");
-    flag(["IN", "PHOTO"], 1, 4.2, 22.0, "#eab63a", "#5a1d18");
+    flag(["GIẶT", "ỦI"], 1, 4.2, 3.12, "#2f8f7c", "#ffffff");
+    flag(["CẮT", "TÓC"], -1, 4.3, 30, "#c93a40", "#fff3cf");
+    flag(["IN", "PHOTO"], 1, 4.2, 26.87, "#eab63a", "#5a1d18");
 
     // Dây phơi đồ
-    rod(M.than, [-HEDGE, 4.2, 21.4], [HEDGE, 4.2, 21.4], 0.006, 4);
-    [[-1.75, "#8fc4ea", "ao", "10"], [-1.02, "#c62a33", "ao", "7"], [-0.25, "#d98fa2", "khan"], [0.5, "#e2a63c", "ao"], [1.3, "#4d6a92", "quan"]].forEach(([x, color, kind, print]) => {
+    const LINE = 20.6;
+    rod(M.than, [-HEDGE, 4.2, LINE], [HEDGE - 0.8, 4.2, LINE], 0.006, 4);
+    rod(M.trang, [HEDGE - 0.8, 3.95, LINE], [HEDGE - 0.8, 4.24, LINE], 0.013);
+    [[-1.75, "#8fc4ea", "ao", "10"], [-1.02, "#c62a33", "ao", "7"], [-0.25, "#d98fa2", "khan"], [0.5, "#e2a63c", "ao"], [1.2, "#4d6a92", "quan"]].forEach(([x, color, kind, print]) => {
       const g = new THREE.Group();
-      g.position.set(x, 4.2, 21.4);
+      g.position.set(x, 4.2, LINE);
       scene.add(g);
       const outline = {
         ao: [[-0.14, 0], [-0.32, -0.1], [-0.27, -0.24], [-0.19, -0.19], [-0.2, -0.64], [0.2, -0.64], [0.19, -0.19], [0.27, -0.24], [0.32, -0.1], [0.14, 0], [0.06, -0.06], [-0.06, -0.06]],
@@ -402,17 +463,19 @@ function buildAlley(scene) {
     }
 
     // Cột điện và mớ dây
-    for (const z of [7.9, 22.6, 34.5]) {
-      tube(M.beTong, HEDGE - 0.16, 0, z, 0.1, 0.15, 7.4);
-      box(M.sat, HEDGE - 0.4, 6.35, z, 1.2, 0.08, 0.08);
-      box(M.sat, HEDGE - 0.4, 5.75, z, 0.9, 0.07, 0.07);
-      for (let i = 0; i < 5; i++) tube(M.nau, HEDGE - 0.9 + i * 0.24, 6.43, z, 0.025, 0.035, 0.11, { sides: 8 });
+    for (const z of POLES) {
+      tube(M.beTong, HEDGE - 0.16, 0, z, 0.1, 0.15, 7.4, { sides: 22 });
+      box(M.sat, HEDGE - 0.7, 6.35, z, 1.2, 0.08, 0.08);
+      box(M.sat, HEDGE - 0.7, 5.75, z, 1.2, 0.07, 0.07);
+      for (let i = 0; i < 5; i++) for (const y of [6.43, 5.82]) tube(M.nau, HEDGE - 1.2 + i * 0.2, y, z, 0.025, 0.035, 0.09, { sides: 10 });
       wall(HEDGE - 0.17, 0, z, 0.3, 7, 0.32);
-      for (let i = 0; i < 6; i++) box(i % 4 === 3 ? M.xam : M.trang, HEDGE - 0.37 + (i % 2) * 0.02, 3.35 + Math.floor(i / 2) * 0.42, z - 0.17 + (i % 2) * 0.32, 0.16, 0.34, 0.25);
-      for (let i = 0; i < 4; i++) add(M.than, new THREE.TorusGeometry(0.2 + i * 0.035, 0.014, 6, 22), place(HEDGE - 0.36, 5.1 - i * 0.03, z + 0.08 * i - 0.1, 0.1 * i, 0.5 + i * 0.1));
-      rod(M.sat, [HEDGE - 0.2, 5.0, z], [HEDGE - 1.1, 5.55, z], 0.026);
-      box(M.sat, HEDGE - 1.25, 5.53, z, 0.44, 0.07, 0.2);
-      box(M.den1, HEDGE - 1.27, 5.5, z, 0.34, 0.03, 0.15);
+      // Ba đồng hồ điện xếp dọc thân cột, cuộn dây thừa treo áp vào cột
+      for (let i = 0; i < 3; i++) meter(HEDGE - 0.35, 3.35 + i * 0.38, z, 1, i === 1 ? M.xam : M.trang);
+      for (const s of [-1, 1]) rod(M.than, [HEDGE - 0.28, 3.3, z + s * 0.08], [HEDGE - 0.28, 5.7, z + s * 0.05], 0.009, 5);
+      for (let i = 0; i < 4; i++) add(M.than, new THREE.TorusGeometry(0.17 + i * 0.02, 0.012, 7, 30), place(HEDGE - 0.31 - i * 0.022, 4.86 - i * 0.02, z, 0, PI / 2 + (i - 1.5) * 0.06));
+      rod(M.sat, [HEDGE - 0.2, 5.15, z], [LAMP.x + 0.2, 5.52, z], 0.026);
+      box(M.sat, LAMP.x, 5.49, z, 0.5, 0.07, 0.2);
+      box(M.den1, LAMP.x, 5.465, z, 0.36, 0.03, 0.14);
     }
     const wires = [];
     const hang = (a, b, sag) => {
@@ -420,13 +483,13 @@ function buildAlley(scene) {
         for (const t of [i / 14, (i + 1) / 14]) wires.push(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * PI) * sag, a[2] + (b[2] - a[2]) * t);
     };
     for (let i = 0; i < 15; i++) {
-      const x = HEDGE - 0.92 + (i % 8) * 0.12, y = i < 8 ? 6.5 : 5.8;
-      hang([x, y, 7.9], [x, y, 22.6], 0.3 + paint());
-      hang([x, y, 22.6], [x, y, 34.5], 0.3 + paint() * 0.9);
-      hang([x, y, 34.5], [x + 1, 6.6, 47], 0.5);
-      hang([x, y, 7.9], [x - 2, 6.6, 0], 0.4);
+      const x = HEDGE - 1.2 + (i % 8) * 0.1, y = i < 8 ? 6.51 : 5.9; // chừa cục nóng và mái cửa sổ
+      hang([x, y, POLES[0]], [x, y, POLES[1]], 0.3 + paint());
+      hang([x, y, POLES[1]], [x, y, POLES[2]], 0.3 + paint() * 0.9);
+      hang([x, y, POLES[2]], [x + 1, 6.6, 47], 0.5);
+      hang([x, y, POLES[0]], [x - 2, 6.6, 0], 0.4);
     }
-    for (const [z, h, s] of [[6, 5.4, -1], [13, 5.2, -1], [19, 5.4, -1], [25, 5.6, -1], [31, 5.3, -1], [12, 4.6, 1], [17, 5.5, 1], [28, 5, -1]]) hang([HEDGE - 0.4, 6.2, z < 16 ? 7.9 : z < 28 ? 22.6 : 34.5], [s * HEDGE, h, z], 0.35);
+    for (const [z, h, s] of [[6, 5.4, -1], [13, 5.2, -1], [19, 5.4, -1], [25, 5.6, -1], [31, 5.3, -1], [12, 4.6, 1], [17, 5.5, 1], [28, 5, -1]]) hang([HEDGE - 0.4, 6.2, POLES[z < 16 ? 0 : z < 28 ? 1 : 2]], [s * HEDGE, h, z], 0.35);
     const lines = new THREE.BufferGeometry();
     lines.setAttribute("position", new THREE.Float32BufferAttribute(wires, 3));
     scene.add(new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: "#1c1f22" })));
@@ -469,14 +532,18 @@ function buildAlley(scene) {
       tube(WRAPS[(i * 5) % 9], HEDGE + 0.32, 1.04, z0 + 0.55 + i * 0.34, 0.075, 0.075, 0.13, { sides: 12 });
       tube(M.do, HEDGE + 0.32, 1.23, z0 + 0.55 + i * 0.34, 0.093, 0.093, 0.03, { sides: 14 });
     }
+    for (let i = 0; i < 9; i++) rod(M.xam, [HEDGE + 0.06, 1.75, z0 + 0.25 + i * 0.35], [HEDGE + 0.06, 2.9, z0 + 0.25 + i * 0.35], 0.004, 4);
     for (let i = 0; i < 9; i++) for (let k = 0; k < 4; k++) box(WRAPS[(i + k * 2) % 9], HEDGE + 0.06, 2.32 - k * 0.19, z0 + 0.25 + i * 0.35, 0.05, 0.17, 0.15, { rx: (paint() - 0.5) * 0.3 });
     box(M.den1, HEDGE + 1.1, 2.8, mid, 0.09, 0.05, 1.3);
     kit.shade = 1;
     box(M.tonXanh, HEDGE - 0.62, 2.72, mid, 1.35, 0.03, z1 - z0 + 0.5, { rz: 0.2 });
-    sign([["TẠP HÓA CÔ BA", 1.5], ["gạo, mì, nước đá, thẻ cào", 0.8, "#7a1f1f"]], HEDGE - 0.16, 3.42, mid, 3.5, 0.72, WEST, { bg: "#eab63a", fg: "#8a1f22" });
+    sign([["TẠP HÓA CÔ BA", 1.5], ["gạo, mì, nước đá, thẻ cào", 0.8, "#7a1f1f"]], HEDGE - 0.92, 3.5, mid, 3.5, 0.74, WEST, { bg: "#eab63a", fg: "#8a1f22" });
     for (const [z, m] of [[16.85, M.do], [16.85, M.vangTuoi]]) box(m, HEDGE - 0.24, m === M.do ? 0 : 0.3, z, 0.36, 0.28, 0.42);
     // Bao gạo
-    ball(M.giay, HEDGE - 0.2, 0.22, 19.75, 0.24, 1, 0.75, 0.95);
+    ball(M.giay, HEDGE - 0.22, 0.2, 19.62, 0.2, 1.05, 0.8, 0.95);
+    tube(M.giay, HEDGE - 0.22, 0.38, 19.62, 0.085, 0.05, 0.1, { sides: 16 });
+    tube(M.do, HEDGE - 0.22, 0.375, 19.62, 0.057, 0.06, 0.022, { sides: 16 });
+    sign([["GẠO", 1]], HEDGE - 0.392, 0.21, 19.62, 0.17, 0.1, WEST, { bg: "#f7f1dc", fg: "#2f6b52", lit: false });
     out.odds.quatang = { label: "Xem tấm áp phích", at: [2.32, 1.2, 14.99 + 0.82], size: [0.3, 0.9, 0.8] };
   }
 
@@ -526,7 +593,8 @@ function buildAlley(scene) {
       }
     }
 
-    // Cổng trường
+    // Cổng trường, hai bên có tường nối vào nhà cho kín
+    for (const s of [-1, 1]) box(M.vang, s * (HEDGE + 0.1), 0, 2.64, 0.2, 2.3, 0.74, { solid: true }), box(M.trangVoi, s * (HEDGE + 0.1), 2.3, 2.64, 0.28, 0.08, 0.74);
     for (const x of [-2.1, 2.1]) {
       box(M.vang, x, 0, 2, 0.6, 3.2, 0.6, { solid: true });
       box(M.gachDo, x, 0, 2, 0.66, 0.9, 0.66);
@@ -558,7 +626,7 @@ function buildAlley(scene) {
     box(dye("cloth", "#2f6b52"), -HEDGE + 0.15, 0.85, 4.05, 0.07, 1.25, 1.75);
     for (const s of [-1, 1]) box(M.goToi, -HEDGE + 0.17, 0.8, 4.05 + s * 0.89, 0.1, 1.36, 0.07);
     for (const y of [0.8, 2.08]) box(M.goToi, -HEDGE + 0.17, y, 4.05, 0.1, 0.07, 1.84);
-    box(M.tonDo, -HEDGE + 0.32, 2.22, 4.05, 0.62, 0.03, 2, { rz: -0.24 });
+    box(M.tonDo, -HEDGE + 0.3, 2.22, 4.08, 0.6, 0.03, 1.86, { rz: -0.24 });
     const note = (title, z, y, bg, tilt) =>
       sign([[title, 1.3], ["――――――", 0.6, "#8a938f"], ["――――", 0.6, "#8a938f"], ["―――――", 0.6, "#8a938f"]], -HEDGE + 0.195, y, z, 0.42, 0.44, EAST, { bg, fg: "#24413a", lit: false, tilt, weight: 800 });
     note("LỊCH HỌC", 3.5, 1.72, "#ffffff", 0.03);
@@ -844,6 +912,7 @@ function buildAlley(scene) {
     box(dye("cloth", "#dcb765"), -6.15, 0.022, 20.45, 1.35, 0.01, 1.5);
     for (let i = 0; i < 5; i++) box(dye("cloth", "#b8483f"), -6.6 + i * 0.225, 0.028, 20.45, 0.05, 0.008, 1.4);
     stool(-6.2, 20.9, M.do);
+    wall(-6.2, 0, 20.9, 0.28, 0.4, 0.28);
     tube(M.den, -3, 0.02, 20.3, 0.19, 0.2, 0.04, { sides: 24 });
     rod(M.trang, [-3, 0.05, 20.3], [-3, 1, 20.3], 0.016);
     const head = new THREE.Group();
@@ -877,8 +946,8 @@ function buildAlley(scene) {
       build(g);
       out.odds[id] = { label, at, size, group: g };
     };
-    show("toroi", "Xem tờ rơi trên cột điện", [2.06, 1.25, 22.6], [0.24, 0.62, 0.5], (g) => {
-      sign([["VAY NÓNG", 1.5], ["0% LÃI", 1.3, "#ffffff"], ["chỉ cần CCCD", 0.8, "#25272a"], ["09xx xxx 417", 0.9, "#25272a"]], 2.065, 1.55, 22.6, 0.36, 0.5, WEST, { bg: "#ffd428", fg: "#c01f28", lit: false, parent: g, tilt: 0.05 });
+    show("toroi", "Xem tờ rơi trên cột điện", [2.06, 1.25, POLES[1]], [0.24, 0.62, 0.5], (g) => {
+      sign([["VAY NÓNG", 1.5], ["0% LÃI", 1.3, "#ffffff"], ["chỉ cần CCCD", 0.8, "#25272a"], ["09xx xxx 417", 0.9, "#25272a"]], 2.065, 1.55, POLES[1], 0.36, 0.5, WEST, { bg: "#ffd428", fg: "#c01f28", lit: false, parent: g, tilt: 0.05 });
     });
     show("goihang", "Xem gói hàng trước cửa", [-2.05, 0, 22.75], [0.6, 0.45, 0.5], (g) => {
       const m = makeBatch(g);

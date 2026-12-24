@@ -85,6 +85,8 @@ function makeLens(renderer) {
       color = (color + light * bloom) * tint * exposure;
       vec2 edge = at - 0.5;
       color *= 1.0 - dot(edge, edge) * (0.75 + dark * 1.6);
+      float peak = max(color.r, max(color.g, color.b));
+      color = mix(color, vec3(peak), smoothstep(0.9, 5.0, peak) * 0.55); // sáng quá thì ngả về trắng, khỏi cháy thành viền vàng viền đỏ
       color = film(color * 0.86);
       float gray = dot(color, vec3(0.2126, 0.7152, 0.0722));
       color = mix(vec3(gray), color, rich - dark * 0.45);
