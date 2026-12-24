@@ -34,7 +34,7 @@ const Guide = (() => {
     { name: "Ngồi xuống", art: isTouch ? round("Ngồi") : CTRL, text: () => (isTouch ? "Chạm nút Ngồi, chạm lần nữa là đứng dậy." : "Bấm Ctrl hoặc C, bấm lần nữa là đứng dậy."), done: () => World.sitting },
     { name: "Nghe điện thoại", art: isTouch ? round("Chạm") : `${cap("E", "KeyE")}${mouse("click")}`, text: () => (isTouch ? "Máy đang reo trên bàn. Lại gần rồi chạm vào nó." : "Máy đang reo trên bàn. Lại gần, nhìn vào nó rồi bấm E hoặc chuột trái."), skip: () => !run.intro, done: () => !run.intro },
     { later: true, name: "Mở điện thoại", art: isTouch ? round("Máy") : cap("F", "KeyF"), text: () => (isTouch ? "Chạm cái điện thoại ở góc phải." : "Bấm F để mở, bấm lần nữa là cất."), done: opened },
-    { later: true, name: "Gọi Abi lại chơi", art: isTouch ? round("Abi") : cap("Q", "KeyQ"), text: () => (opened() ? `Cất điện thoại${isTouch ? "" : " bằng phím F"} đã, rồi gọi con chó.` : isTouch ? "Chạm nút dấu chân." : "Bấm Q ở đâu nó cũng nghe."), done: () => seen === "callAbi" },
+    { later: true, name: "Gọi Abi lại chơi", art: isTouch ? round(document.querySelector("#call").innerHTML) : cap("Q", "KeyQ"), text: () => (opened() ? `Cất điện thoại${isTouch ? "" : " bằng phím F"} đã, rồi gọi con chó.` : isTouch ? "Chạm nút dấu chân." : "Bấm Q ở đâu nó cũng nghe."), done: () => seen === "callAbi" },
     { later: true, name: "Đọc tin nhắn", art: icon("messages"), text: () => (opened() ? "Vào Tin nhắn, chọn người đang chờ bạn." : `Mở điện thoại lên lại${isTouch ? "" : " bằng phím F"}, vào Tin nhắn.`), hold: () => !waiting().length, done: () => !!screenEl.querySelector(".log") },
     { later: true, name: "Tự hỏi hai câu trước khi trả lời", art: `<i class="ask">?</i>`, text: () => "Có đúng là người đó không? Chuyện có thật không? Chưa chắc thì xin bằng chứng, hoặc đi hỏi người khác.", done: () => run.seen.some(touched) },
     { later: true, last: 11, name: "Vậy là đủ nghề rồi", art: isTouch ? round("Ngủ") : cap("H", "KeyH"), text: () => `Hết buổi thì về giường ngủ qua tuần.${isTouch ? "" : " Quên phím nào thì coi góc trái, bấm H để ẩn hiện."}` },
@@ -86,7 +86,7 @@ const Guide = (() => {
     cardEl.classList.remove("ok");
     cardEl.innerHTML = `<span class="art">${s.art}</span><div><h2>${s.name}</h2><p>${s.text()}</p></div>
       <ol aria-label="Bước ${settings.lesson + 1} trên ${STEPS.length}">${STEPS.map((_, i) => `<li class="${i < settings.lesson ? "past" : i === settings.lesson ? "now" : ""}"></li>`).join("")}</ol>
-      <button data-act="toggle" data-arg="guide">${isTouch ? "Tắt" : cap("H", "KeyH")}<span>${isTouch ? "hướng dẫn" : "tắt"}</span></button>`;
+      <button data-act="toggle" data-arg="guide">${isTouch ? "Tắt" : `${cap("H", "KeyH")}<span>tắt</span>`}</button>`;
   }
 
   // Bấm phím nào thì phím đó trên màn hình lún xuống

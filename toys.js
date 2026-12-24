@@ -84,9 +84,16 @@ const Toys = (() => {
     tumat: ["Hơi lạnh phả ra. Đứng đây thêm chút nữa được không ta.", "Sữa, trà, nước trái cây xếp ngay hàng thẳng lối. Habibo sắp theo màu cầu vồng.", "Coi hạn sử dụng: còn sáu tháng. Yên tâm."],
     mi: ["Hình trên bao có tôm, thịt, trứng. Dòng chữ nhỏ ghi: hình chỉ để minh họa.", "Bao này ghi vị sườn hầm sáu tiếng. Nấu ba phút.", "Thành phần: bột mì, muối, và một gói dầu hay bị bỏ quên."],
     trong: ["Tùng! Tùng! Tùng! Cả sân trường ngẩng lên.", "Bác bảo vệ ló đầu ra. Trống này để báo giờ học, mình gõ nhẹ một cái thôi."],
+    thungrac: ["Bỏ đúng thùng. Ba thùng ba màu, bảy phần tự hào.", "Vỏ lon vô thùng tái chế. Nó sắp có cuộc đời mới, mình thì còn bài tập.", "Lục túi quần: một hóa đơn, một viên kẹo. Hóa đơn bỏ thùng, viên kẹo thì để suy nghĩ thêm."],
+    ngutrua: ["Khò... khò... Nón lá úp mặt, ngủ có nghề.", "Ly cà phê trên bàn tan hết đá. Người này uống cà phê để ngủ.", "Mình đi nhẹ thôi. Giấc trưa của người ta mà."],
+    hopthu: ["Có một lá thư gửi \"người tới sau\". Trong ghi: nhớ uống nước.", "Thùng thư trống. Thời này ai cũng nhắn tin, cái thùng rảnh nhất phố.", "Một tờ quảng cáo thùng thư, nằm trong thùng thư."],
+    trada: ["Trà đá mát lạnh, miễn phí thiệt. Uống xong mình úp ly lại.", "Ly thứ hai. Không ai đếm, mà mình tự ngại.", "Có tờ giấy dán: \"Ai uống cũng được, khỏi xin.\" Dễ thương ghê."],
+    sach: ["Sách dạy nấu ăn, trang 12: kho quẹt. Đọc xong thấy đói.", "Truyện trinh thám, có ai ghi sẵn thủ phạm ở trang đầu. Ác thiệt.", "Có tờ giấy kẹp trong sách: \"Đọc tới đây thì nghỉ mắt một chút nha.\""],
+    bao: ["Trang nhất: \"Hôm nay trời nắng\". Trang hai: \"Chi tiết ở trang nhất\".", "Mục rao vặt: tìm một chiếc dép trái, có thưởng chiếc còn lại.", "Một góc nhỏ ghi: gặp chuyện gấp về tiền thì gọi lại số quen, hỏi cho chắc. Đáng cắt ra dán tủ."],
+    meo: ["Grừ... grừ... Con mèo mở một mắt, chấm mình bảy điểm.", "Lông mềm xèo. Nó xoay qua cho gãi bên kia.", "Vuốt ba cái là hết suất hôm nay. Con mèo ngủ tiếp."],
     batquat: [["Bật quạt. Mát.", "Quạt quay lại rồi. Giấy tờ trên bàn bay lên chào."], ["Tắt quạt. Im ru.", "Quạt dừng. Nghe được cả tiếng thạch sùng."]],
   };
-  const SOUNDS = { dua: "dua", ca: "pour", chongchong: "whoosh", chuongxe: "belling", choca: "pour", bapbenh: "boing", ngua: "squeak", ruatay: "pour", tumat: "whoosh", trong: "trong", bocau: "flap", mi: "clack", co: "clack" };
+  const SOUNDS = { dua: "dua", ca: "pour", chongchong: "whoosh", chuongxe: "belling", choca: "pour", bapbenh: "boing", ngua: "squeak", ruatay: "pour", tumat: "whoosh", trong: "trong", thungrac: "clack", hopthu: "clack", trada: "pour", sach: "paper", bao: "paper", meo: "meo", bocau: "flap", mi: "clack", co: "clack" };
   const DOES = {
     chongchong: () => (town.wind = 1),
     choca: () => (town.fed = 7),
@@ -99,6 +106,10 @@ const Toys = (() => {
 
   const actions = {
     toy(kind) {
+      if (kind.startsWith("vong:")) {
+        World.ride("vong", +kind.slice(5)), Fun.count("choi"), Sound.play("squeak");
+        return say(next("vong", [isTouch ? "Kéo cần lái để đưa võng, bấm Nhảy để ngồi dậy." : "Giữ W để đưa võng. Bấm phím cách để ngồi dậy.", "Cót két, cót két. Trời xanh ghê.", "Nằm xuống là quên mất định đi đâu."]));
+      }
       if (kind === "xichdu" || kind === "cautruot") return World.ride(kind), Fun.count("choi"), kind === "xichdu" && !run.fun.biet && ((run.fun.biet = true), say(isTouch ? "Kéo cần lái lên để đu cao hơn, bấm Nhảy để xuống." : "Giữ W để đu cao hơn. Bấm phím cách để xuống."));
       if (kind === "kem" || kind === "daxay") { const text = buy(kind); return text && say(text); }
       if (kind === "maynuoc") { const text = buy("lon"); return text && (setTimeout(() => Sound.play("clack"), 350), say(text)); }

@@ -2,7 +2,7 @@
 // Đổi vài món là ra căn khác hẳn. street.js, town.js và alley.js đều lấy đồ ở đây.
 
 function makeHouses(kit, sign, { plant, glow }) {
-  const { M, WINDOWS, dye, R, paint } = Scenery;
+  const { M, WINDOWS, dye, R, paint, texture } = Scenery;
   const PI = Math.PI;
   const pane = (i) => ({ base: WINDOWS[((Math.round(i) % 4) + 4) % 4], color: "#ffffff", size: 0 });
   // Mặt kính của tiệm: nhìn vô thấy kệ hàng, đèn vàng, bóng người. Mỗi tấm một màu, tối tự sáng lên như cửa sổ nhà
@@ -411,6 +411,17 @@ function makeHouses(kit, sign, { plant, glow }) {
       F.box(M.go, 0, 0.55, -0.55, w * 0.7, 0.05, 0.7);
       for (let i = 0; i < 12; i++) F.box(pick(WRAPS), -w * 0.3 + (i % 6) * w * 0.12, 0.6, -0.4 - Math.floor(i / 6) * 0.3, 0.2, 0.05 + (i % 3) * 0.05, 0.24, { ry: R(0.2, -0.2) });
     },
+    // Quán cà phê: quầy gỗ, hũ hạt, phin, bảng món, võng cuộn treo trên vách
+    cafe(F, w, deep) {
+      F.box(M.go, -w * 0.18, 0, -0.75, w * 0.5, 0.92, 0.55), F.box(M.goSang, -w * 0.18, 0.92, -0.75, w * 0.54, 0.05, 0.62);
+      for (const y of [1.35, 1.8, 2.25]) F.box(M.goSang, -w * 0.18, y, -deep + 0.18, w * 0.5, 0.035, 0.26);
+      for (let i = 0; i < 15; i++) { const u = -w * 0.4 + (i % 5) * w * 0.11, y = 1.385 + Math.floor(i / 5) * 0.45; F.tube(M.kinh, u, y, -deep + 0.2, 0.09, 0.09, 0.24, { sides: 16 }), F.tube(dye("matte", ["#4a2c1c", "#7a4a2a", "#c89b62", "#5f7f3a", "#2f1d14"][i % 5]), u, y + 0.01, -deep + 0.2, 0.08, 0.08, 0.17, { sides: 16 }), F.tube(M.go, u, y + 0.24, -deep + 0.2, 0.095, 0.095, 0.03, { sides: 16 }); }
+      for (let i = 0; i < 4; i++) { const u = -w * 0.34 + i * 0.3; F.tube(M.kinh, u, 0.97, -0.62, 0.045, 0.036, 0.14, { sides: 16 }), F.tube(dye("matte", "#4a2c1c"), u, 0.975, -0.62, 0.038, 0.034, 0.06, { sides: 16 }), F.tube(M.inox, u, 1.11, -0.62, 0.042, 0.038, 0.08, { sides: 16 }), F.tube(M.inox, u, 1.11, -0.62, 0.062, 0.062, 0.008, { sides: 18 }); }
+      menu(F, w * 0.27, -1.15, [["QUÁN VÕNG", 1.2], ["Đen đá 15K", 1], ["Sữa đá 18K", 1], ["Nằm: 0đ", 1], ["Ngáy: thêm 2K", 1]]);
+      ["#d8453f", "#48a35b", "#2f78c4"].forEach((c, i) => { F.rod(dye("cloth", c), [w * 0.2, 2.3 - i * 0.02, -1.0 + i * 0.3], [w * 0.43, 2.26, -1.0 + i * 0.3], 0.075, 14), F.rod(M.trang, [w * 0.2, 2.3, -1.0 + i * 0.3], [w * 0.2, 2.75, -1.0 + i * 0.3], 0.006, 4), F.rod(M.trang, [w * 0.43, 2.26, -1.0 + i * 0.3], [w * 0.43, 2.75, -1.0 + i * 0.3], 0.006, 4); });
+      for (const u of [-w * 0.3, 0, w * 0.3]) F.rod(M.than, [u, 2.8, -0.9], [u, 2.42, -0.9], 0.006, 4), F.ball(M.den1, u, 2.36, -0.9, 0.065);
+      F.plant(w * 0.38, -0.5, 1.2, "dai");
+    },
     // Bếp quán ăn: quầy, nồi, tô, bàn nhỏ
     bep(F, w, deep, k) {
       F.box(M.inox, -w * 0.16, 0, -0.45, w * 0.56, 0.86, 0.6), F.box(M.kinh, -w * 0.16, 0.86, -0.3, w * 0.54, 0.5, 0.04);
@@ -448,6 +459,37 @@ function makeHouses(kit, sign, { plant, glow }) {
 
   const WINS = ["chop", "kinh", "vom", "bancong", "khung", "lam", "gach", "tron"], ROOFS = ["bang", "ngoi", "phap", "santhuong", "ton", "dauhoi", "tum"], AWNS = ["ton", "bat", "ngoi", "be", "kinh"], GROUNDS = ["cuon", "kinh", "go", "sat", "nha"], LEAVES = [M.sach, M.sachVang, dye("louver", "#a5503c"), dye("louver", "#5a7fb0")];
   const BANDS = [M.gachDo, M.gachOp, M.gachTrang, dye("wallTile", "#54707f", 0.4), dye("wallTile", "#d9b46a", 0.4)];
+  // Hai bên hông và sau lưng: cửa sổ nhỏ, ống nước, cục nóng, vệt mưa ố. Nhà kế bên cao hơn thì che mất, thấp hơn thì khỏi trơ vách
+  function sides(F, w, floors, depth, mat, k) {
+    const b = (m, u, y, d, bw, bh, t) => F.add(m, new THREE.BoxGeometry(bw, bh, t), u, y + bh / 2, d), top = floors * 3.1 + 0.3, stain = dark(mat, 0.86);
+    for (const s of [-1, 1]) {
+      const u = s * (w / 2 + 0.02);
+      for (let f = 1; f < floors; f++) {
+        const y = f * 3.1 + 1.1, d = -depth * (f % 2 ? 0.34 : 0.62);
+        b(M.trang, u, y - 0.06, d, 0.06, 1.12, 1.02), b(pane(f + k), u + s * 0.02, y, d, 0.06, 1, 0.9), b(M.beTong, u + s * 0.06, y - 0.12, d, 0.22, 0.07, 1.16);
+        b(stain, u - s * 0.006, y - 1, d, 0.03, 0.86, 0.7);
+        if ((f + k) % 2) b(M.trang, u + s * 0.17, y - 0.1, d - 1.5, 0.32, 0.5, 0.76), b(M.sat, u + s * 0.17, y - 0.16, d - 1.5, 0.36, 0.05, 0.86);
+      }
+      b(M.beTong, u + s * 0.03, 0.2, -depth * 0.86, 0.1, top - 0.3, 0.1), b(stain, u - s * 0.006, top - 1.5, -depth * 0.5, 0.03, 1.5, depth * 0.5);
+    }
+    for (let f = 0; f < floors; f++) for (const s of [-0.26, 0.26]) b(M.trang, s * w, f * 3.1 + 1, -depth - 0.02, 1.06, 1.12, 0.06), b(pane(f + k + (s > 0 ? 1 : 0)), s * w, f * 3.1 + 1.06, -depth - 0.04, 0.94, 1, 0.06), (f + k) % 3 || b(M.trang, s * w * 0.1, f * 3.1 + 0.9, -depth - 0.18, 0.76, 0.5, 0.32);
+    b(M.beTong, 0, 0.2, -depth - 0.05, 0.1, top - 0.3, 0.1);
+  }
+  // Bảng hiệu nhà xa: mười hai tấm vẽ chung một tờ, mỗi nhà cắt lấy một ô, nên bao nhiêu nhà cũng chỉ tốn một lần vẽ
+  const FAR_NAMES = [["TẠP HÓA BÀ BẢY", "Cái gì cũng có"], ["TIỆM MAY ÚT", "Sửa đồ lấy liền"], ["CƠM NHÀ LÀM", "Canh thêm miễn phí"], ["TIỆM GIÀY SỐ 7", "Đi là êm"], ["GIẶT ỦI SẠCH", "Trả đủ hai chiếc vớ"], ["TIỆM HOA LAN", "Hoa tươi mỗi sáng"], ["BÁNH KEM MƠ", "Có đèn cầy"], ["ĐỒNG HỒ ĐÚNG GIỜ", "Trễ thì đền"], ["PHÒNG KHÁM RĂNG", "Nhẹ tay lắm"], ["TIỆM CHÌA KHÓA", "Quên thì gọi"], ["QUÁN CHAY AN", "Rằm đông lắm"], ["MÁY LẠNH BA TÀI", "Mát rồi mới lấy tiền"]];
+  const farBase = new THREE.MeshLambertMaterial({ vertexColors: true, map: texture(1024, 1024, (c, w, h) => {
+    FAR_NAMES.forEach(([name, sub], i) => {
+      const x = (i % 2) * w / 2, y = Math.floor(i / 2) * h / 6, a = w / 2, b = h / 6;
+      c.fillStyle = ["#b8323a", "#1f4f96", "#2f6b52", "#e0a02c", "#6a4a86", "#2a5f66"][(i * 5 + Math.floor(i / 6)) % 6], c.fillRect(x, y, a, b);
+      c.strokeStyle = "rgb(255 255 255 / 0.55)", c.lineWidth = 4, c.strokeRect(x + 9, y + 9, a - 18, b - 18), (c.fillStyle = "#fffaf0"), (c.textAlign = "center"), (c.textBaseline = "middle");
+      c.font = `900 ${b * 0.38}px "Segoe UI", system-ui, sans-serif`, c.fillText(name, x + a / 2, y + b * 0.41, a * 0.88), (c.font = `600 ${b * 0.19}px "Segoe UI", system-ui, sans-serif`), c.fillText(sub, x + a / 2, y + b * 0.76, a * 0.8);
+    });
+  }) });
+  function farName(F, k, u, y, d, w, h) {
+    const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, i = k % 12;
+    for (let j = 0; j < 4; j++) uv.setXY(j, (uv.getX(j) + (i % 2)) / 2, (uv.getY(j) + 5 - Math.floor(i / 2)) / 6);
+    F.add({ base: farBase, color: "#ffffff" }, g, u, y, d);
+  }
   // F: khung mặt tiền, gốc ở giữa chân tường. k: số riêng của căn nhà, món nào không chỉ rõ thì lấy theo số này.
   function house(F, w, floors, mat, { depth = 6, k = 0, near = true, ground = GROUNDS[k % 5], win = WINS[(k * 3) % 8], win2, roof = ROOFS[(k * 5) % 7], awn = AWNS[(k * 2) % 5], leaf = LEAVES[k % 4], base = BANDS[(k * 2) % 5], trim, inside, name, at = 3.46, kind, side, inset = 0 } = {}) {
     const top = floors * 3.1 + 0.3, open = ground === "mo";
@@ -458,11 +500,35 @@ function makeHouses(kit, sign, { plant, glow }) {
       if (depth > 2.1) F.box(mat, 0, 0, -1 - depth / 2, w, G, depth - 2);
     }
     if (!near) {
-      // Nhà xa: chỉ cần cửa sổ, một đường gờ và cái mái khác nhau
-      const n = Math.max(1, Math.round(w / (1.7 + (k % 3) * 0.5)));
-      for (let f = 0; f < floors; f++) for (let i = 0; i < n; i++) f ? F.box(pane(i + f + k), ((i + 0.5) / n - 0.5) * w, f * 3.1 + 0.85, 0.012, (w / n) * (0.42 + (k % 4) * 0.1), 1.2 + (k % 3) * 0.25, 0.03) : i || F.box([M.cuaCuon, M.go, M.cuaCuonXanh][k % 3], 0, 0, 0.03, w - 1, 2.5, 0.08);
-      F.box(M.trangVoi, 0, 3.05, 0.06, w, 0.14, 0.2);
-      if (k % 2) for (let f = 1; f < floors; f++) F.box(M.trangVoi, 0, f * 3.1 + 0.02, 0.4, w * 0.9, 0.1 + (k % 3) * 0.3, 0.8);
+      // Nhà xa: khối hộp thường cho nhẹ, nhưng mỗi căn vẫn có kiểu cửa, ban công, mái hiên, cục nóng riêng
+      const n = Math.max(1, Math.round(w / (1.7 + (k % 3) * 0.5))), bay = w / n, wide = bay * (0.42 + (k % 4) * 0.1), high = 1.2 + (k % 3) * 0.25;
+      const b = (m, u, y, d, bw, bh, t, rx = 0) => F.add(m, new THREE.BoxGeometry(bw, bh, t), u, y + bh / 2, d, rx);
+      const tin = dye("matte", ["#4f8f86", "#c4573d", "#d6a645", "#5b7fa8"][(k * 3) % 4]), rail = [M.trangVoi, M.sat, tin][k % 3], green = dye("matte", "#5f8f45");
+      for (let f = 1; f < floors; f++) for (let i = 0; i < n; i++) {
+        const u = ((i + 0.5) / n - 0.5) * w, y = f * 3.1 + 0.85, q = (i * 3 + f * 5 + k) % 7;
+        b(M.trang, u, y - 0.07, 0.012, wide + 0.16, high + 0.14, 0.04), b(pane(i + f + k), u, y, 0.03, wide, high, 0.04);
+        b(M.beTong, u, y - 0.14, 0.1, wide + 0.3, 0.08, 0.24);
+        if (k % 4 === 0) for (const s of [-1, 1]) b(leaf, u + s * (wide / 2 + 0.22), y, 0.05, 0.36, high, 0.04);
+        else if (k % 4 === 1) b(tin, u, y + high + 0.08, 0.28, wide + 0.34, 0.04, 0.62, 0.32);
+        else if (k % 4 === 2) b(M.trangVoi, u, y + high + 0.1, 0.06, wide + 0.4, 0.16, 0.16);
+        if (q === 2 && f > 1) b(M.trang, u + wide / 2 - 0.1, y - 0.72, 0.2, 0.74, 0.46, 0.32);
+        if (q === 5 && !(k % 2)) for (const s of [-0.3, 0, 0.3]) F.add(green, new THREE.IcosahedronGeometry(0.2, 0), u + s, y + 0.06, 0.18);
+      }
+      b(M.trangVoi, 0, 3.05, 0.06, w, 0.14, 0.2);
+      // Tầng trệt: cửa cuốn hay cửa gỗ, cửa nhỏ bên cạnh, mái hiên, bảng hiệu
+      b(base, 0, 0, 0.02, w, 0.5, 0.05), b([M.cuaCuon, M.go, M.cuaCuonXanh][k % 3], -0.4, 0, 0.05, w - 1.9, 2.5, 0.06), b(M.goToi, w / 2 - 0.62, 0, 0.05, 0.86, 2.2, 0.06);
+      if (k % 5) b(tin, 0, 2.72, 0.62, w * 0.94, 0.05, 1.3, 0.22);
+      if (k % 3 !== 1) b(dye("matte", ["#b8323a", "#1f4f96", "#2f6b52", "#e0a02c"][k % 4]), -0.3, 3.24, 0.14, w * 0.7, 0.62, 0.1), farName(F, k, -0.3, 3.55, 0.2, w * 0.7 - 0.05, 0.57);
+      if (k % 2) for (let f = 1; f < floors; f++) {
+        const y = f * 3.1 + 0.02;
+        b(M.trangVoi, 0, y, 0.45, w * 0.9, 0.13, 0.9), b(rail, 0, y + 0.86, 0.86, w * 0.9, 0.07, 0.07);
+        for (let u = -w * 0.44; u <= w * 0.45; u += k % 4 === 1 ? 0.22 : 0.44) b(rail, u, y + 0.1, 0.86, 0.05, 0.78, 0.05);
+        if ((f + k) % 3 === 0) for (let i = 0; i < 3; i++) b(dye("cloth", COLORS[(i * 3 + k + f) % 12]), -w * 0.26 + i * 0.52, y + 1.15, 0.7, 0.4, 0.72, 0.03);
+        if ((f + k) % 3 === 1) for (const s of [0.18, 0.3, 0.4]) F.add(green, new THREE.IcosahedronGeometry(0.28, 0), w * s, y + 1.05, 0.72);
+      }
+      b(M.beTong, w / 2 - 0.12, 0, 0.08, 0.1, top - 0.1, 0.1);
+      sides(F, w, floors, depth, mat, k);
+      F.rod(M.sat, [w * 0.3, top, -depth * 0.7], [w * 0.3, top + 2.6, -depth * 0.7], 0.03, 5), b(M.sat, w * 0.3, top + 2.3, -depth * 0.7, 1.1, 0.04, 0.04), b(M.sat, w * 0.3, top + 2, -depth * 0.7, 0.8, 0.04, 0.04);
       return ROOF[{ santhuong: "bang", tum: "tum" }[roof] ?? roof](F, w, depth, top, mat, k);
     }
     if (!open) F.box(base, 0, 0, 0.018, w, ground === "nha" ? 0.95 : 0.5, 0.05);
@@ -477,6 +543,7 @@ function makeHouses(kit, sign, { plant, glow }) {
       if (f > 1 && k % 2 === 0) F.box(M.trangVoi, 0, f * 3.1 - 0.1, 0.05, w, 0.14, 0.12);
     }
     ROOF[roof](F, w, depth, top, mat, k);
+    if (depth > 3) sides(F, w, floors, depth, mat, k);
     F.rod(M.trang, [w / 2 - 0.1, 0, 0.08], [w / 2 - 0.1, top - 0.1, 0.08], 0.04, 10);
     F.sign([[`417/${k + 3}`, 1]], -w / 2 + 0.24, 2.2, 0.075, 0.3, 0.17, { bg: "#1f4f96", fg: "#ffffff", lit: false });
     if (name) {

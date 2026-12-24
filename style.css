@@ -161,6 +161,7 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 .freed #hud::after { content: "Bấm vào chỗ trống để nhìn tiếp"; position: absolute; left: 50%; top: 34%; padding: 9px 18px; border-radius: 20px; background: rgb(12 38 32 / 0.85); font-weight: 600; text-shadow: none; transform: translateX(-50%); }
 .legend { display: flex; align-items: flex-end; gap: 16px; width: max-content; font-size: 0.9375rem; color: #f6efe5; }
 .legend b { font-weight: 600; }
+@media (max-height: 700px) { .title .legend { display: none; } }
 
 /* Điện thoại trong túi, thò lên ở góc màn hình */
 #take { position: absolute; right: 26px; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 0 0 12px; border: 0; background: none; transition: transform 0.2s; }
@@ -773,6 +774,8 @@ html.big .notes { --dong: 35px; }
 /* Màn cảm ứng: đáy màn hình là chỗ của cần gạt và mấy cái nút, nên thẻ nằm phía trên */
 .touch #guide { top: calc(170px + env(safe-area-inset-top)); bottom: auto; padding: 12px 16px; gap: 2px 14px; }
 .touch #guide .art { min-width: 68px; }
+.touch #guide .tap svg { width: 30px; height: 30px; fill: currentColor; }
+@media (max-height: 500px) { .touch #guide { top: calc(108px + env(safe-area-inset-top)); left: calc(72px + env(safe-area-inset-left)); width: 320px; transform: none; } }
 .touch #guide.ok .art::after { width: 68px; left: 16px; }
 @media (max-width: 900px) { .phone-on #guide { display: none; } }
 @media (max-width: 1180px) { #keys .col:nth-of-type(n + 4) { display: none; } }

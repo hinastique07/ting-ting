@@ -122,7 +122,8 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
     box(M.kinh, cart[0] - 0.3, 0.95, cart[1], 0.9, 0.5, 0.6);
     box(M.do, cart[0], 1.95, cart[1], 1.9, 0.06, 1.1);
     for (const a of [-0.8, 0.8]) for (const b of [-0.4, 0.4]) rod(M.inox, [cart[0] + a, 0.35, cart[1] + b], [cart[0] + a, 1.95, cart[1] + b], 0.015);
-    for (const a of [-0.5, 0.5]) for (const b of [-0.36, 0.36]) add(M.than, new THREE.TorusGeometry(0.2, 0.035, 8, 20), place(cart[0] + a, 0.235, cart[1] + b));
+    for (const a of [-0.5, 0.5]) for (const b of [-0.4, 0.4]) { tube(M.inox, cart[0] + a, 0.205, cart[1] + b, 0.04, 0.04, 0.06, { rx: PI / 2, sides: 12 }); for (let i = 0; i < 4; i++) { const q = (i * PI) / 4; rod(M.inox, [cart[0] + a - Math.cos(q) * 0.19, 0.235 - Math.sin(q) * 0.19, cart[1] + b], [cart[0] + a + Math.cos(q) * 0.19, 0.235 + Math.sin(q) * 0.19, cart[1] + b], 0.006, 4); } }
+    for (const a of [-0.5, 0.5]) for (const b of [-0.4, 0.4]) add(M.than, new THREE.TorusGeometry(0.2, 0.035, 8, 20), place(cart[0] + a, 0.235, cart[1] + b));
     tube(M.inox, cart[0] + 0.5, 0.95, cart[1], 0.24, 0.22, 0.32, { sides: 22 });
     ball(M.den1, cart[0], 1.85, cart[1], 0.07);
     wall(cart[0], 0, cart[1], 1.7, 1.95, 0.9);
@@ -148,22 +149,13 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
     const line = [];
     for (const y of [6.62, 7.22]) for (const s of [-0.55, 0.55]) {
       const hang = (a, b) => line.push([[a, y, 48.45 + s], [b, y, 48.45 + s], 0.7]);
-      poles.forEach((x, i) => hang(x, poles[i + 1] ?? 104));
-      hang(poles[0], -62);
+      poles.forEach((x, i) => hang(x, poles[i + 1] ?? HAM.dong));
+      hang(poles[0], HAM.tay);
     }
     wires(line);
 
-    // Hai đầu phố: có rào, đi nữa là hết chỗ chơi
-    for (const [x, s] of [[PHO.x0, -1], [PHO.x1, 1]]) {
-      wall(x + s * 0.6, 0, 45, 1, 3, 14);
-      for (const z of [39.9, 49.8]) {
-        box(M.trang, x, 0.72, z, 0.05, 0.24, 1.9);
-        for (const d of [-0.6, 0, 0.6]) box(M.do, x - s * 0.02, 0.72, z + d, 0.06, 0.24, 0.28);
-        for (const d of [-0.8, 0.8]) rod(M.sat, [x, 0, z + d], [x, 0.96, z + d], 0.022);
-      }
-    }
-    sign([["ĐƯỜNG ĐANG SỬA", 1], ["từ hồi bác còn trẻ", 0.6]], PHO.x0 + 0.05, 1.3, 49.8, 1.8, 0.5, PI / 2, { bg: "#eab63a", fg: "#25272a", lit: false });
-    sign([["HẾT PHỐ", 1.2], ["Xin quay lại", 0.7]], PHO.x1 - 0.05, 1.3, 39.9, 1.8, 0.5, -PI / 2, { bg: "#1f4f96", fg: "#ffffff", lit: false });
+    // Hai đầu phố: rào sắt với miệng hầm chui nằm bên skyline.js, đây chỉ là vách chặn
+    for (const [x, s] of [[PHO.x0, -1], [PHO.x1, 1]]) wall(x + s * 0.6, 0, 45, 1, 3, 14);
     motorbike(5.4, 40.25, "#3a7d5a", PI / 2 - 0.12);
     motorbike(10.6, 39.6, "#c2353c", 0.2);
     motorbike(11.5, 39.6, "#2b2d30", 0.12);
@@ -343,6 +335,10 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
     m.cut(M.goToi, [[-L, 0.62], [-L * 0.8, 0.02], [L * 0.72, 0.02], [L, 0.74], [L * 0.7, 0.44], [-L * 0.7, 0.42]], 1.15, m.place(0, 0, 0), 0.05);
     m.box(dye("gloss", color), 0, 0.36, 0, 1.2, 0.09, long * 0.72);
     m.box(M.go, 0, 0.44, 0, 0.95, 0.03, long * 0.66);
+    // Be thuyền nhô lên, ván ngồi, mái chèo gác dọc
+    for (const s of [-1, 1]) m.box(dye("gloss", color), s * 0.57, 0.4, 0, 0.06, 0.16, long * 0.72), m.box(M.goSang, s * 0.5, 0.5, 0, 0.09, 0.04, long * 0.7);
+    for (const z of roof ? [0.3] : [-0.24, 0.24]) m.box(M.goSang, 0, 0.53, z * long, 1.08, 0.04, 0.22);
+    m.rod(M.goSang, [0.24, 0.6, -L * 0.6], [0.3, 0.6, L * 0.45], 0.02, 8), m.box(M.goSang, 0.24, 0.585, -L * 0.68, 0.13, 0.03, 0.34);
     for (const s of [-1, 1]) m.ball(M.trang, s * 0.585, 0.42, L * 0.72, 0.1, 1, 0.3, 1.3), m.ball(M.than, s * 0.6, 0.42, L * 0.73, 0.05, 1, 0.4, 1);
     if (roof) m.add(M.sachVang, new THREE.CylinderGeometry(0.62, 0.62, long * 0.34, 18, 1, true, -PI / 2, PI), m.place(0, 0.5, -L * 0.2, PI / 2).multiply(new THREE.Matrix4().makeRotationY(PI)));
     m.flush();
@@ -359,7 +355,7 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
     shop(2.45, 8.6, 2.2, -1, 3, M.kem, { depth: 0.8, k: 22, ground: "kinh", win: "bancong", roof: "phap", awn: "bat", kind: "bong", name: { name: "CHÁO VỊT BỜ KÊNH", sub: "Cháo, gỏi, phở vịt", icon: "🦆", bg: "#d9571f", fg: "#fff3cf", hot: "#7a2a1a", look: "dai" } });
     shop(-14.4, -8.6, 2.2, -1, 2, M.vang, { k: 23, ground: "nha", win: "chop", roof: "ngoi", awn: "khong" });
     shop(-20.6, -14.4, 2.2, -1, 4, M.lam, { k: 24, ground: "sat", win: "lam", win2: "gach", roof: "santhuong", awn: "be" });
-    shop(8.6, 14.4, 2.2, -1, 4, dye("wallTile", "#8d6a5a", 0.7), { k: 25, ground: "mo", inside: S.tap, win: "kinh", roof: "tum", awn: "kinh", name: { name: "Cà Phê Võng", sub: "Nằm bao lâu cũng được", icon: "☕", bg: "#3a2a22", fg: "#f7e3b5", hot: "#d9a441", look: "co" } });
+    shop(8.6, 14.4, 2.2, -1, 4, dye("wallTile", "#8d6a5a", 0.7), { k: 25, ground: "mo", inside: S.cafe, win: "kinh", roof: "tum", awn: "kinh", name: { name: "Cà Phê Võng", sub: "Nằm bao lâu cũng được", icon: "☕", bg: "#3a2a22", fg: "#f7e3b5", hot: "#d9a441", look: "co" } });
     shop(14.4, 20.6, 2.2, -1, 2, M.hong, { k: 26, ground: "nha", win: "vom", roof: "dauhoi", awn: "khong" });
     // Lan can, chừa một khúc cho cầu tàu
     const { x0, x1 } = KENH, gap = [31.5, 34.5];
@@ -374,8 +370,8 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
       box(M.kem, x + s * 0.3, 0, -1.4, 0.24, 2.2, 7.4, { solid: true });
       box(M.trangVoi, x + s * 0.3, 2.2, -1.4, 0.34, 0.08, 7.4);
     }
-    sign([["KHÚC NÀY ĐANG NGỦ TRƯA", 1], ["mời quay lại", 0.7]], x0 - 0.17, 1.5, -1.5, 2.4, 0.6, PI / 2, { bg: "#2f6b52", fg: "#ffffff", lit: false, frame: false });
-    sign([["NƯỚC SÂU", 1], ["Trẻ em đi cùng người lớn", 0.7]], x1 + 0.17, 1.5, -1.5, 2.4, 0.6, -PI / 2, { bg: "#c32f35", fg: "#fff2c4", lit: false, frame: false });
+    sign([["KHÚC NÀY ĐANG NGỦ TRƯA", 1], ["mời quay lại", 0.7]], x0 - 0.17, 1.5, 0.75, 2.1, 0.5, PI / 2, { bg: "#2f6b52", fg: "#ffffff", lit: false, frame: false });
+    sign([["NƯỚC SÂU", 1], ["Trẻ em đi cùng người lớn", 0.7]], x1 + 0.17, 1.5, 0.75, 2.1, 0.5, -PI / 2, { bg: "#c32f35", fg: "#fff2c4", lit: false, frame: false });
     for (const x of [-13, -6, 6, 13, 21.5, 29.5, 37.5]) {
       tube(M.sat, x, 0, rail + 0.6, 0.035, 0.06, 2.9, { sides: 10 });
       ball(M.den1, x, 3.02, rail + 0.6, 0.15);
@@ -498,7 +494,10 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
       m.rod(M.trang, [0.1, 0.8, -0.62], [0.1, 1.9, -0.62], 0.02);
       m.add(M.xanhNhua, new THREE.TorusGeometry(0.24, 0.018, 8, 26), m.place(0.1, 2.05, -0.6));
       m.add(M.xanhNhua, new THREE.TorusGeometry(0.13, 0.01, 8, 22), m.place(0.1, 2.05, -0.6));
-      for (let i = 0; i < 3; i++) m.box(M.trang, 0.1, 1.83, -0.6, 0.1, 0.44, 0.02, { rz: (i * PI) / 3 });
+      // Năm cánh xoay nghiêng, lồng sắt có nan, bầu máy phía sau, nút bấm trên thân
+      for (let i = 0; i < 5; i++) { const a = (i * PI * 2) / 5; m.add(dye("gloss", "#8fc7dd"), new THREE.SphereGeometry(0.1, 12, 8).scale(0.62, 1, 0.1), new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, 0.35, a, "ZYX")).multiply(m.place(0, 0.115, 0)).setPosition(0.1 - Math.sin(a) * 0.115, 2.05 + Math.cos(a) * 0.115, -0.61)); }
+      for (let i = 0; i < 12; i++) { const a = (i * PI) / 6; for (const d of [-0.05, 0.05]) m.rod(M.trang, [0.1, 2.05, -0.61 + d * 1.3], [0.1 + Math.cos(a) * 0.24, 2.05 + Math.sin(a) * 0.24, -0.6 + d * 0.3], 0.003, 3); }
+      m.ball(M.xanhNhua, 0.1, 2.05, -0.61, 0.05, 1, 1, 1.4), m.box(M.xanhNhua, 0.1, 1.32, -0.62, 0.1, 0.2, 0.07);
     });
     bike(1, 0.1, 14, 5.8, "#e8e4d8", "#48a35b", "#eab63a");
     bike(-1, 0.4, 78, 5.9, "#eab63a", "#5f88a6", "#2f6ac0");
@@ -531,7 +530,7 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
     }, 9);
   }
 
-  const END = { "-1": 64, 1: 104 }; // xe chạy tới đâu thì vòng lại từ đầu kia
+  const END = { "-1": -HAM.tay + HAM.long - 3, 1: HAM.dong + HAM.long - 3 }; // xe chạy tới đâu thì vòng lại từ đầu kia
   // Ở vạch qua đường thì xe nào cũng nhường. Chỗ khác thì lâu lâu có bác tài lơ đãng, thấy bạn trễ một nhịp.
   const api = { cars, lampAt, rest: 0, luck: () => Math.random() < 0.34, onBump() {} };
   // Mỗi chiếc xe tự nhìn phía trước: còn trống bao nhiêu mét thì chạy nhanh bấy nhiêu, có người đứng đó thì thắng lại chờ.
@@ -595,6 +594,8 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
     drive(dt, people);
     const you = people.find((q) => q[2]);
     town.update(dt, t, you ? { x: you[0], z: you[1] } : { x: 0, z: 30 });
+    props.update(dt, t, you ? { x: you[0], z: you[1] } : { x: 0, z: 40 });
+    skyline.update(dt, you ? { x: you[0], z: you[1] } : null);
     water.material.normalMap.offset.set(t * 0.006, t * 0.022);
     for (const b of bobbing) {
       b.g.position.y = b.y + Math.sin(t * 1.1 + b.by * 9) * 0.035;
@@ -612,16 +613,18 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
   kit.flush();
   // Khu phía đông: đường chợ, công viên, tiệm 11/7
   const town = buildTown(scene, { kit, sign, tree, stool, plant, motorbike, H, shop, bench, shadeTree, streetLamp, lampAt, boat, palm, bobbing });
-  row(-65, -25.4, 38.7, 1), row(64.8, 104, 38.7, 1), row(-65, -27, 51.6, -1), row(64.8, 104, 51.6, -1);
+  const props = buildProps(scene, { kit, sign, plant, stool, H, boat, shadeTree, bench, bobbing, town, lampAt });
+  row(HAM.tay, -25.4, 38.7, 1), row(64.8, HAM.dong, 38.7, 1), row(HAM.tay, -27, 51.6, -1), row(64.8, HAM.dong, 51.6, -1);
   kit.flush(false);
   row(-59.6, -20.6, 2.2, -1);
-  row(41.6, 82, 2.2, -1);
+  row(41.6, HAM.dong, 2.2, -1);
   box(M.beTong, 14, -2.4, KENH.rail - 24.4, 190, 2.6, 0.5);
   box(dye("matte", "#7d9a58"), 14, -0.1, KENH.rail - 28, 190, 0.2, 7);
-  row(-65, 92, KENH.rail - 27.5, 1);
+  row(-65, HAM.dong, KENH.rail - 27.5, 1), row(81, 98, KENH.rail - 27.5, 1);
   for (let i = 0; i < 12; i++) palm(-44 + i * 11 + R(2, -2), KENH.rail - 25.4, R(7, 5), R(0.12, -0.12));
   kit.flush(false);
+  const skyline = buildSkyline(scene, { kit, sign, H, lampAt });
   xeCo();
 
-  return Object.assign(api, { update, town });
+  return Object.assign(api, { update, town, skyline });
 }

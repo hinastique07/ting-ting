@@ -668,6 +668,7 @@ const World = (() => {
   const hitPoint = new THREE.Vector3();
   const middle = new THREE.Vector2();
   function pick(point = middle) {
+    if (me.ride) return null; // đang ngồi đu hay nằm võng thì khỏi bấm gì khác
     ray.setFromCamera(point, camera);
     let best = null, near = 3.1;
     for (const t of things) {
@@ -725,12 +726,12 @@ const World = (() => {
     for (const b of solids) if (b.max.y > top && b.max.y <= Math.min(me.y + 0.2, CLIMB) && x + 0.12 > b.min.x && x - 0.12 < b.max.x && z + 0.12 > b.min.z && z - 0.12 < b.max.z) top = b.max.y;
     return top;
   }
-  // ---------- Trò chơi ngồi lên được: xích đu, cầu trượt ----------
+  // ---------- Trò chơi ngồi lên được: xích đu, cầu trượt, võng ----------
   const TOWN = alley.street.town.out;
-  function ride(kind) {
+  function ride(kind, seat = 0) {
     if (me.ride || me.fall || mode !== "walk") return;
     sit(false);
-    Object.assign(me, { ride: { kind, t: 0 }, fixed: true, yaw: Math.PI, pitch: 0, vx: 0, vz: 0, y: 0, vy: 0, lift: 0 });
+    Object.assign(me, { ride: { kind, seat, t: 0 }, fixed: true, yaw: kind === "vong" ? 0 : Math.PI, pitch: 0, vx: 0, vz: 0, y: 0, vy: 0, lift: 0 });
     if (kind === "xichdu") TOWN.moving.swings[0].push = 0.3;
   }
   function getOff([x, z]) {
@@ -744,6 +745,13 @@ const World = (() => {
       s.push = Math.max(0.12, Math.min(0.85, s.push + (ahead ? dt * 0.2 : 0)));
       Object.assign(me, { x: s.x, z: s.z - Math.sin(a) * 1.9, eye: 2.5 - Math.cos(a) * 1.98 + 0.74, sway: -a * 0.55 });
       if (back && r.t > 0.5) getOff([s.x, s.z + 1.6]);
+      return;
+    }
+    if (r.kind === "vong") {
+      // Nằm ngửa trên võng, đầu quay về phía quán. W hoặc S là nhún cho võng đưa
+      const s = TOWN.moving.hammocks[r.seat], a = s.g.rotation.z;
+      s.push = Math.max(0.07, Math.min(0.5, s.push + (ahead || back ? dt * 0.16 : 0)));
+      Object.assign(me, { x: s.x + Math.sin(a) * 0.55, z: s.z + 0.62, eye: 1.42 - Math.cos(a) * 0.52, sway: a * 0.8 });
       return;
     }
     // Cầu trượt: leo thang, ngồi xuống, rồi tuột
@@ -771,6 +779,10 @@ const World = (() => {
   }
   function jump() {
     if (me.ride?.kind === "xichdu") return getOff([TOWN.moving.swings[0].x, 62]);
+    if (me.ride?.kind === "vong") {
+      const { x, z } = TOWN.moving.hammocks[me.ride.seat];
+      return getOff([[x - 0.9, z - 0.9], [x + 0.9, z - 0.9], [x, z - 1.9], [x, z + 1.9]].find(([a, b]) => !blocked(a, b)) ?? [x, z - 2.2]);
+    }
     if (me.fixed || me.fall || mode !== "walk" || me.vy || me.y > floorAt(me.x, me.z) + 0.01) return;
     if (me.low) return void sit(false); // đang ngồi thì phím nhảy là đứng dậy
     me.vy = 3.9;

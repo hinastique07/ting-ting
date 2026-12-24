@@ -241,6 +241,18 @@ const Sound = (() => {
         hiss(bus.bell, { at: at + wait, hz: 1500, to: 800, q: 1.2, vol: 0.18, attack: 0.008, decay: 0.12 });
       }
     },
+    // Tàu chạy ngang: ì ầm từ xa lại gần, bánh sắt gõ mối ray từng cặp
+    train(at) {
+      hiss(bus.effects, { at, type: "lowpass", hz: 210, to: 320, vol: 0.5, attack: 2, hold: 1.8, decay: 2.4 });
+      for (let i = 0; i < 9; i++) for (const w of [0, 0.13]) tone(bus.effects, { at: at + 0.9 + i * 0.52 + w, hz: 105, to: 60, vol: 0.2 * Math.sin(((i + 1) / 10) * Math.PI), decay: 0.09 });
+      tone(bus.bell, { at: at + 0.4, hz: 392, vol: 0.09, attack: 0.05, hold: 0.7, decay: 0.25 });
+      tone(bus.bell, { at: at + 0.4, hz: 494, vol: 0.08, attack: 0.05, hold: 0.7, decay: 0.25 });
+    },
+    meo(at) {
+      tone(bus.bell, { at, hz: between(560, 640), to: 880, type: "sawtooth", filters: [filter("bandpass", 1300, 2.2)], vol: 0.16, attack: 0.05, hold: 0.06, decay: 0.12 });
+      tone(bus.bell, { at: at + 0.16, hz: 870, to: 520, type: "sawtooth", filters: [filter("bandpass", 1100, 2)], vol: 0.18, attack: 0.02, hold: 0.1, decay: 0.24 });
+      for (let i = 0; i < 16; i++) hiss(bus.effects, { at: at + 0.7 + i * 0.07, type: "lowpass", hz: 230, vol: i % 8 < 5 ? 0.16 : 0.07, attack: 0.012, decay: 0.045 });
+    },
     // Huýt sáo gọi Abi
     whistle(at) {
       tone(bus.effects, { at, hz: 1250, to: 2150, vol: 0.2, attack: 0.03, hold: 0.09, decay: 0.09 });

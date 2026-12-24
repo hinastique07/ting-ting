@@ -495,5 +495,5 @@ function buildTown(scene, { kit, sign, tree, stool, plant, motorbike, H, shop, b
   }
   const gate = (out.gate = new THREE.Box3(new THREE.Vector3(TIEM.door - 0.95, 0, TIEM.z1 - 0.16), new THREE.Vector3(TIEM.door + 0.95, 2.3, TIEM.z1 - 0.1)));
   kit.solids.push(gate);
-  return { ...out, update, out };
+  return { ...out, update, out, bicycle };
 }

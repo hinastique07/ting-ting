@@ -19,9 +19,8 @@ function buildAlley(scene) {
 
   // facing: hướng mặt chữ quay về. lit: hộp đèn, tối tới thì sáng
   // hand: chữ viết tay, mỗi chữ cái nghiêng ngả một chút
-  function sign(lines, x, y, z, w, h, facing, { bg = "#b8323a", fg = "#ffe08a", lit = true, frame = lit, parent = scene, tilt = 0, weight = 900, hand = false, art } = {}) {
-    const k = w < 1 ? 420 : 150;
-    const map = texture(Math.round(w * k), Math.round(h * k), (c, cw, ch) => {
+  function sign(lines, x, y, z, w, h, facing, { bg = "#b8323a", fg = "#ffe08a", lit = true, frame = lit, parent = scene, tilt = 0, weight = 900, hand = false, art, sharp = w < 1 ? 420 : 150 } = {}) {
+    const map = texture(Math.round(w * sharp), Math.round(h * sharp), (c, cw, ch) => {
       if (bg !== "transparent") {
         const g = c.createLinearGradient(0, 0, 0, ch);
         g.addColorStop(0, bg);
@@ -575,18 +574,6 @@ function buildAlley(scene) {
       ball(M.den1, x, 4.68, 37.6, 0.16);
     }
     for (const facing of [PI, 0]) sign([["KHU PHỐ VĂN HÓA", 1], ["HẺM 417", 2]], 0, 4.05, 37.6 + (facing ? -0.17 : 0.17), 4.3, 1.1, facing);
-    // Nhà cao tầng phía xa
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * PI * 2 + 0.1, r = 84 + (i % 4) * 5, h = 16 + ((i * 7) % 11) * 3, w = 8 + (i % 3) * 2.5;
-      let x = Math.sin(a) * r, z = 30 + Math.cos(a) * r;
-      if (z > -44 && z < 2) z = z > -20 ? 6 : -48; // chừa con kênh ra
-      box(dye("matte", ["#8fa1b0", "#a9a3a6", "#b9ab98", "#8c9aa2"][i % 4]), x, 0, z, w, h, w, { ry: a });
-      for (let y = 5; y < h - 2; y += 2.6) for (const d of [-0.28, 0, 0.28]) if (paint() < 0.72) {
-        const s = w / 2 + 0.06;
-        add({ base: WINDOWS[(i + (y | 0)) % 4], color: "#ffffff", size: 0 }, new THREE.PlaneGeometry(w * 0.19, 1.3), place(x - Math.sin(a) * s + Math.cos(a) * d * w, y, z - Math.cos(a) * s - Math.sin(a) * d * w, 0, a + PI));
-      }
-    }
-
   }
 
   // ---------- Quán cà phê Vy ----------
