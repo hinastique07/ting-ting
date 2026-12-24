@@ -128,20 +128,24 @@ const People = (() => {
     return t;
   }
 
-  const STRIPES = [-0.027, -0.009, 0.009, 0.027]; // bốn sọc trên vai và tay áo hàng chợ
+  // Vị trí các sọc trên vai áo đấu, nằm đều hai bên đường giữa vai
+  const stripesOf = ({ stripes = 0 }) => Array.from({ length: stripes }, (_, i) => (i - (stripes - 1) / 2) * 0.018);
   const shape = (c, color, points) => {
     c.fillStyle = color;
     c.beginPath();
     points.forEach(([x, y]) => c.lineTo(x, y));
     c.fill();
   };
-  // Hàng chợ: hãng áo dư một sọc, biểu tượng nhà tài trợ méo thành hình thoi
-  function fakeBrands(c, ink, shirt) {
-    for (let i = 0; i < 4; i++) {
+  // Dấu hãng áo: ba sọc là hàng thật, bốn sọc là hàng chợ
+  function bars(c, ink, n) {
+    for (let i = 0; i < n; i++) {
       const x = 140 + i * 15, top = 176 - i * 11;
       shape(c, ink, [[x, top], [x + 10, top - 6], [x + 10 + (192 - top) * 0.5, 192], [x + (192 - top) * 0.5, 192]]);
     }
-    // Hình thoi bo góc, bên trong là ngọn lửa xoáy
+  }
+  // Nhà tài trợ hàng chợ: hình thoi bo góc, bên trong là ngọn lửa xoáy
+  function sponsor(c, ink, shirt) {
+    c.fillStyle = ink;
     c.save();
     c.translate(256, 262);
     c.rotate(Math.PI / 4);
@@ -228,42 +232,118 @@ const People = (() => {
     c.restore();
   }
 
-  // Áo đấu quấn quanh thân: một phần tư đầu tấm vải là trước ngực, ba phần tư là sau lưng
-  function jerseyMap({ shirt, jersey: { front, back, ink, trim, stripe, polo } }) {
+  // Huy hiệu AFA vẽ tay: ba sao, dải cờ, khiên vàng chữ AFA, hai nhánh lá
+  function afaCrest(c, x, y) {
+    const [gold, sky, dark] = ["#c9a13b", "#6fb4e4", "#14161c"];
+    c.save();
+    c.translate(x, y);
+    for (const [a, b, r] of [[-17, -41, 6.5], [0, -47, 8], [17, -41, 6.5]])
+      shape(c, gold, Array.from({ length: 10 }, (_, i) => [a + Math.sin((i * Math.PI) / 5) * (i % 2 ? r * 0.42 : r), b - Math.cos((i * Math.PI) / 5) * (i % 2 ? r * 0.42 : r)]));
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) {
+      const t = 0.25 + i * 0.27;
+      c.fillStyle = gold;
+      c.beginPath();
+      c.ellipse(s * Math.cos(t) * 31, 4 + Math.sin(t) * 31, 6.5, 2.8, s * (t - 1.2), 0, 7);
+      c.fill();
+    }
+    shape(c, gold, [[-28, -34], [28, -34], [28, -30], [25, -30], [25, -16], [28, -16], [28, -12], [-28, -12], [-28, -16], [-25, -16], [-25, -30], [-28, -30]]);
+    shape(c, sky, [[-24, -29], [24, -29], [24, -17], [-24, -17]]);
+    shape(c, "#ffffff", [[-24, -25], [24, -25], [24, -21], [-24, -21]]);
+    c.fillStyle = gold;
+    c.beginPath();
+    c.moveTo(-25, -12);
+    c.lineTo(25, -12);
+    c.lineTo(25, 14);
+    c.quadraticCurveTo(23, 27, 0, 33);
+    c.quadraticCurveTo(-23, 27, -25, 14);
+    c.fill();
+    c.fillStyle = dark;
+    c.textBaseline = "middle";
+    c.font = '700 21px Georgia, "Times New Roman", serif';
+    c.fillText("A", -13, 10);
+    c.fillText("A", 13, 10);
+    c.font = '700 27px Georgia, "Times New Roman", serif';
+    c.fillText("F", 0, 5);
+    c.restore();
+  }
+  // Logo T1: cánh bốn nấc nối vào chữ T, rồi tới số 1
+  function t1Logo(c, x, y, k) {
+    const red = "#e2012d";
+    c.save();
+    c.translate(x, y);
+    c.scale(k, k);
+    c.translate(-82, -35);
+    shape(c, red, [[0, 0], [122, 0], [116, 9], [11, 9]]);
+    shape(c, red, [[18, 14], [96, 14], [90, 23], [27, 23]]);
+    shape(c, red, [[34, 28], [88, 28], [82, 37], [43, 37]]);
+    shape(c, red, [[50, 42], [79, 42], [73, 51], [59, 51]]);
+    shape(c, red, [[94, 0], [122, 0], [84, 61], [70, 70], [64, 53]]);
+    shape(c, red, [[128, 9], [141, 0], [165, 0], [126, 61], [112, 70], [106, 54], [131, 15], [122, 15]]);
+    c.restore();
+  }
+
+  // Mỗi mẫu áo một cách vẽ, trên tấm vải 1024 x 640: giữa ngực ở x = 256, giữa lưng ở x = 768
+  const KITS = {
+    // Áo MU hàng chợ của bác chủ trọ: bốn sọc, nhà tài trợ sai chính tả
+    mu(c, { ink, back }, shirt, print) {
+      bars(c, ink, 4);
+      sponsor(c, ink, shirt);
+      crest(c, 352, 172);
+      print("Snapdragông", 256, 350, 41);
+      print(back[0], 768, 210, 78);
+      print(back[1], 768, 440, 240);
+    },
+    // Áo sân nhà Argentina 2022
+    argentina(c, { ink, back }, shirt, print) {
+      c.fillStyle = "#74b6e6";
+      for (const [x, w] of [[146, 74], [292, 74], [660, 68], [742, 10], [784, 10], [808, 68]]) c.fillRect(x, 0, w, 640);
+      bars(c, ink, 3);
+      afaCrest(c, 350, 176);
+      print("10", 256, 318, 104);
+      // Tên nằm thấp hơn áo thật để tóc dài không che mất
+      print(back[0], 768, 322, 62);
+      print(back[1], 768, 520, 210);
+    },
+    // Áo thi đấu T1 2024: hai mảng đỏ bên hông
+    t1(c, { back }, shirt, print) {
+      const red = "#d9152f";
+      for (const x of [0, 512, 1024]) {
+        c.strokeStyle = c.fillStyle = red;
+        c.beginPath();
+        c.moveTo(x - 14, 150);
+        c.bezierCurveTo(x - 60, 300, x - 95, 420, x - 100, 640);
+        c.lineTo(x + 100, 640);
+        c.bezierCurveTo(x + 95, 420, x + 60, 300, x + 14, 150);
+        c.fill();
+        c.lineWidth = 3;
+        for (const s of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(x + s * 40, 110);
+          c.bezierCurveTo(x + s * 85, 300, x + s * 120, 420, x + s * 126, 640);
+          c.stroke();
+        }
+      }
+      t1Logo(c, 322, 196, 0.64);
+      t1Logo(c, 768, 118, 0.3);
+      print(back[0], 768, 222, 84);
+    },
+  };
+  // Áo đấu quấn quanh thân. Vẽ nét gấp đôi để huy hiệu nhìn gần vẫn rõ
+  function jerseyMap({ shirt, jersey }) {
     const cv = document.createElement("canvas");
-    const fine = polo ? 2 : 1; // áo có huy hiệu thì vẽ nét gấp đôi
-    cv.width = 1024 * fine;
-    cv.height = 640 * fine;
+    cv.width = 2048;
+    cv.height = 1280;
     const c = cv.getContext("2d");
-    c.scale(fine, fine);
+    c.scale(2, 2);
     c.fillStyle = shirt;
     c.fillRect(0, 0, 1024, 640);
-    c.fillStyle = stripe;
-    if (stripe) for (let x = 32; x < 1024; x += 128) c.fillRect(x, 0, 64, 640);
-    c.fillStyle = trim;
-    c.fillRect(0, 618, 1024, 22);
     c.textAlign = "center";
-    c.fillStyle = ink;
-    c.strokeStyle = shirt;
-    c.lineWidth = 16;
-    c.lineJoin = "round";
-    const print = (text, x, y, size) => {
+    KITS[jersey.kit](c, jersey, shirt, (text, x, y, size) => {
       c.font = `900 ${size}px "Segoe UI", system-ui, sans-serif`;
-      c.strokeText(text, x, y, 330);
-      c.fillText(text, x, y, 330);
-    };
-    if (polo) {
-      fakeBrands(c, ink, shirt);
-      crest(c, 352, 172);
-      c.strokeStyle = shirt;
-      c.lineWidth = 1;
-      c.fillStyle = ink;
       c.textBaseline = "alphabetic";
-      print(front, 256, 350, 41);
-      c.lineWidth = 16;
-    } else print(front, 256, 300, 170);
-    print(back[0], 768, 210, 78);
-    print(back[1], 768, 440, 240);
+      c.fillStyle = jersey.ink;
+      c.fillText(text, x, y, 330);
+    });
     const t = new THREE.CanvasTexture(cv);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
@@ -290,7 +370,7 @@ const People = (() => {
     const body = [
       [new THREE.LatheGeometry(line.map(([r, y]) => new THREE.Vector2(r, y)), 20), look.shirt, at(0, 0, 0, { sz: 0.7 })],
       [new THREE.CylinderGeometry(0.046, 0.05, 0.12, 12), look.skin, at(0, 0.53, 0.004)],
-      [new THREE.TorusGeometry(0.056, 0.013, 7, 16), look.apron ? "#cfc9b8" : look.jersey && !look.jersey.polo ? look.jersey.trim : look.shirt, at(0, 0.503, 0.004, { rx: Math.PI / 2, sz: 1 })],
+      [new THREE.TorusGeometry(0.056, 0.013, 7, 16), look.apron ? "#cfc9b8" : look.jersey && look.jersey.kit !== "mu" ? look.jersey.trim : look.shirt, at(0, 0.503, 0.004, { rx: Math.PI / 2, sz: 1 })],
       [orb(0.13), look.pants, at(0, -0.045, 0, { sx: 1.04, sy: 0.62, sz: 0.76 })],
       // Cầu vai: nối thân với hai tay áo cho liền dáng
       [new THREE.CapsuleGeometry(0.061, 0.25, 8, 18), look.shirt, at(0, 0.42, -0.002, { rz: Math.PI / 2, sz: 1.16 })],
@@ -305,13 +385,13 @@ const People = (() => {
       body.push([orb(0.02, 8), look.tie, at(0, 0.45, 0.095)]);
     }
     if (!look.apron && !look.tie && !look.blank && !look.jersey) for (const y of [0.1, 0.2, 0.3, 0.4]) body.push([orb(0.008, 6), "#f4efe4", at(0, y, 0.7 * (y < 0.25 ? 0.137 * slim : 0.156 * slim) + 0.001)]);
-    if (look.jersey?.polo) {
+    if (look.jersey?.kit === "mu") {
       const { trim } = look.jersey;
       body.push([new THREE.CylinderGeometry(0.057, 0.088, 0.046, 24, 1, true, 0.3, Math.PI * 2 - 0.6), look.shirt, at(0, 0.5, 0.004)]);
       body.push([new THREE.CylinderGeometry(0.0785, 0.0885, 0.014, 24, 1, true, 0.3, Math.PI * 2 - 0.6), trim, at(0, 0.4855, 0.004)]);
       body.push([new THREE.TorusGeometry(0.087, 0.0025, 6, 30, Math.PI * 2 - 0.6), "#16161a", at(0, 0.479, 0.004, { rx: Math.PI / 2, rz: Math.PI / 2 + 0.3 })]);
-      for (const z of STRIPES) for (const s of [-1, 1]) body.push([new THREE.CapsuleGeometry(0.0045, 0.072, 4, 8), trim, at(s * 0.12, 0.486 - z * z * 6, z, { rz: s * 1.31 })]);
     }
+    if (look.jersey) for (const z of stripesOf(look.jersey)) for (const s of [-1, 1]) body.push([new THREE.CapsuleGeometry(0.0045, 0.072, 4, 8), look.jersey.trim, at(s * 0.12, 0.486 - z * z * 6, z, { rz: s * 1.31 })]);
     chest.add(bake(body));
     if (look.jersey) {
       const cloth = new THREE.Mesh(lathe(1.015, -Math.PI / 2, Math.PI * 2, 32), rim(new THREE.MeshLambertMaterial({ map: jerseyMap(look) })));
@@ -329,9 +409,9 @@ const People = (() => {
         [new THREE.CylinderGeometry(0.0565, look.long ? 0.046 : 0.056, look.long ? 0.23 : 0.15, 16), look.shirt, at(s * 0.002, look.long ? -0.12 : -0.085, 0)],
         [pill(0.037, 0.17), look.long ? look.shirt : look.skin, at(0, -0.14, 0)],
         ...(look.jersey ? [[new THREE.CylinderGeometry(0.0575, 0.0575, 0.014, 16), look.jersey.trim, at(s * 0.002, -0.155, 0)]] : []),
-        ...(look.jersey?.polo ? [
+        ...(look.jersey?.kit === "mu" ? [
           [new THREE.CylinderGeometry(0.0582, 0.0582, 0.004, 16), "#16161a", at(s * 0.002, -0.155, 0)],
-          ...STRIPES.flatMap((z) => {
+          ...stripesOf(look.jersey).flatMap((z) => {
             const r = Math.sqrt(0.0585 ** 2 - z * z);
             return [
               [new THREE.TorusGeometry(r, 0.0045, 6, 10, Math.PI / 2), look.jersey.trim, at(0, -0.006, z, { ry: s < 0 ? Math.PI : 0 })],

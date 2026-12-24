@@ -75,7 +75,7 @@ HTML, CSS và JavaScript thuần, không cần bước build. Phần 3D dùng th
 ## Nguồn và ghi chú
 
 - [three.js](https://threejs.org) bản r160, giấy phép MIT, nằm trong `three.min.js`.
-- Con hẻm và mọi nhân vật trong game là hư cấu. Áo đấu trong game là áo nhái vẽ cho vui, không liên kết với câu lạc bộ, đội tuyển hay nhãn hàng nào.
+- Con hẻm và mọi nhân vật trong game là hư cấu. Áo đấu của nhân vật do người hâm mộ vẽ lại cho vui. Tên, logo và huy hiệu trên áo thuộc về chủ sở hữu, game không liên kết với câu lạc bộ, đội tuyển hay nhãn hàng nào.
 
 ## Công cụ AI đã dùng
 
