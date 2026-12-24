@@ -113,13 +113,16 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 @media (pointer: coarse) {
   #stick { left: 78px; top: calc(100% - 62px - env(safe-area-inset-bottom)); opacity: 0.65; }
 }
+#jump { display: none; position: absolute; right: 104px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 64px; height: 64px; padding: 0; border: 2px solid rgb(255 255 255 / 0.6); border-radius: 50%; background: rgb(8 20 17 / 0.45); color: #fff; font-weight: 700; touch-action: none; }
+#jump:active { background: var(--den); color: var(--muc); }
+.touch #jump { display: block; }
 #stick i { position: absolute; inset: 32px; border-radius: 50%; background: rgb(255 255 255 / 0.75); }
 
 /* ---------- Khung nói chuyện: mảng chân tường, tấm ảnh dán bên trái ---------- */
 #talk { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: flex-start; gap: 22px; width: min(920px, 100vw - 24px); max-height: calc(100dvh - 32px); padding: 20px 24px 22px; border-radius: 10px; border-top: 4px solid var(--voi); background: #14463d; color: #fff; box-shadow: 0 14px 44px rgb(0 0 0 / 0.45); transform: translateX(-50%); }
 #talk:not([hidden]) { animation: speak 0.22s ease-out; }
 @keyframes speak { from { translate: 0 18px; opacity: 0; } }
-body:has(#talk:not([hidden])) :is(#aim, #use, #keys, #take, #goal, #stick) { visibility: hidden; }
+body:has(#talk:not([hidden])) :is(#aim, #use, #keys, #take, #goal, #stick, #jump) { visibility: hidden; }
 #talk > img { width: 148px; height: 148px; flex: none; margin-top: -52px; border: 6px solid #fbfcf7; border-bottom-width: 18px; box-sizing: content-box; background: var(--voi); object-fit: cover; box-shadow: 0 6px 16px rgb(0 0 0 / 0.4); rotate: -2deg; }
 #talk > div { flex: 1; min-width: 0; max-height: calc(100dvh - 80px); overflow-y: auto; margin: -6px; padding: 6px; }
 #talk h2 { margin: 0 0 2px; font-size: 1.1875rem; font-weight: 700; color: var(--den); }

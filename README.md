@@ -26,6 +26,7 @@ Game có cảnh giả danh công an và ép chuyển tiền. Đoạn đó có n�
 | | Máy tính | Điện thoại |
 |---|---|---|
 | Đi | `W` `A` `S` `D`, giữ `Shift` để chạy | Cần gạt bên trái |
+| Nhảy | Phím cách (`Space`) | Nút Nhảy ở góc phải |
 | Nhìn | Chuột | Vuốt màn hình |
 | Bấm vào đồ vật, nói chuyện | `E` | Nút hiện trên màn hình |
 | Mở, cất điện thoại | `F` | Biểu tượng điện thoại ở góc |

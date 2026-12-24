@@ -78,6 +78,11 @@ function buildAlley(scene) {
     }
     return mesh;
   }
+  const OUT = 1.5; // biển hiệu đứng cách tường chừng này, qua khỏi mép mái hiên nên không bị che
+  // Tay sắt đỡ biển hiệu từ trên tường ra
+  function arms(side, y, z, w) {
+    for (const s of [-1, 1]) for (const [d, r] of [[0.28, 0.02], [0.62, 0.012]]) rod(M.sat, [side * HEDGE, y + d, z + s * (w / 2 - 0.25)], [side * (HEDGE - OUT + 0.08), y + 0.28, z + s * (w / 2 - 0.25)], r);
+  }
   // Hình giống mã QR nhưng không quét được
   const qrArt = (cx, cy, size) => (c, cw, ch) => {
     const s = size * ch, x0 = cx * cw - s / 2, y0 = cy * ch - s / 2, n = 21, u = s / n;
@@ -139,11 +144,18 @@ function buildAlley(scene) {
     }
   }
   function tree(x, z, h, r, flower) {
-    rod(M.nau, [x, -0.1, z], [x + 0.15, h * 0.7, z], 0.13);
-    rod(M.nau, [x + 0.12, h * 0.55, z], [x + r * 0.5, h, z + r * 0.3], 0.07);
-    rod(M.nau, [x + 0.12, h * 0.5, z], [x - r * 0.45, h * 0.95, z - r * 0.3], 0.07);
-    leaves(M.la, x, h + r * 0.25, z, r, r * 0.62, r, Math.round(75 * r), 0.85);
-    if (flower) leaves(M.hoaGiay, x, h + r * 0.45, z, r, r * 0.55, r, Math.round(38 * r), 0.55);
+    const fork = h * 0.62;
+    tube(M.voCay, x, -0.1, z, 0.075 * r, 0.13 * r, fork + 0.14, { sides: 12 });
+    // Lớp lá sẫm bên trong mỗi cụm, để không nhìn xuyên thủng qua tán
+    const inner = dye("leaf", "#b4bfae");
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4 + x, d = i ? r * 0.6 : 0, s = r * (i ? R(0.56, 0.46) : 0.68);
+      const c = [x + Math.cos(a) * d, h + r * (i ? R(0.3, 0.02) : 0.52), z + Math.sin(a) * d];
+      rod(M.voCay, [x, fork - 0.05, z], c, 0.038 * r, 7);
+      leaves(inner, ...c, s * 0.6, s * 0.5, s * 0.6, 34, 0.55);
+      leaves(M.la, ...c, s, s * 0.8, s, Math.round(50 + 60 * s), 0.46);
+      if (flower) leaves(M.hoaGiay, c[0], c[1] + s * 0.12, c[2], s * 1.06, s * 0.82, s * 1.06, Math.round(20 * s) + 6, 0.36);
+    }
   }
   // Xe máy: cắt từng mảnh theo dáng nhìn ngang rồi đùn dày ra
   function motorbike(x, z, color, turn = 0, lean = 0.1) {
@@ -238,7 +250,7 @@ function buildAlley(scene) {
     }
     for (let i = 0; i < pots; i++) plant(f(0.5), z0 + 0.35 + ((len - 0.7) * i) / Math.max(1, pots - 1), 0.62 + paint() * 0.2, ["hoa", "la", "dai"][Math.floor(paint() * 3)], y);
   }
-  function house(side, z0, z1, floors, wallMat, { from = 0, base = M.gachOp, leaf = M.sach, door = "cuon", deck = true, shift = 0, at, wide = Math.min(3, (z1 - z0) * 0.56) } = {}) {
+  function house(side, z0, z1, floors, wallMat, { from = 0, base = M.gachOp, leaf = M.sach, door = "cuon", deck = true, shift = 0, at, clear = [0, 0], wide = Math.min(3, (z1 - z0) * 0.56) } = {}) {
     const mid = (z0 + z1) / 2, len = z1 - z0, top = floors * 3.1;
     const f = (d) => side * (HEDGE - d);
     box(wallMat, side * (HEDGE + 3), from * 3.1, mid, 6, top - from * 3.1, len, { solid: from === 0 });
@@ -247,16 +259,18 @@ function buildAlley(scene) {
     box(wallMat, f(-0.06), top, mid, 0.16, 0.55, len);
     box(M.trangVoi, f(-0.06), top + 0.55, mid, 0.24, 0.07, len + 0.04);
     for (const z of [z0, z1]) box(M.trangVoi, f(0.03), from * 3.1, z + (z === z0 ? 0.09 : -0.09), 0.1, top - from * 3.1, 0.18);
+    // clear: khoảng tường chừa trống ở hai đầu nhà cho cột điện, cửa sổ và ban công dồn vào giữa
+    const a0 = z0 + clear[0], a1 = z1 - clear[1], room = a1 - a0;
     const n = Math.max(1, Math.floor(len / 2.5));
     for (let fl = Math.max(1, from); fl < floors; fl++) {
       const y = fl * 3.1;
       box(M.trangVoi, f(0.05), y - 0.1, mid, 0.14, 0.16, len);
       for (let i = 0; i < n; i++) {
-        const z = z0 + ((i + 0.5) * len) / n;
+        const z = a0 + ((i + 0.5) * room) / n;
         windowAt(side, y + (fl === 1 && deck ? 0.62 : 0.9), z, { kind: i + fl + shift, leaf: (i + fl + shift) % 3 === 2 ? null : leaf, h: 1.35, lintel: !(deck && fl === 1) || true });
-        if ((i + fl + shift) % 2 === 0 && len / n > 2.2 && !(deck && fl === 1)) aircon(side, y + 1, mid); // giữa hai cửa sổ, không lấn qua nhà bên
+        if ((i + fl + shift) % 2 === 0 && room / n > 2.4 && i < n - 1 && !(deck && fl === 1)) aircon(side, y + 1, a0 + ((i + 1) * room) / n); // giữa hai cửa sổ, không lấn qua nhà bên
       }
-      if (deck && fl === 1) balcony(side, y, z0 + 0.3, z1 - 0.3, wallMat, n + 1);
+      if (deck && fl === 1) balcony(side, y, a0 + 0.3, a1 - 0.3, wallMat, n + 1);
     }
     if (from === 0) {
       box(base, f(0.03), 0, mid, 0.09, 0.95, len);
@@ -310,10 +324,10 @@ function buildAlley(scene) {
     house(-1, 17, 23, 2, M.xanh, { from: 1, door: "none", leaf: M.sachVang, deck: false, shift: 1 });
     house(-1, 23, 30, 3, M.hong, { door: "nho", base: M.gachTrang, shift: 1 });
     house(-1, 30, 37, 2, M.lam, { base: M.gachDo, leaf: M.sachVang });
-    house(1, 3, 8, 3, M.lam, { leaf: M.sachVang });
+    house(1, 3, 8, 3, M.lam, { leaf: M.sachVang, clear: [0, 0.75] });
     house(1, 8, 15, 2, M.kem, { from: 1, deck: false, shift: 2 });
-    house(1, 15, 21.5, 3, M.hong, { from: 1, leaf: M.sachVang });
-    house(1, 21.5, 27, 2, M.vang, { door: "nho", base: M.gachDo });
+    house(1, 15, 21.5, 3, M.hong, { from: 1, leaf: M.sachVang, clear: [0, 0.75] });
+    house(1, 21.5, 27, 2, M.vang, { door: "nho", base: M.gachDo, clear: [0.75, 0] });
 
     // Dãy phòng trọ 01, 02, 03 cạnh phòng của bạn
     [11.2, 13.4, 15.6].forEach((z, i) => {
@@ -335,8 +349,8 @@ function buildAlley(scene) {
     box(M.vang, HEDGE + 0.12, 0, 32, 0.24, 2.4, 10, { solid: true });
     box(M.gachDo, HEDGE - 0.02, 0, 32, 0.07, 0.8, 10);
     box(M.trangVoi, HEDGE + 0.12, 2.4, 32, 0.34, 0.09, 10);
-    leaves(M.la, HEDGE + 0.15, 2.75, 29.3, 0.7, 0.6, 2.1, 190, 0.42);
-    leaves(M.hoaGiay, HEDGE + 0.05, 2.75, 29.3, 0.75, 0.62, 2.15, 260, 0.27);
+    leaves(M.la, HEDGE + 0.15, 2.75, 28.95, 0.7, 0.6, 1.75, 170, 0.42);
+    leaves(M.hoaGiay, HEDGE + 0.05, 2.75, 28.95, 0.75, 0.62, 1.8, 225, 0.27);
     leaves(M.la, HEDGE - 0.02, 2.2, 29.2, 0.22, 0.5, 0.6, 46, 0.3);
     leaves(M.hoaGiay, HEDGE - 0.1, 2.15, 29.2, 0.26, 0.55, 0.65, 42, 0.24);
     tree(5.6, 33.4, 4.6, 2.3);
@@ -384,7 +398,7 @@ function buildAlley(scene) {
     }
 
     // Trước nhà bác chủ trọ
-    sign([["PHÒNG TRỌ", 1], ["CHO THUÊ", 1]], -HEDGE + 0.92, 3.5, 27.6, 1.7, 0.7, EAST, { bg: "#1f5f54", fg: "#f3e6b8" });
+    sign([["PHÒNG TRỌ", 1], ["CHO THUÊ", 1]], -HEDGE + 0.96, 2.93, 27.6, 1.8, 0.66, EAST, { bg: "#1f5f54", fg: "#f3e6b8" });
     table(-1.75, 26.7, 0.5, 0.45, M.go);
     tube(M.trang, -1.8, 0.485, 26.7, 0.07, 0.055, 0.1);
     rod(M.trang, [-1.73, 0.55, 26.7], [-1.66, 0.58, 26.7], 0.012);
@@ -415,21 +429,23 @@ function buildAlley(scene) {
       }
     });
     // Tiệm sửa xe
-    sign([["SỬA XE", 1.2], ["BƠM VÁ", 1]], -HEDGE + 0.92, 3.5, 6.35, 1.9, 0.72, EAST, { bg: "#2b5fa8", fg: "#ffffff" });
+    sign([["SỬA XE", 1.2], ["BƠM VÁ", 1]], -HEDGE + OUT, 2.93, 6.35, 2.3, 0.72, EAST, { bg: "#2b5fa8", fg: "#ffffff" });
+    arms(-1, 2.93, 6.35, 2.3);
     box(M.do, -1.95, 0, 8.15, 0.5, 0.46, 0.4, { solid: true });
     box(M.sat, -1.95, 0.46, 8.15, 0.44, 0.05, 0.34);
     for (let i = 0; i < 3; i++) add(M.than, new THREE.TorusGeometry(0.24, 0.055, 8, 22), place(-1.98, 0.06 + i * 0.11, 8.9, PI / 2));
     wall(-1.98, 0, 8.9, 0.5, 0.4, 0.5);
     add(M.than, new THREE.TorusGeometry(0.24, 0.055, 8, 22), place(-HEDGE + 0.16, 1.5, 9.2, 0, PI / 2));
-    // Biển vẫy nhô ra hẻm, treo đúng khe hở giữa hai ban công
+    // Biển vẫy nhô hẳn ra ngoài lan can, tay sắt đi qua khe hở giữa hai ban công
+    const FAR = 1.24;
     const flag = (text, side, y, z, bg, fg) => {
-      for (const facing of [0, PI]) sign([...text].map((l) => [l, 1]), side * (HEDGE - 0.62), y, z + (facing ? -0.075 : 0.075), 0.62, 1.5, facing, { bg, fg, frame: false });
-      box(M.sat, side * (HEDGE - 0.62), y - 0.78, z, 0.68, 1.56, 0.13);
-      for (const dy of [-0.5, 0.5]) rod(M.sat, [side * HEDGE, y + dy, z], [side * (HEDGE - 0.3), y + dy, z], 0.02);
+      for (const facing of [0, PI]) sign([...text].map((l) => [l, 1]), side * (HEDGE - FAR), y, z + (facing ? -0.075 : 0.075), 0.62, 1.5, facing, { bg, fg, frame: false });
+      box(M.sat, side * (HEDGE - FAR), y - 0.78, z, 0.68, 1.56, 0.13);
+      for (const dy of [-0.5, 0.5]) rod(M.sat, [side * HEDGE, y + dy, z], [side * (HEDGE - FAR + 0.33), y + dy, z], 0.02);
     };
-    flag(["GIẶT", "ỦI"], 1, 4.2, 3.12, "#2f8f7c", "#ffffff");
-    flag(["CẮT", "TÓC"], -1, 4.3, 30, "#c93a40", "#fff3cf");
-    flag(["IN", "PHOTO"], 1, 4.2, 26.87, "#eab63a", "#5a1d18");
+    flag(["GIẶT", "ỦI"], 1, 4.9, 3.12, "#2f8f7c", "#ffffff");
+    flag(["CẮT", "TÓC"], -1, 4.9, 30, "#c93a40", "#fff3cf");
+    flag(["IN", "PHOTO"], 1, 4.9, 26.87, "#eab63a", "#5a1d18");
 
     // Dây phơi đồ
     const LINE = 20.6;
@@ -537,7 +553,8 @@ function buildAlley(scene) {
     box(M.den1, HEDGE + 1.1, 2.8, mid, 0.09, 0.05, 1.3);
     kit.shade = 1;
     box(M.tonXanh, HEDGE - 0.62, 2.72, mid, 1.35, 0.03, z1 - z0 + 0.5, { rz: 0.2 });
-    sign([["TẠP HÓA CÔ BA", 1.5], ["gạo, mì, nước đá, thẻ cào", 0.8, "#7a1f1f"]], HEDGE - 0.92, 3.5, mid, 3.5, 0.74, WEST, { bg: "#eab63a", fg: "#8a1f22" });
+    sign([["TẠP HÓA CÔ BA", 1.5], ["gạo, mì, nước đá, thẻ cào", 0.8, "#7a1f1f"]], HEDGE - OUT, 2.95, mid, 3.4, 0.74, WEST, { bg: "#eab63a", fg: "#8a1f22" });
+    arms(1, 2.95, mid, 3.4);
     for (const [z, m] of [[16.85, M.do], [16.85, M.vangTuoi]]) box(m, HEDGE - 0.24, m === M.do ? 0 : 0.3, z, 0.36, 0.28, 0.42);
     // Bao gạo
     ball(M.giay, HEDGE - 0.22, 0.2, 19.62, 0.2, 1.05, 0.8, 0.95);
@@ -651,7 +668,8 @@ function buildAlley(scene) {
     kit.shade = 1;
     box(M.goToi, HEDGE, 2.7, 11.5, 0.22, 0.32, 7);
     for (const z of [8.12, 14.88]) box(M.goToi, HEDGE, 0, z, 0.2, 2.75, 0.2);
-    sign([["CÀ PHÊ VY", 2], ["Phin, sữa đá, bạc xỉu", 1, "#f3c27a"]], HEDGE - 0.17, 3.5, 11.5, 5, 0.92, WEST, { bg: "#33241c", fg: "#ffe3a3" });
+    sign([["CÀ PHÊ VY", 2], ["Phin, sữa đá, bạc xỉu", 1, "#f3c27a"]], HEDGE - OUT - 0.05, 2.97, 11.5, 4.4, 0.8, WEST, { bg: "#33241c", fg: "#ffe3a3" });
+    arms(1, 2.97, 11.5, 4.4);
     // Mái hiên vải sọc
     for (let i = 0; i < 14; i++) box(i % 2 ? dye("cloth", "#f3ede0") : dye("cloth", "#2c7a6c"), HEDGE - 0.66, 2.74, 8.28 + i * 0.4955, 1.45, 0.018, 0.4955, { rz: 0.24 }), box(i % 2 ? dye("cloth", "#f3ede0") : dye("cloth", "#2c7a6c"), HEDGE - 1.36, 2.4, 8.28 + i * 0.4955, 0.014, 0.17, 0.4955);
 
@@ -708,6 +726,15 @@ function buildAlley(scene) {
       tube(M.nau, x + 0.12, 0.64, z, 0.034, 0.03, 0.07);
       tube(M.trang, x - 0.14, 0.635, z + 0.08, 0.05, 0.05, 0.1), rod(M.goSang, [x - 0.14, 0.7, z + 0.08], [x - 0.17, 0.86, z + 0.06], 0.006, 5);
     }
+    // Cửa kính lùa, đang mở: hai cánh dạt về hai bên
+    for (const [z, s] of [[8.98, 1], [14.02, -1]]) {
+      for (const [y, t] of [[0, 0.12], [2.62, 0.08]]) box(M.than, HEDGE, y, z, 0.06, t, 1.5);
+      for (const e of [-0.72, 0.72]) box(M.than, HEDGE, 0, z + e, 0.06, 2.7, 0.06);
+      box(M.canhKinh, HEDGE, 0.12, z, 0.012, 2.5, 1.38);
+      rod(M.inox, [HEDGE - 0.06, 0.95, z + s * 0.6], [HEDGE - 0.06, 1.45, z + s * 0.6], 0.014);
+      wall(HEDGE, 0, z, 0.08, 2.7, 1.5);
+    }
+    for (const z of [8.98, 14.02]) sign([["CÀ PHÊ VY", 1.3], ["có máy lạnh, có wifi", 0.7]], HEDGE - 0.012, 1.62, z, 0.9, 0.3, WEST, { bg: "#24695d", fg: "#fff6dc", lit: false });
     plant(2.85, 14.45, 1.25, "la");
     plant(2.8, 8.5, 1.1, "dai");
     // Bàn thờ nhỏ dưới đất ở góc quán
@@ -790,8 +817,10 @@ function buildAlley(scene) {
       ball(low ? dye("matte", "#d87f93") : dye("matte", "#5f8bbb"), bx - 0.1, y + 0.28, 18.5, 0.26, 0.26, 1.2, 0.8);
     }
     for (const [a, z] of [[-0.5, 17.15], [0.5, 17.15], [-0.5, 19.25], [0.5, 19.25]]) box(M.goToi, bx + a, 0, z, 0.07, 2.15, 0.07);
-    box(M.goToi, bx + 0.5, 1.92, 18.05, 0.05, 0.05, 1.8);
-    for (const y of [0.62, 0.95, 1.28]) box(M.goToi, bx + 0.52, y, 19.05, 0.05, 0.05, 0.4);
+    for (const y of [1.88, 2.06]) box(M.goToi, bx + 0.5, y, 17.98, 0.05, 0.05, 1.7); // lan can tầng trên
+    // Thang: hai thanh dọc, thanh ngoài mượn luôn chân giường, năm bậc nằm giữa
+    box(M.goToi, bx + 0.52, 0, 18.82, 0.06, 2.15, 0.06);
+    for (let i = 0; i < 5; i++) box(M.go, bx + 0.53, 0.28 + i * 0.29, 19.03, 0.07, 0.045, 0.4);
     wall(bx, 0, 18.15, 1.12, 1.9, 2.3);
     // Ba lô dưới chân giường
     ball(dye("matte", "#3f6b57"), bx + 0.38, 0.24, 19.62, 0.2, 1.2, 0.95, 0.75);

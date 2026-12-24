@@ -189,6 +189,9 @@ const Sound = (() => {
       hiss(bus.effects, { at, type: "lowpass", hz: between(350, 550), vol: 0.4 * heavy, attack: 0.004, decay: between(0.08, 0.12), pan });
       hiss(bus.effects, { at: at + between(0.03, 0.06), hz: between(1000, 2200), vol: 0.18 * heavy, attack: 0.012, decay: between(0.08, 0.16), pan });
     },
+    jump(at) {
+      hiss(bus.effects, { at, type: "bandpass", hz: 900, vol: 0.12, attack: 0.02, decay: 0.12 });
+    },
     // Nước vào ly: ly càng đầy tiếng càng cao, kèm bọt lụp bụp.
     pour(at) {
       hiss(bus.effects, { at, hz: 480, to: 1300, q: 2.5, vol: 0.45, attack: 0.1, hold: 0.7, decay: 0.35 });

@@ -123,7 +123,7 @@ function titleScreen() {
       ${button("quit", "Thoát game")}
       ${installPrompt ? button("install", "Cài lên máy") : ""}
       ${isIphone ? `<p class="small">Muốn cài lên iPhone: bấm nút Chia sẻ của Safari, rồi chọn "Thêm vào MH chính".</p>` : ""}
-      <p class="small">${World.ok ? (isTouch ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "<kbd>WASD</kbd> đi, chuột nhìn, <kbd>E</kbd> bấm, <kbd>F</kbd> mở điện thoại, chuột giữa hiện con trỏ, <kbd>Esc</kbd> tạm dừng.") : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>
+      <p class="small">${World.ok ? (isTouch ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "<kbd>WASD</kbd> đi, <kbd>Cách</kbd> nhảy, chuột nhìn, <kbd>E</kbd> bấm, <kbd>F</kbd> mở điện thoại, chuột giữa hiện con trỏ, <kbd>Esc</kbd> tạm dừng.") : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>
       <p class="small">"Ting ting" là tiếng báo có tiền về tài khoản. Game có cảnh giả danh công an và ép chuyển tiền, đoạn đó có nút bỏ qua.</p></div>
     </section>`,
     "21:00"

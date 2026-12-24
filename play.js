@@ -390,6 +390,10 @@ addEventListener("keydown", (e) => {
   if (code === "KeyF" && !e.repeat) return act("togglePhone");
   if (!canWalk()) return;
   if (code === "KeyE" && !e.repeat) return use();
+  if (code === "Space") {
+    e.preventDefault(); // không thì phím cách bấm luôn cái nút vừa bấm lúc nãy
+    return World.jump();
+  }
   if (code.startsWith("Arrow")) e.preventDefault();
   if (code) World.input.keys.add(code);
 });
@@ -413,6 +417,7 @@ addEventListener("mousemove", (e) => {
   if (canWalk() && (document.pointerLockElement === worldEl || (e.buttons && e.target === worldEl && !isTouch))) World.look(e.movementX * 0.0024 * settings.speed, e.movementY * 0.0024 * settings.speed);
 });
 useEl.addEventListener("click", () => use());
+document.getElementById("jump").addEventListener("pointerdown", () => canWalk() && World.jump());
 
 // ---------- Màn cảm ứng: ngón trái đi, ngón phải nhìn, chạm vào đồ vật để bấm ----------
 

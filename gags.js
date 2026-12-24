@@ -347,7 +347,7 @@ function makeGags(scene, { me, solids, dog, tell, crowd }) {
             if (!loot && Math.abs(p.x) < 2.3 && (it.kind === "bong" || (it.kind === "dep" && Math.random() < 0.6))) (prey = it), (tired = 0), (fetch = false);
           }
         }
-        if (peel.visible && !me.fall && speed > 0.8 && Math.hypot(peel.position.x - me.x, peel.position.z - me.z) < 0.3) {
+        if (peel.visible && !me.fall && me.y < 0.1 && speed > 0.8 && Math.hypot(peel.position.x - me.x, peel.position.z - me.z) < 0.3) {
           me.fall = 2.1;
           peel.visible = false;
           Sound.play("slip");

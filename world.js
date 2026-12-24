@@ -587,7 +587,7 @@ const World = (() => {
 
   // ---------- Đi lại ----------
 
-  const me = { x: -4.9, z: 20.2, yaw: WEST, pitch: 0, bob: 0, eye: 1.52, fixed: false, vx: 0, vz: 0, fall: 0 }; // fall: còn nằm dưới đất bao nhiêu giây
+  const me = { x: -4.9, z: 20.2, yaw: WEST, pitch: 0, bob: 0, eye: 1.52, fixed: false, vx: 0, vz: 0, y: 0, vy: 0, lift: 0, fall: 0 }; // y: chân cách đất bao nhiêu, lift: y đã làm mượt cho máy quay. fall: còn nằm dưới đất bao nhiêu giây
   const input = { keys: new Set(), stick: [0, 0] };
   const door = { open: true, angle: 1.75, leaf: new THREE.Box3(new THREE.Vector3(-HEDGE - 0.98, 0, 22.24), new THREE.Vector3(-HEDGE, 2.15, 22.44)), wall: new THREE.Box3(new THREE.Vector3(-HEDGE - 0.1, 0, 21.3), new THREE.Vector3(-HEDGE + 0.1, 2.15, 22.3)) };
   function setDoor(open) {
@@ -600,14 +600,43 @@ const World = (() => {
   const into = (b, x, z) => Math.max(0, Math.min(x + BODY - b.min.x, b.max.x - x + BODY, z + BODY - b.min.z, b.max.z - z + BODY));
   // Bước được khi không chạm gì, hoặc đang lỡ lún thì bước đó phải làm bớt lún. Xét riêng từng món,
   // nên đứng sát người khác không còn là vé đi xuyên tường.
-  function blocked(x, z, x0 = x, z0 = z) {
+  // foot: chân đang cao tới đâu. Món nào thấp hơn thì bước qua được
+  function blocked(x, z, x0 = x, z0 = z, foot = 0.35) {
     const worse = (now, was) => now > 0 && (now >= was || (x === x0 && z === z0));
-    return solids.some((b) => b.min.y < 1.4 && b.max.y > 0.35 && worse(into(b, x, z), into(b, x0, z0))) ||
+    return solids.some((b) => b.min.y < 1.4 && b.max.y > Math.min(foot, CLIMB) && worse(into(b, x, z), into(b, x0, z0))) ||
       worse(into(door.open ? door.leaf : door.wall, x, z), into(door.open ? door.leaf : door.wall, x0, z0)) || // cửa mở thì cánh cửa nằm trong phòng
       worse(0.62 - Math.hypot(crowd()[0][0] - x, crowd()[0][1] - z), 0.62 - Math.hypot(crowd()[0][0] - x0, crowd()[0][1] - z0)) || // xe bánh mì
       Object.values(cast).some(({ g }) => g.visible && worse(0.42 - Math.hypot(g.position.x - x, g.position.z - z), 0.42 - Math.hypot(g.position.x - x0, g.position.z - z0)));
   }
+  // Nhảy: bật lên, trọng lực kéo xuống, chân chạm món gì thấp thì đứng luôn trên đó
+  const CLIMB = 0.9; // cao hơn mức này thì không leo lên được, khỏi trèo rào ra khỏi xóm
+  const flying = () => me.y > 0 || me.vy > 0;
+  function floorAt(x, z) {
+    let top = 0;
+    for (const b of solids) if (b.max.y > top && b.max.y <= Math.min(me.y + 0.2, CLIMB) && x + 0.12 > b.min.x && x - 0.12 < b.max.x && z + 0.12 > b.min.z && z - 0.12 < b.max.z) top = b.max.y;
+    return top;
+  }
+  function jump() {
+    if (me.fixed || me.fall || mode !== "walk" || me.vy || me.y > floorAt(me.x, me.z) + 0.01) return;
+    me.vy = 3.9;
+    Sound.play("jump");
+  }
+  function rise(dt) {
+    if (flying()) {
+      const down = floorAt(me.x, me.z);
+      me.vy -= 10.5 * dt;
+      me.y += me.vy * dt;
+      if (me.y > 0.98) (me.y = 0.98), (me.vy = Math.min(0, me.vy)); // đụng trần
+      if (me.vy <= 0 && me.y <= down) {
+        if (me.vy < -1.5) Sound.play("step");
+        me.y = down;
+        me.vy = 0;
+      }
+    }
+    me.lift += (me.y - me.lift) * Math.min(1, dt * 24);
+  }
   function walk(dt, free) {
+    rise(dt);
     if (me.fall) free = false;
     const k = free ? input.keys : new Set(), stick = free ? input.stick : [0, 0];
     let side = (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) - (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0) + stick[0];
@@ -620,8 +649,10 @@ const World = (() => {
     me.vz += ((-side * sin - ahead * cos) * speed - me.vz) * ease;
     const going = Math.hypot(me.vx, me.vz);
     if (going < 0.05) return (me.bob += (Math.round(me.bob / Math.PI) * Math.PI - me.bob) * ease);
-    if (!blocked(me.x + me.vx * dt, me.z, me.x, me.z)) me.x += me.vx * dt;
-    if (!blocked(me.x, me.z + me.vz * dt, me.x, me.z)) me.z += me.vz * dt;
+    const foot = flying() ? me.y + 0.2 : 0.35;
+    if (!blocked(me.x + me.vx * dt, me.z, me.x, me.z, foot)) me.x += me.vx * dt;
+    if (!blocked(me.x, me.z + me.vz * dt, me.x, me.z, foot)) me.z += me.vz * dt;
+    if (me.vy || me.y > floorAt(me.x, me.z) + 0.01) return; // đang lơ lửng thì không có tiếng chân
     const before = Math.floor(me.bob / Math.PI);
     me.bob += going * dt * 3.7;
     if (Math.floor(me.bob / Math.PI) !== before) Sound.play("step");
@@ -646,7 +677,7 @@ const World = (() => {
   let gags = null, onGag = () => {};
   function goTo(name) {
     const [x, z, yaw, pitch, eye = 1.52] = SPOTS[name];
-    Object.assign(me, { x, z, yaw, pitch, eye, bob: 0, vx: 0, vz: 0, fall: 0, fixed: name === "quay" });
+    Object.assign(me, { x, z, yaw, pitch, eye, bob: 0, vx: 0, vz: 0, y: 0, vy: 0, lift: 0, fall: 0, fixed: name === "quay" });
     leaveFeast();
     mode = "walk";
     // Sang cảnh khác mà Abi còn kẹt trong nhà người ta thì cho nó về chỗ nằm
@@ -796,7 +827,7 @@ const World = (() => {
         me.pitch += (Math.atan2(headAt.y - (watching === dog ? 0.12 : 0.2) - me.eye + crouch, Math.hypot(dx, dz)) - me.pitch) * Math.min(1, calm * 6);
       }
       crouch += ((watching === dog ? 0.62 : 0) - crouch) * Math.min(1, calm * 6); // chơi với chó thì ngồi xổm xuống
-      camera.position.set(me.x, me.eye - crouch + Math.sin(me.bob) ** 2 * 0.014, me.z); // sin² lên xuống tròn, không nảy cục như |sin|
+      camera.position.set(me.x, me.eye + me.lift - crouch + Math.sin(me.bob) ** 2 * 0.014, me.z); // sin² lên xuống tròn, không nảy cục như |sin|
       camera.rotation.set(me.pitch, me.yaw, 0);
       if (me.fall) {
         // Trượt vỏ chuối: ngã ngửa trong 0,35 giây, nằm ngắm trời, rồi lồm cồm ngồi dậy
@@ -920,7 +951,7 @@ const World = (() => {
 
   return {
     ok: true, scene, camera, me, blocked, input, things, cast, deskPhone, ODDS, KEEPSAKES,
-    warm, quality, thing, movingThing, pick, look, goTo, setTime, setRain, lightsOut, setDoor, walkTo, face, mark, odd, keepsakes, gather, photo, portrait,
+    warm, quality, thing, movingThing, pick, look, jump, goTo, setTime, setRain, lightsOut, setDoor, walkTo, face, mark, odd, keepsakes, gather, photo, portrait,
     get time() { return now; },
     get rain() { return rain; },
     get door() { return door.open; },

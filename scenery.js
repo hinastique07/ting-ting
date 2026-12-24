@@ -293,21 +293,33 @@ const Scenery = (() => {
   });
   // Cửa sổ có rèm: tấm thứ hai chỉ chừa phần kính, để ban đêm sáng đèn đúng chỗ
   function windowMaps(curtain, bright) {
-    const day = texture(128, 160, (c) => {
-      const g = c.createLinearGradient(0, 0, 0, 160);
-      g.addColorStop(0, "#5f7f88");
-      g.addColorStop(1, "#33474e");
-      c.fillStyle = g;
-      c.fillRect(0, 0, 128, 160);
-      for (const s of [0, 1]) for (let i = 0; i < 6; i++) {
-        c.fillStyle = i % 2 ? curtain : bright;
-        c.fillRect(s ? 128 - 8 - i * 8 : i * 8, 0, 8, 160);
+    const day = texture(256, 320, (c) => {
+      c.fillStyle = "#22333a"; // trong nhà tối
+      c.fillRect(0, 0, 256, 320);
+      for (const s of [0, 1]) for (let i = 0; i < 7; i++) {
+        // Nếp rèm: mỗi nếp sáng ở giữa, tối ở hai mép
+        const w = 13, x = s ? 256 - (i + 1) * w : i * w, g = c.createLinearGradient(x, 0, x + w, 0);
+        g.addColorStop(0, `color-mix(in srgb, ${curtain}, #000 38%)`);
+        g.addColorStop(0.5, bright);
+        g.addColorStop(1, `color-mix(in srgb, ${curtain}, #000 38%)`);
+        c.fillStyle = g;
+        c.fillRect(x, 0, w, 320);
       }
-      c.fillStyle = "#ece9df";
-      c.fillRect(60, 0, 8, 160);
-      c.fillRect(0, 50, 128, 6);
-      c.fillStyle = "#3a4744";
-      for (let x = 12; x < 128; x += 15) c.fillRect(x, 0, 2.5, 160);
+      // Mặt kính: trời in lên nửa trên, rồi vệt sáng chéo
+      const sky = c.createLinearGradient(0, 0, 60, 320);
+      sky.addColorStop(0, "rgb(170 212 232 / 0.42)");
+      sky.addColorStop(0.45, "rgb(120 170 194 / 0.2)");
+      sky.addColorStop(1, "rgb(40 70 82 / 0.18)");
+      c.fillStyle = sky;
+      c.fillRect(0, 0, 256, 320);
+      glare(c, 256, 320, 0.36);
+      // Khung nhôm trắng, có mép tối bên dưới cho nổi
+      for (const [x, y, w, h] of [[120, 0, 16, 320], [0, 100, 256, 11], [0, 0, 256, 9], [0, 311, 256, 9], [0, 0, 9, 320], [247, 0, 9, 320]]) {
+        c.fillStyle = "rgb(12 22 26 / 0.45)";
+        c.fillRect(x + 3, y + 4, w, h);
+        c.fillStyle = "#ece9df";
+        c.fillRect(x, y, w, h);
+      }
     });
     const night = texture(128, 160, (c) => {
       const g = c.createRadialGradient(64, 60, 6, 64, 80, 105);
@@ -321,9 +333,26 @@ const Scenery = (() => {
       c.fillStyle = "#1c130b";
       c.fillRect(60, 0, 8, 160);
       c.fillRect(0, 50, 128, 6);
-      for (let x = 12; x < 128; x += 15) c.fillRect(x, 0, 2.5, 160);
+      c.strokeStyle = "#1c130b";
+      c.lineWidth = 9;
+      c.strokeRect(0, 0, 128, 160);
     });
     return [day, night];
+  }
+  // Vệt sáng chéo trên mặt kính, mỗi ô kính một đôi: một vệt to, một vệt nhỏ
+  function glare(c, w, h, power) {
+    for (const [x, wide] of [[0.1, 0.13], [0.29, 0.035], [0.62, 0.15], [0.83, 0.04]]) {
+      const g = c.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, `rgb(255 255 255 / ${power})`);
+      g.addColorStop(1, `rgb(255 255 255 / ${power * 0.15})`);
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo((x + 0.2) * w, 0);
+      c.lineTo((x + 0.2 + wide) * w, 0);
+      c.lineTo((x + wide - 0.08) * w, h);
+      c.lineTo((x - 0.08) * w, h);
+      c.fill();
+    }
   }
   // Lá và hoa giấy: vẽ một chùm trên nền trong suốt
   const clump = (colors, wide, n) =>
@@ -354,6 +383,11 @@ const Scenery = (() => {
   // Một "món sơn" = chất liệu gốc + màu. Nhiều màu dùng chung một chất liệu nên máy vẽ nhanh.
 
   // Hoa giấy: mỗi bông ba cánh tròn, nhụy sáng ở giữa
+  const pane = texture(256, 512, (c) => {
+    c.fillStyle = "rgb(190 222 228 / 0.2)";
+    c.fillRect(0, 0, 256, 512);
+    glare(c, 256, 512, 0.34);
+  });
   const blooms = texture(128, 128, (c) => {
     for (let i = 0; i < 11; i++) {
       const a = i * 2.4, r = Math.sqrt(i / 11) * 48, s = R(15, 11), turn = paint() * 7;
@@ -387,11 +421,12 @@ const Scenery = (() => {
     gloss: shiny(null, 0.32),
     metal: shiny(null, 0.34, { metalness: 0.8, envMapIntensity: 1.2 }),
     glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, transparent: true, opacity: 0.26, envMapIntensity: 1.1, depthWrite: false }),
+    pane: new THREE.MeshStandardMaterial({ map: pane, vertexColors: true, roughness: 0.06, transparent: true, envMapIntensity: 1.2, depthWrite: false }),
     plaster: rough(plaster), smooth: rough(smooth, { bumpScale: 0.7 }), concrete: rough(concrete), wood: rough(wood), tin: shiny(tin, 0.55, { metalness: 0.35 }),
     ground: shiny(ground, 0.95), road: rough(concrete), cementTile: shiny(cementTile, 0.34), floorTile: shiny(floorTile, 0.3), wallTile: shiny(wallTile, 0.4),
     shutter: shiny(shutter, 0.5, { metalness: 0.35 }), louver: new THREE.MeshLambertMaterial({ map: louver, vertexColors: true }), door: new THREE.MeshLambertMaterial({ map: panelDoor, vertexColors: true }),
     blade: thin(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })),
-    leaf: thin(new THREE.MeshLambertMaterial({ map: clump(["#4f8f3c", "#3b7a35", "#69a748", "#2f6430"], 0.75, 34), alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true })),
+    leaf: thin(new THREE.MeshLambertMaterial({ map: clump(["#4f8f3c", "#3b7a35", "#69a748", "#5b9a41"], 1.15, 46), alphaTest: 0.35, side: THREE.DoubleSide, vertexColors: true })),
     petal: thin(new THREE.MeshLambertMaterial({ map: blooms, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true })),
     lamp: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: "#ffd48a", emissiveIntensity: 0 }),
   };
@@ -407,14 +442,14 @@ const Scenery = (() => {
     ton: dye("tin", "#ffffff", 0.7), tonDo: dye("tin", "#c4573d", 0.7), tonXanh: dye("tin", "#4f8f86", 0.7),
     gachBong: dye("cementTile", "#ffffff", 0.5), gach: dye("floorTile", "#ffffff", 0.45), gachOp: dye("wallTile", "#7fb5a6", 0.7), gachDo: dye("wallTile", "#b06a4e", 0.75), gachTrang: dye("wallTile", "#f3f0e6", 0.55),
     cuaCuon: dye("shutter", "#ffffff", 1.6), cuaCuonXanh: dye("shutter", "#7fb0d8", 1.6), cua: dye("door", "#2f8071"), cuaNau: dye("door", "#94603c"), sach: dye("louver", "#3c8a78"), sachVang: dye("louver", "#e8c98a"),
-    la: dye("leaf"), hoaGiay: dye("petal"), kinh: dye("glass", "#cfe6ea"), den1: dye("lamp", "#fff3cf"),
+    la: dye("leaf"), hoaGiay: dye("petal"), kinh: dye("glass", "#cfe6ea"), canhKinh: dye("pane"), voCay: dye("matte", "#6f5138"), den1: dye("lamp", "#fff3cf"),
     inox: dye("metal", "#d4dadc"), sat: dye("metal", "#6e757a"), dong: dye("metal", "#d0a24a"),
     do: dye("gloss", "#c2353c"), xanhNhua: dye("gloss", "#2f6ac0"), vangTuoi: dye("gloss", "#eab63a"), trang: dye("gloss", "#f3f1ea"), den: dye("gloss", "#25272a"), xanhLa: dye("gloss", "#3f9152"), cam: dye("gloss", "#e07b35"),
     xam: flat("#83888b"), nau: flat("#57331f"), datNung: flat("#a8603c"), vai: flat("#d995a4"), vaiXanh: flat("#7aa3cc"), vaiTrang: flat("#f4f0e6"), giay: flat("#f7f1dc"), than: flat("#2b2d30"), banhMi: flat("#d99c4e"),
   };
   const WINDOWS = [["#c98f3f", "#e6b768"], ["#a04a62", "#c97189"], ["#5f88a6", "#94b7cc"], ["#6f9468", "#9fbf92"]].map(([a, b]) => {
     const [day, night] = windowMaps(a, b);
-    return new THREE.MeshLambertMaterial({ map: day, emissive: "#ffd9a0", emissiveMap: night, emissiveIntensity: 0, vertexColors: true });
+    return new THREE.MeshStandardMaterial({ map: day, roughness: 0.16, envMapIntensity: 0.45, emissive: "#ffd9a0", emissiveMap: night, emissiveIntensity: 0, vertexColors: true });
   });
 
   // ---------- Gom khối ----------
