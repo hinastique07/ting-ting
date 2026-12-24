@@ -172,7 +172,7 @@ const Shift = (() => {
     s.i += 1;
     if (s.i === s.plan.guests.length) return finish();
     const guest = s.plan.guests[s.i];
-    Object.assign(s, { guest, stage: "walk", cup: [], patience: 100, got: 0, wait: 0, heard: 0, calmed: false, hurt: false, topUp: 0, said: "", atGuest: false });
+    Object.assign(s, { guest, stage: "walk", cup: [], patience: 100, got: 0, wait: 0, heard: 0, calmed: false, hurt: false, grumbled: false, topUp: 0, said: "", atGuest: false });
     s.clock += 4;
     drawCup();
     drawScreens();
@@ -190,10 +190,11 @@ const Shift = (() => {
     close();
     store.set("ting-ting-da-lam", true);
     work(run.game, lost, tips);
+    Fun.count("ca");
     Sound.play("ting");
     World.goTo("quan");
     const bill = [`Lương ${vnd(RULES.shiftPay)}`, tips && `khách cho thêm ${vnd(tips)}`, lost && `trừ ${vnd(lost)}`].filter(Boolean).join(", ");
-    talk("vy", `Hết ca rồi. ${bill}.<br>${plan.first ? "Vậy là em biết việc rồi đó. " : ""}${advice}`, [["endTalk", "Dạ, em cảm ơn chị"]]);
+    talk("vy", `Hết ca rồi. ${bill}.<br>${plan.first ? "Vậy là em biết việc rồi đó. " : ""}${advice}<br>${Fun.boss()}`, [["endTalk", "Dạ, em cảm ơn chị"]]);
     syncWorld();
   }
 
@@ -224,6 +225,10 @@ const Shift = (() => {
       s.patience -= ((100 * STEP) / seconds) * (s.plan.trouble === "dong" ? 1.5 : 1);
     }
     drawBar();
+    if (s.patience < 40 && !s.grumbled && !isTalking()) {
+      s.grumbled = true;
+      Fun.murmur(pickOne(HAI.guests.wait), s.guest.who);
+    }
     if (s.patience <= 0) giveUp();
   }
 
@@ -235,7 +240,12 @@ const Shift = (() => {
     done("vy", lines.left[why]);
   }
 
-  const blame = (mistake) => (s.mistakes[mistake] = (s.mistakes[mistake] ?? 0) + 1);
+  // Lỗi nào cũng được xóm phong danh hiệu
+  const FAME = { wrong: "phasai", hurt: "nghioan", fake: "matly", short: "matly", sticker: "matly" };
+  function blame(mistake) {
+    s.mistakes[mistake] = (s.mistakes[mistake] ?? 0) + 1;
+    if (FAME[mistake]) Fun.count(FAME[mistake]);
+  }
 
   // Xong với khách này: nghe câu cuối rồi mời khách sau
   function done(who, text) {
@@ -320,7 +330,7 @@ const Shift = (() => {
         this.spill();
         Sound.play("wrong");
         if (!s.plan.first) s.patience = Math.max(5, s.patience - 12);
-        return talk(s.guest.who, `"${lines.wrong} ${s.guest.order}"`, [["endTalk", "Xin lỗi, mình làm lại liền"], ["recipes", "Coi công thức"]]);
+        return talk(s.guest.who, `"${pickOne(HAI.guests.wrong)} ${s.guest.order}"`, [["endTalk", "Xin lỗi, mình làm lại liền"], ["recipes", "Coi công thức"]]);
       }
       Object.assign(s, { stage: "pay", quality, patience: Math.min(100, s.patience + 45), wait: 0, paidCash: false });
       if (s.guest.pay === "fake") addBait();
@@ -335,7 +345,7 @@ const Shift = (() => {
         if (pay === "cash" || s.paidCash) Sound.play("coin");
         if (s.hurt) return done(who, `"${lines.thanksHurt}"`);
         s.tips += tipFor(s.quality, s.patience);
-        return done(who, `"${pickOne(lines.thanks)}"`);
+        return done(who, `"${pickOne([...lines.thanks, ...HAI.guests.thanks])}"`);
       }
       Sound.play("wrong");
       if ((pay === "real" || pay === "slow") && !gone) {
@@ -356,7 +366,7 @@ const Shift = (() => {
     doubt() {
       const { pay, drink, who, cash } = s.guest;
       if (pay === "fake") {
-        if (!cash) return done(who, `"${lines.caught.leave}"`);
+        if (!cash) return done(who, `"${pickOne(HAI.guests.fake)}"<br>"${lines.caught.leave}"`);
         s.paidCash = true;
         return atGuest(`"${lines.caught.cash}"`);
       }

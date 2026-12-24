@@ -1,4 +1,6 @@
-// Điện thoại: màn hình chính và tám app. Mỗi app là một hàm vẽ màn hình, đọc dữ liệu từ biến run (xem game.js).
+// Điện thoại: màn hình chính và tám app. Mỗi app là một hàm vẽ màn hình, đọc dữ liệu từ biến run.
+
+let run = null; // cả ván đang chơi, xem newRun() trong game.js
 
 const { people, places } = CONTENT;
 
@@ -52,7 +54,7 @@ const vnd = (n) => n.toLocaleString("vi-VN") + "đ";
 const button = (act, label, arg = "", cls = "", off = false) =>
   `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}" ${off ? "disabled" : ""}>${label}</button>`;
 // Ảnh đại diện: người quen thì có mặt, nơi khác thì lấy chữ cái đầu
-function avatar(id, letter) {
+function avatar(id, letter = id === "nhom" ? "H" : undefined) {
   if (people[id]) return `<img class="avatar" src="${portrait(id)}" alt="">`;
   const initial = letter ?? places[id]?.name[0];
   return initial ? `<span class="avatar" aria-hidden="true">${initial}</span>` : `<img class="avatar" src="${portrait("la")}" alt="">`;
@@ -82,7 +84,7 @@ const threadOf = (d) => (d.unknown ? d.id : d.from);
 const caseById = (id) => run.seen.find((d) => d.id === id);
 const waiting = () => run.seen.filter((d) => isWaiting(run.game, d));
 const askable = () => run.seen.filter((d) => !run.game.cases[d.id].outcome); // gồm cả việc đang chờ tuần sau
-const threadName = (key) => people[key]?.name ?? "Số lạ";
+const threadName = (key) => people[key]?.name ?? (key === "nhom" ? "Hẻm 417" : "Số lạ");
 
 function say(key, from, text, who = "") {
   (run.chats[key] ??= []).push({ from, who, ...(typeof text === "string" ? { text } : text) });
@@ -126,8 +128,11 @@ function threadApp(key) {
   const mine = run.seen.filter((d) => threadOf(d) === key);
   const d = mine.find((x) => isWaiting(g, x));
   const warnable = mine.find((x) => canWarn(g, x));
+  const prank = Fun.trollNow(key); // đang câu giờ kẻ lừa
   let panel = "";
-  if (d) {
+  if (prank) {
+    panel = Fun.trollPanel(prank);
+  } else if (d) {
     const c = g.cases[d.id];
     const trial = d.trial && !c.accepted;
     const broke = !trial && g.money === 0;
@@ -138,6 +143,7 @@ function threadApp(key) {
         ${secretUsed ? "" : button("secret", "Hỏi chuyện riêng", d.id, "chip")}
         ${button("phoneAbout", "Gọi hỏi ai đó", d.id, "chip")}
       </div>
+      ${Fun.canTroll(d) ? button("troll", "Câu giờ hắn chút rồi chặn", d.id, "wide") : ""}
       ${button("refuse", "Từ chối", d.id)}
       ${button("help", broke ? "Ví hết tiền" : trial ? "Nhận việc" : d.help, d.id, "main", broke)}`;
   } else if (run.daily[key]) {
@@ -146,7 +152,7 @@ function threadApp(key) {
   if (warnable) panel += button("warn", `Báo tin cho ${people[warnable.person].name}, mất một buổi`, warnable.id, "wide");
   if (!panel) panel = `<p class="small wide">Không có gì cần trả lời.</p>`;
 
-  const role = people[key]?.role ?? "Chưa có trong danh bạ";
+  const role = people[key]?.role ?? (key === "nhom" ? "Nhóm của xóm, bác chủ trọ gõ chữ hoa" : "Chưa có trong danh bạ");
   show(
     `<section class="app chat">
       <div class="head"><button class="back" data-act="messages" aria-label="Về danh sách tin">‹</button>${avatar(key)}
@@ -276,7 +282,8 @@ function personApp(p) {
 // ---------- 5. Bảng tin, 6. Cổng trường ----------
 
 function feedApp() {
-  const posts = run.feed.map(([who, text]) => `<li class="post">${avatar(who, who[0])}<b>${people[who]?.name ?? who}</b><p>${text}</p></li>`).join("");
+  const idOf = (name) => Object.keys(people).find((p) => people[p].name === name) ?? name;
+  const posts = run.feed.map(([who, text, comments = []]) => `<li class="post">${avatar(idOf(who), who[0])}<b>${people[who]?.name ?? who}</b><p>${text}</p>${comments.map((c) => `<p class="small">${c}</p>`).join("")}</li>`).join("");
   app("Bảng tin", `<ul>${posts}</ul>`, { cls: "feed" });
 }
 

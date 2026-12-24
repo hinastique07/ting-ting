@@ -62,7 +62,8 @@ function buildAlley(scene) {
         c.fillRect(paint() * cw, 0, 1 + paint() * 4, ch * paint());
       }
     });
-    const mat = new THREE.MeshLambertMaterial({ map, transparent: bg === "transparent", emissive: lit ? "#ffffff" : "#000000", emissiveMap: lit ? map : null, emissiveIntensity: 0 });
+    // Chữ sơn thẳng lên tường không ghi độ sâu, để viền trong suốt không bị đánh bóng thành cái khung
+    const mat = new THREE.MeshLambertMaterial({ map, transparent: bg === "transparent", depthWrite: bg !== "transparent", emissive: lit ? "#ffffff" : "#000000", emissiveMap: lit ? map : null, emissiveIntensity: 0 });
     if (lit) out.glow.push(mat);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     mesh.position.set(x, y, z);
@@ -373,7 +374,7 @@ function buildAlley(scene) {
 
     // Dây phơi đồ
     rod(M.than, [-HEDGE, 4.2, 21.4], [HEDGE, 4.2, 21.4], 0.006, 4);
-    [[-1.75, "#6f9cc9", "ao"], [-1.02, "#f2eee2", "ao"], [-0.25, "#d98fa2", "khan"], [0.5, "#e2a63c", "ao"], [1.3, "#4d6a92", "quan"]].forEach(([x, color, kind]) => {
+    [[-1.75, "#8fc4ea", "ao", "10"], [-1.02, "#c62a33", "ao", "7"], [-0.25, "#d98fa2", "khan"], [0.5, "#e2a63c", "ao"], [1.3, "#4d6a92", "quan"]].forEach(([x, color, kind, print]) => {
       const g = new THREE.Group();
       g.position.set(x, 4.2, 21.4);
       scene.add(g);
@@ -386,6 +387,7 @@ function buildAlley(scene) {
       mini.add(dye("cloth", color), new THREE.ShapeGeometry(new THREE.Shape(outline.map(([a, b]) => new THREE.Vector2(a, b)))));
       for (const s of [-1, 1]) mini.box(M.do, s * 0.12, -0.03, 0, 0.018, 0.06, 0.03);
       mini.flush();
+      for (const facing of print ? [0, PI] : []) sign(print.split(" ").map((l, i) => [l, 1 + i]), 0, -0.4, facing ? -0.006 : 0.006, 0.34, 0.36, facing, { bg: "transparent", fg: x < -1.5 ? "#1d3270" : "#ffffff", lit: false, parent: g });
       out.sway.push(g);
     });
 

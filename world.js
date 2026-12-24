@@ -377,9 +377,16 @@ const World = (() => {
     done();
   }
 
-  // ---------- Con Mực, chó của xóm ----------
+  // ---------- Con Abi, chó của xóm ----------
 
   const dog = (() => {
+    if (People.makeDog) {
+      const d = People.makeDog();
+      d.g.position.set(-0.6, 0, 24.8);
+      d.g.rotation.y = 0.8;
+      scene.add(d.g);
+      return { happy: 0, follow: 0, step: 0, ...d };
+    }
     const { bake, at, pill, orb } = People;
     const [fur, tan] = ["#2b2623", "#b9854f"];
     const g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group();

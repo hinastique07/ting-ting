@@ -48,6 +48,18 @@ function makeGags(scene, { me, solids, dog, tell }) {
     m.add(M.inox, new THREE.CylinderGeometry(0.03, 0.03, 0.121, 14), m.place(0, 0, 0, 0, 0, PI / 2));
   }));
 
+  // Khung thành cuối hẻm: hai chồng gạch, mỗi chồng gác một chiếc dép. Bóng lọt qua giữa là một bàn.
+  const GOAL = { z: 36.45, half: 0.72 };
+  {
+    const m = makeBatch(scene);
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 4; i++) m.box(M.gachDo, s * (GOAL.half + 0.11), i * 0.085, GOAL.z, 0.2, 0.078, 0.11, { ry: (paint() - 0.5) * 0.35 });
+      m.add(dye("cloth", s < 0 ? "#2f6ac0" : "#c2353c"), new THREE.CapsuleGeometry(0.048, 0.15, 4, 12), m.place(s * (GOAL.half + 0.11), 0.36, GOAL.z, PI / 2, 0, 0.5).multiply(new THREE.Matrix4().makeScale(1, 1, 0.32)));
+    }
+    m.box(M.trang, 0, 0.001, GOAL.z, GOAL.half * 2, 0.004, 0.05);
+    m.flush();
+  }
+
   const hit = (x, z, y, r) => solids.some((b) => b.min.y < y && b.max.y > y && x + r > b.min.x && x - r < b.max.x && z + r > b.min.z && z - r < b.max.z);
   function launch(it, dx, dz, power) {
     const len = Math.hypot(dx, dz) || 1;
@@ -64,7 +76,14 @@ function makeGags(scene, { me, solids, dog, tell }) {
     if (hit(p.x + it.vx * dt, p.z, p.y, it.half)) (it.vx *= -0.5), (it.sz *= -0.5);
     else p.x += it.vx * dt;
     if (hit(p.x, p.z + it.vz * dt, p.y, it.half)) (it.vz *= -0.5), (it.sx *= -0.5);
-    else p.z += it.vz * dt;
+    else {
+      const before = p.z;
+      p.z += it.vz * dt;
+      if (it.kind === "bong" && !it.held && before < GOAL.z && p.z >= GOAL.z && Math.abs(p.x) < GOAL.half && p.y < 0.9) {
+        prey = it; // Abi chạy vô nhặt bóng, trả lại cho bạn
+        tell("goal");
+      }
+    }
     p.y += it.vy * dt;
     rot.x += it.sx * dt;
     rot.z += it.sz * dt;
@@ -158,7 +177,11 @@ function makeGags(scene, { me, solids, dog, tell }) {
   }
   function moveCock(dt, t) {
     const dx = cock.x - me.x, dz = cock.z - me.z, far = Math.hypot(dx, dz);
-    if (far < 1.7) {
+    if (cock.friend && !cock.panic) {
+      // Đã bấm mật mã cũ: con gà lon ton đi sau lưng bạn
+      if (far > 1.1) (cock.tx = me.x + (dx / far) * 0.9), (cock.tz = me.z + (dz / far) * 0.9);
+      else (cock.tx = cock.x), (cock.tz = cock.z);
+    } else if (far < 1.7) {
       if (!cock.panic) Sound.play("cluck");
       cock.panic = 1.1;
       cock.tx = Math.max(-1.7, Math.min(1.2, cock.x + (dx / far) * 2.4 + Math.sin(t * 7)));
@@ -169,14 +192,14 @@ function makeGags(scene, { me, solids, dog, tell }) {
     const gx = cock.tx - cock.x, gz = cock.tz - cock.z, left = Math.hypot(gx, gz);
     const going = left > 0.08 && !cock.singing;
     if (going) {
-      const go = Math.min(left, (cock.panic ? 3.4 : 0.45) * dt);
+      const go = Math.min(left, (cock.panic ? 3.4 : cock.friend ? Math.min(4.2, far * 1.4) : 0.45) * dt);
       const nx = cock.x + (gx / left) * go, nz = cock.z + (gz / left) * go;
       if (hit(nx, nz, 0.2, 0.12)) (cock.tx = cock.x), (cock.tz = cock.z);
       else (cock.x = nx), (cock.z = nz);
       let turn = Math.atan2(gx, gz) - cock.g.rotation.y;
       cock.g.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 9);
       cock.step += dt * (cock.panic ? 26 : 9);
-    } else if (Math.random() < dt * 0.25) (cock.tx = R(1.1, -1.6)), (cock.tz = Math.max(24, Math.min(36, cock.z + R(2.5, -2.5))));
+    } else if (!cock.friend && Math.random() < dt * 0.25) (cock.tx = R(1.1, -1.6)), (cock.tz = Math.max(24, Math.min(36, cock.z + R(2.5, -2.5))));
     cock.legs.forEach((leg, i) => (leg.rotation.x = going ? Math.sin(cock.step + i * PI) * 0.7 : 0));
     cock.g.position.set(cock.x, cock.panic ? Math.abs(Math.sin(t * 16)) * 0.13 : 0, cock.z);
     cock.body.rotation.z = cock.panic ? Math.sin(t * 38) * 0.22 : 0;
@@ -230,7 +253,7 @@ function makeGags(scene, { me, solids, dog, tell }) {
   stars.visible = false;
   scene.add(stars);
 
-  // ---------- Con Mực: đuổi theo bóng, thấy dép thì tha đi giấu ----------
+  // ---------- Con Abi: đuổi theo bóng, thấy dép thì tha đi giấu ----------
 
   let prey = null, loot = null, carry = 0;
   function dogHunt(dt) {
@@ -265,6 +288,7 @@ function makeGags(scene, { me, solids, dog, tell }) {
 
   const api = {
     dropPeel,
+    befriend: () => (cock.friend = true),
     // Làm con gà giật mình, dù đang đứng xa
     scare() {
       cock.panic = 1.4;

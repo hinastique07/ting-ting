@@ -8,7 +8,6 @@ const powerEl = document.getElementById("power");
 const { dayOne, dayTwo, dayThree, climax: scene, endings, file } = CONTENT;
 const SAVED_LATER = 2000000; // bản 5 phút: tiền để dành thêm được trong tám tháng
 
-let run = null; // cả ván đang chơi, xem newRun()
 let view = {}; // khung chat đang mở
 let onPowerOff = null; // việc sẽ làm khi người chơi giữ nút nguồn
 let callTimer; // hẹn giờ cho cuộc gọi ở cao trào
@@ -67,6 +66,7 @@ function newRun(game) {
     chats: {}, unread: [], daily: {}, feed: [...CONTENT.posts.slice(0, 2)], portal: [],
     news: [], myNotes: "", momReady: false, momCount: 0, dailyCount: 0, postCount: 2,
     mood: {}, lastLine: {}, // chuyện mới xảy ra với từng người, và câu họ vừa nói
+    awards: [], fun: {}, gags: [], // danh hiệu trong ván này, các bộ đếm trò lầy, trò đùa đã nói (xem fun.js)
     usedPhone: false, started: false, // đã biết mở điện thoại chưa, đã qua phần mở đầu chưa
     intro: true, scene: false, goneTold: [], drifted: [], billDue: false, ending: null, over: false,
   };
@@ -116,6 +116,7 @@ function titleScreen() {
       ${button("startQuick", "Chơi nhanh <span>5 phút</span>", "", saved ? "" : "main")}
       ${button("startLong", saved ? "Ván 9 tháng mới <span>xóa ván đang lưu</span>" : "Chơi 9 tháng <span>khoảng 25 phút</span>")}
       <details><summary>Nhập mã ván</summary><input id="seed" inputmode="numeric" maxlength="6" aria-label="Mã ván" placeholder="Để trống thì ra ván ngẫu nhiên"></details>
+      ${button("awards", Fun.awardsLabel())}
       ${installPrompt ? button("install", "Cài lên máy") : ""}
       ${isIphone ? `<p class="small">Muốn cài lên iPhone: bấm nút Chia sẻ của Safari, rồi chọn "Thêm vào MH chính".</p>` : ""}
       <p class="small">${World.ok ? (isTouch ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "<kbd>WASD</kbd> đi, chuột nhìn, <kbd>E</kbd> bấm, <kbd>F</kbd> mở điện thoại.") : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>
@@ -152,6 +153,7 @@ function startWeek() {
     if ((g.week - 1) % 4 === 0 && !g.gone.includes("me")) run.momReady = true;
     if (!slots.length && !deposits.length && g.week % 2 === 0) dailyMessage();
     if (g.week % 3 === 0) run.feed.unshift(CONTENT.posts[run.postCount++ % CONTENT.posts.length]);
+    Fun.weekly();
     run.feed.length = Math.min(run.feed.length, 20);
   }
 }
@@ -198,6 +200,7 @@ function homeScreen() {
     </section>`,
     ["23:10", "19:40", "14:20", "07:15"][g.slots]
   );
+  Fun.maybeAd();
 }
 
 // Sang tuần mới: thức dậy trong phòng trọ
@@ -208,12 +211,13 @@ function wake(text = `${weekName(run.game)}`) {
     World.goTo("phong");
     closePhone();
     if (run.unread.length) newMessage();
-  });
+  }, Fun.loading());
 }
 
 function finishWeek() {
   const g = run.game;
   const { shifts, wage, repaid } = endWeek(g);
+  for (let i = 0; i < shifts; i++) Fun.count("ca");
   run.news = [];
   if (wage) run.news.push(["bank", "Ngân hàng", `Ting ting! Lương ${shifts} ca: +${vnd(wage)}`, "bank", ""]);
   for (const o of repaid) run.news.push(["bank", "Ngân hàng", `Ting ting! ${people[o.person].name} trả lại ${vnd(o.amount)}`, "bank", ""]);
@@ -448,12 +452,14 @@ function endPage(kind) {
   const g = run.game;
   talkEl.hidden = true;
   if (GOOD_ENDINGS.includes(kind)) Sound.play("win");
+  Fun.judge(kind);
   const [heading, text] = endings[kind];
   show(
     `<section class="page end"><h1 tabindex="-1">${heading}</h1><p class="lead">${text}</p>
       ${g.warned.length >= 3 ? `<p class="lesson">${endings.warner}</p>` : ""}
       <ul class="rows"><li><span>Tiền còn lại sau khi trừ nợ</span><span>${vnd(g.money - total(g.loans))}</span></li>
       <li><span>Người còn liên lạc</span><span>${6 - g.gone.length} trên 6</span></li></ul>
+      ${Fun.summary()}
       ${crowd(g.gone)}${button("file", "Xem hồ sơ hắn viết về bạn", "", "main")}</section>`
   );
 }
@@ -496,6 +502,7 @@ function fileScreen() {
 const withCase = (fn) => (id) => fn(caseById(id), threadOf(caseById(id)));
 
 const actions = {
+  ...Fun.actions,
   title: titleScreen,
   home: homeScreen,
   wake: () => wake(),
@@ -624,6 +631,7 @@ const actions = {
   }),
   refuse: withCase((d, key) => {
     refuse(run.game, d);
+    if (d.real) Fun.count("nghioan");
     say(key, "me", "Xin lỗi, lần này mình không giúp được");
     tellGone();
     replyIn(key, d.refused);
@@ -685,7 +693,8 @@ const actions = {
   mom() {
     run.momReady = false;
     run.game.met.push("me");
-    callScreen("me", "Đang nói chuyện", `<p class="say">${CONTENT.momCalls[monthOf(run.game.week) - 1]}</p>${button("home", "Chào mẹ, con ngủ đây", "", "main")}`);
+    Fun.count("me");
+    callScreen("me", "Đang nói chuyện", `<p class="say">${Fun.gag("me") ?? Fun.momExtra()}</p><p class="say">${CONTENT.momCalls[monthOf(run.game.week) - 1]}</p>${button("home", "Chào mẹ, con ngủ đây", "", "main")}`);
   },
   // Trong xóm
   talkTo,
@@ -744,8 +753,7 @@ const actions = {
   },
   lookAt(id) {
     const [name, text] = CONTENT.xom.look[id];
-    if (id === "cho") World.petDog();
-    talk("", text, [["endTalk", "Ừ"]], name);
+    talk("", `${text}<br>${Fun.lookAgain(id)}`, [["endTalk", "Ừ"]], name);
   },
   board() {
     const [name, text] = CONTENT.xom.look.bang;
@@ -777,7 +785,8 @@ const actions = {
   quickShift() {
     if (!work(run.game)) return;
     tingTing();
-    talk("vy", `Hết ca rồi. Lương của em: ${vnd(RULES.shiftPay)}.`, [["endTalk", "Em cảm ơn chị"]]);
+    Fun.count("ca");
+    talk("vy", `Hết ca rồi. Lương của em: ${vnd(RULES.shiftPay)}.<br>${Fun.boss()}`, [["endTalk", "Em cảm ơn chị"]]);
   },
   pour: (id) => Shift.pour(id),
   spill: () => Shift.spill(),
@@ -886,7 +895,7 @@ const actions = {
     const [heading, text] = scene.after[run.ending];
     const long = run.game.mode === "long";
     show(
-      `<section class="page"><h1 tabindex="-1">${heading}</h1><p>${text}</p><p class="lesson">${scene.lesson}</p>
+      `<section class="page"><h1 tabindex="-1">${heading}</h1><p>${text}</p><p class="lesson">${scene.lesson}</p><p>${Fun.relief()}</p>
         ${long ? button("finishWeek", "Sống tiếp tuần này", "", "main") : button("file", "Xem hồ sơ hắn viết về bạn", "", "main")}</section>`
     );
   },
@@ -900,6 +909,7 @@ let holdTimer;
 function startHold() {
   clearTimeout(holdTimer);
   powerEl.classList.add("holding");
+  Fun.count("nguon");
   holdTimer = setTimeout(() => {
     stopHold();
     Sound.play("click");

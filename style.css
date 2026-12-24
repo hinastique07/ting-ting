@@ -132,6 +132,19 @@ body:not(.touch) .answers .btn::before { counter-increment: n; content: counter(
 .toast { position: fixed; left: 50%; bottom: 210px; z-index: 6; width: max-content; max-width: min(420px, 100vw - 40px); padding: 12px 20px; border-radius: 9px; background: var(--muc); color: #fff; font-weight: 600; box-shadow: 0 8px 26px rgb(0 0 0 / 0.4); transform: translateX(-50%); }
 .toast:empty { display: none; }
 
+#fade { align-content: center; gap: 14px; }
+#fade .small { max-width: 34ch; color: #a9c2b5; font-size: 1.125rem; font-weight: 500; letter-spacing: 0; }
+
+/* Câu lầy chen ngang: chữ như phụ đề phim, ai nói thì kèm mặt người đó */
+#murmur { position: fixed; left: 50%; bottom: calc(112px + env(safe-area-inset-bottom)); z-index: 2; display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(560px, 100vw - 40px); padding: 11px 18px; border-radius: 9px; background: rgb(8 20 17 / 0.86); color: #fff; font-size: 1.125rem; line-height: 1.4; text-wrap: pretty; transform: translateX(-50%); animation: speak 0.22s ease-out; pointer-events: none; }
+#murmur b { display: block; color: var(--den); font-size: 1rem; }
+#murmur img { flex: none; width: 58px; height: 58px; border: 3px solid #fbfcf7; background: var(--voi); object-fit: cover; rotate: -3deg; }
+#murmur.award { background: var(--den); color: var(--muc); }
+#murmur.award b { color: inherit; font-size: 1.1875rem; font-weight: 800; }
+.phone-on #murmur { z-index: 4; }
+.phone-on #murmur, body:has(#talk:not([hidden])) #murmur { top: calc(84px + env(safe-area-inset-top)); bottom: auto; }
+[data-mode="page"].phone-on #murmur { top: auto; bottom: 28px; }
+
 /* ---------- Khung điện thoại: máy cũ, ốp dẻo xanh đã sờn góc ---------- */
 .phone { position: fixed; z-index: 2; display: flex; flex-direction: column; visibility: hidden; }
 .phone-on .phone { visibility: visible; }
@@ -521,6 +534,18 @@ html.big .notes { --dong: 35px; }
 .off .btn { border-color: #6d7e76; }
 
 /* ---------- Màn hình nhỏ ---------- */
+/* ---------- Danh hiệu và quảng cáo lừa tình ---------- */
+.awards { display: grid; gap: 8px; margin: 10px 0 16px; }
+.awards li { padding: 8px 14px; border: 2px dashed #a9bbb1; border-radius: 6px; color: var(--mo); line-height: 1.4; }
+.awards b { display: block; }
+.awards .got { border: 0; background: var(--den); color: var(--muc); }
+.ad { position: absolute; inset: auto 14px 84px; z-index: 4; display: grid; gap: 6px; padding: 16px 16px 58px; border-radius: 12px; background: #ffe14d; color: #3a0d10; box-shadow: 0 0 0 4px #d3202c, 0 14px 40px rgb(0 0 0 / 0.5); animation: drop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+.ad .tag { justify-self: start; background: #d3202c; color: #fff; }
+.ad b { font-size: 1.25rem; line-height: 1.2; }
+.close-ad { position: absolute; right: 12px; bottom: 10px; min-height: 40px; padding: 4px 14px; border: 0; border-radius: 6px; background: #3a0d10; color: #fff; font-weight: 600; }
+.close-ad[data-spot="1"] { right: auto; left: 12px; }
+.close-ad[data-spot="2"] { bottom: auto; top: 10px; }
+
 @media (max-width: 760px) {
   [data-mode="phone"] .phone { --bo: 30px; --bezel: 6px; left: 12px; right: 42px; width: auto; top: calc(12px + env(safe-area-inset-top)); bottom: calc(76px + env(safe-area-inset-bottom)); height: auto; }
   .power { left: calc(100% + var(--bezel) - 6px); }

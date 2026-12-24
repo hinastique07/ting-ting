@@ -99,6 +99,11 @@ function smallTalk(who) {
   delete run.mood[who];
   if (news) return news[0];
   const points = g.points[who] ?? 60;
+  // Còn thân thì trò đùa của tháng này tới trước, rồi xen kẽ câu lầy với câu thường
+  if (points >= 40) {
+    const joke = Fun.gag(who) ?? (Math.random() < 0.55 ? Fun.small(who) : null);
+    if (joke) return joke;
+  }
   const pool = points < 40
     ? lines.cool
     : [lines.any, lines[TIME_OF[g.slots]], isRainy(g) && lines.rain, lines[seasonOf(g.week)], points >= 80 && lines.warm].flatMap((x) => x || []);
@@ -114,19 +119,20 @@ function talkTo(who) {
   if (g.mode === "long" && people[who]?.meet && !g.met.includes(who)) options.push(["meetFace", "Rủ đi chơi, mất một buổi", who]);
   if (who === "vy" && canWork(g)) options.push(["askShift", "Xin đứng quầy một ca"]);
   if (g.slots === 0) options.length = 0;
-  talk(who, smallTalk(who), [...options, ["endTalk", "Chào nha, mình đi đây"]]);
+  Fun.met(who);
+  talk(who, smallTalk(who), [...options, ["endTalk", Fun.bye(who)]]);
 }
 
 // Màn đen có chữ, dùng khi qua đêm hay qua tuần
-function fade(text, then) {
+function fade(text, then, joke = "") {
   if (!World.ok) return then();
-  fadeEl.textContent = text;
+  fadeEl.innerHTML = `<p>${text}</p>${joke && `<p class="small">${joke}</p>`}`;
   fadeEl.classList.add("on");
   fade.timer = setTimeout(() => {
     then();
     syncWorld();
     fadeEl.classList.remove("on");
-  }, fade.ms);
+  }, joke ? fade.ms * 2 : fade.ms);
 }
 fade.ms = 1300;
 
@@ -265,7 +271,6 @@ if (World.ok) {
   World.thing("Xem hóa đơn trên tủ lạnh", [-6.85, 0, 22.55], [0.6, 1.3, 0.6], "lookAt", "tuLanh", idle);
   World.thing("Xem lịch", [-5.6, 1.4, 17.1], [0.5, 0.7, 0.1], "lookAt", "lich", idle);
   World.thing("Đọc bảng thông báo", [-2.25, 0.9, 3.75], [0.3, 1.2, 1.3], "board", "", idle);
-  World.thing("Xoa đầu Mực", [-0.6, 0, 24.8], [0.6, 0.8, 0.8], "lookAt", "cho", idle);
   World.thing(() => (World.door ? "Đóng cửa" : "Mở cửa"), [-2.9, 0.6, 22.15], [1, 1.1, 0.3], "door", "", () => idle() && World.door);
   World.thing(() => (World.door ? "Đóng cửa" : "Mở cửa"), [-2.4, 0, 21.8], [0.25, 2.1, 1], "door", "", () => idle() && !World.door);
   for (const [kind, o] of Object.entries(World.ODDS)) World.thing(o.label, o.at, o.size, "lookOdd", kind, () => idle() && oddNow(run.game) === kind);

@@ -193,7 +193,7 @@ const CONTENT = {
 
   // Chuyện trong xóm: nói chơi, đồ vật để xem, ca làm ở quán
   xom: {
-    names: { bac: "Bác chủ trọ", school: "Phòng đào tạo", khach: "Anh Phúc", khach2: "Bạn Hòa", khach3: "Anh Lâm", khach4: "Chị Trúc", me: "Mẹ" },
+    names: { bac: "Bác chủ trọ", co: "Cô bánh mì", school: "Phòng đào tạo", khach: "Anh Phúc", khach2: "Bạn Hòa", khach3: "Anh Lâm", khach4: "Chị Trúc", me: "Mẹ" },
     // Đứng ở đâu, dùng cho dòng chỉ việc trên màn hình
     where: { khang: "trong phòng trọ", vy: "ở quán cà phê", quan: "trước cổng trường", linh: "ở bàn trà đá", bac: "trước nhà trọ" },
 
@@ -293,7 +293,7 @@ const CONTENT = {
         any: [
           "Ở trọ thì nhớ khóa cửa nghen con. Xóm này hiền, mà người lạ thì nhiều.",
           "Bác đóng tiền điện ngoài bưu điện cho chắc. Ai gọi đòi là bác cúp máy.",
-          "Con Mực nó hiền lắm. Xoa đầu nó đi.",
+          "Con Abi nó hiền lắm. Xoa đầu nó đi.",
           "Bữa trước có người xưng công an gọi bác. Bác nói: có gì ra phường gặp.",
           "Cái nồi cơm phòng tụi con sao bữa đó khét dữ vậy? Thôi, bác hỏi vậy chớ bác biết rồi.",
         ],
@@ -330,7 +330,6 @@ const CONTENT = {
       tuLanh: ["Tủ lạnh", "Hóa đơn tiền điện Khang dán lên: 120 nghìn một người, có chữ ký bác chủ trọ."],
       lich: ["Lịch treo tường", "Có người khoanh đỏ mỗi tối: 9 giờ, gọi về nhà."],
       bang: ["Bảng thông báo", "Nhà trường không thu tiền qua tài khoản cá nhân, ngoài các khoản lớp trưởng gom có danh sách."],
-      cho: ["Mực", "Mực vẫy đuôi lia lịa. Nó không hỏi mượn tiền ai bao giờ."],
     },
 
     // Kỷ vật. give: lúc được tặng, look: lúc xem lại trong phòng (game nối thêm chuyện riêng của hai người)
