@@ -326,11 +326,13 @@ function notesApp() {
 const VOLUMES = [["volume", "Âm lượng chung"], ["musicVol", "Nhạc nền"], ["voiceVol", "Hội thoại"], ["effectVol", "Hiệu ứng"], ["airVol", "Tiếng xóm"]];
 const volumeRows = () => VOLUMES.map(([key, label]) => `<li class="vol"><label><span>${label}</span><input type="range" min="0" max="100" step="5" value="${Math.round(settings[key] * 100)}" data-vol="${key}"><output>${Math.round(settings[key] * 100)}</output></label></li>`).join("");
 
+const ringRow = () => `<li><span>Nhạc chuông</span><span class="picks">${Sound.hasOwnRing() ? `<button data-act="dropRing">Bỏ</button>` : ""}<button data-act="pickRing">${Sound.hasOwnRing() ? "Đổi bài" : "Chọn từ máy"}</button></span></li>`;
+
 function settingsApp() {
   const toggle = (key, label) => `<li><span>${label}</span><button class="switch" role="switch" aria-checked="${settings[key]}" aria-label="${label}" data-act="toggle" data-arg="${key}"><i></i></button></li>`;
   app(
     "Cài đặt",
-    `<ul class="rows">${toggle("sound", "Âm thanh")}${volumeRows()}${toggle("vibrate", "Rung")}${toggle("bigText", "Chữ lớn")}</ul>
+    `<ul class="rows">${toggle("sound", "Âm thanh")}${volumeRows()}${ringRow()}${toggle("vibrate", "Rung")}${toggle("bigText", "Chữ lớn")}</ul>
      ${run.game.mode === "long" ? `<p>Mã ván này: <b>${run.game.seed}</b></p><p class="small">Nhập lại mã ở trang đầu thì gặp đúng những lời nhờ này.</p>` : ""}
      ${button("title", "Về trang đầu")}
      ${run.game.mode === "long" ? `<p class="small">Ván 9 tháng được lưu tự động, quay lại chơi tiếp lúc nào cũng được.</p>` : ""}`,

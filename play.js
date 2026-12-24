@@ -68,7 +68,7 @@ function pauseMenu() {
   pauseEl.innerHTML = `<h2>Tạm dừng</h2>
     <p class="small">${run.game.mode === "long" ? "Ván này tự lưu, thoát ra vẫn chơi tiếp được." : "Ván chơi nhanh không lưu, thoát ra là chơi lại từ đầu."}</p>
     ${button("unpause", "Chơi tiếp", "", "main")}
-    <ul>${toggle("sound", "Âm thanh")}${volumeRows()}
+    <ul>${toggle("sound", "Âm thanh")}${volumeRows()}${ringRow()}
     ${World.ok ? `<li><label for="speed">${isTouch ? "Tốc độ xoay" : "Độ nhạy chuột"}</label><input id="speed" type="range" min="0.3" max="2.5" step="0.1" value="${settings.speed}"></li>
     <li><span>Hình ảnh</span><span class="picks">${LOOKS_LIKE.map(([label, value]) => `<button data-act="quality" data-arg="${value}" aria-pressed="${settings.quality === value}">${label}</button>`).join("")}</span></li>` : ""}</ul>
     <div class="out">${button("title", "Về trang đầu")}${button("quit", "Thoát game")}</div>`;

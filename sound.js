@@ -179,7 +179,15 @@ const Sound = (() => {
       tone(bus.bell, { at: at + 0.09, hz: 640, to: 1400, vol: 0.4, decay: 0.12 });
     },
     ring(at) {
-      [79, 84, 86, 84, 79, 84, 86, 91].forEach((midi, i) => marimba(at + i * 0.125 + (i > 3 ? 0.1 : 0), midi, 0.32));
+      if (ringing?.end > at) return; // đang reo dở thì để reo cho hết
+      stopRing();
+      const out = new GainNode(ctx, { gain: 1 });
+      out.connect(bus.effects);
+      ringing = { out, end: at + (ownRing ? ownRing.duration : singRing(out, at)) };
+      if (!ownRing) return;
+      const source = new AudioBufferSourceNode(ctx, { buffer: ownRing });
+      source.connect(out);
+      live(source, at, ringing.end, [source, out]);
     },
     // Gót chạm đất trước, miếng dép vỗ theo sau một chút. Mỗi bước mỗi khác.
     step(at) {
@@ -366,6 +374,99 @@ const Sound = (() => {
       tone(bus.bell, { at: at + 0.9, hz: 262, to: 196, type: "sawtooth", filters: [filter("lowpass", 900, 3)], vol: 0.3, attack: 0.03, hold: 0.5, decay: 0.5 });
     },
   };
+
+  // ---------- Chuông điện thoại ----------
+
+  let ringing = null; // hồi chuông đang reo: { out, end }
+  let ownRing = null; // nhạc chuông người chơi tự chọn từ máy
+  const RING_KEY = "ting-ting-chuong", RING_RATE = 22050, RING_LONG = 10;
+
+  function stopRing() {
+    if (!ringing) return;
+    const { out } = ringing;
+    ringing = null;
+    out.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+    setTimeout(() => out.disconnect(), 400);
+  }
+
+  // Chuông có sẵn: một giọng hát "à lố" qua autotune, tức là nhảy thẳng tới đúng nốt chứ không lượn.
+  // Mỗi nốt: [phách bắt đầu, cao độ, dài mấy phách, miệng]. Một phách ở đây là nửa phách nhạc.
+  const RING_TUNE = [
+    [0, 62, 1, "a"], [1, 69, 2.5, "ô"], [4, 62, 1, "a"], [5, 72, 2.5, "ô"],
+    [8, 62, 1, "a"], [9, 74, 1, "ô"], [10, 72, 0.5, "ô"], [10.5, 69, 0.5, "ô"], [11, 67, 1, "ô"], [12, 69, 0.5, "ô"], [12.5, 67, 0.5, "ô"], [13, 65, 0.5, "ô"], [13.5, 62, 1.8, "ô"],
+  ];
+  const RING_BASS = [38, 34, 41, 36];
+  function singRing(out, at) {
+    const step = 60 / 118 / 2;
+    const throat = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 3600 }); // gọt bớt chỗ chói
+    throat.connect(out);
+    for (const [when, midi, long, mouth] of RING_TUNE) {
+      const t = at + when * step, end = t + long * step;
+      // Ba giọng hơi lệch nhau và một giọng bè cao, nghe dày như thu nhiều lớp
+      for (const [times, loud, late] of [[1, 0.3, 0], [1.006, 0.14, 0.012], [0.994, 0.14, 0.019], [2, 0.05, 0]]) {
+        const source = new AudioBufferSourceNode(ctx, { buffer: samples[mouth], loop: true, playbackRate: (hzOf(midi) * times) / SAMPLE });
+        const level = new GainNode(ctx, { gain: 0 });
+        chain(source, level, throat);
+        level.gain.setValueAtTime(0, t + late);
+        level.gain.linearRampToValueAtTime(loud, t + late + 0.02);
+        level.gain.setValueAtTime(loud, end - 0.05);
+        level.gain.linearRampToValueAtTime(0, end);
+        live(source, t + late, end + 0.01, [source, level]);
+      }
+    }
+    for (let i = 0; i < 16; i++) {
+      const t = at + i * step, root = RING_BASS[i >> 2];
+      tone(out, { at: t, hz: hzOf(root + (i % 2 ? 12 : 0)), type: "triangle", vol: 0.22, attack: 0.005, decay: 0.2 });
+      if (i % 4 === 0) tone(out, { at: t, hz: 150, to: 48, vol: 0.5, decay: 0.18 });
+      if (i % 4 === 2) hiss(out, { at: t, hz: 1900, vol: 0.28, decay: 0.12 });
+      if (i % 2) hiss(out, { at: t, type: "highpass", hz: 7000, vol: 0.07, decay: 0.04 });
+    }
+    return 16 * step;
+  }
+
+  // Nhạc chuông riêng: chỉ nằm trong máy người chọn, game không gửi file đi đâu.
+  function loadRing(text) {
+    if (!text) return void (ownRing = null);
+    const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+    const wave = Float32Array.from(new Int16Array(bytes.buffer), (v) => v / 32768);
+    ownRing = new AudioBuffer({ length: wave.length, sampleRate: RING_RATE });
+    ownRing.copyToChannel(wave, 0);
+  }
+  // Bài dài thì lấy 10 giây to nhất, thường là điệp khúc. Trả về false nếu máy không đọc được file.
+  async function setRing(file) {
+    stopRing();
+    if (!file) return localStorage.removeItem(RING_KEY), loadRing(), true;
+    try {
+      const song = await ctx.decodeAudioData(await file.arrayBuffer());
+      const small = new OfflineAudioContext(1, Math.ceil(song.duration * RING_RATE), RING_RATE);
+      const source = new AudioBufferSourceNode(small, { buffer: song });
+      source.connect(small.destination);
+      source.start();
+      const wave = (await small.startRendering()).getChannelData(0);
+      const size = Math.min(wave.length, RING_LONG * RING_RATE), hop = RING_RATE >> 1;
+      const loud = (from) => wave.subarray(from, from + size).reduce((sum, v) => sum + v * v, 0);
+      let start = 0, best = loud(0);
+      for (let from = hop; from + size <= wave.length; from += hop) {
+        const now = loud(from);
+        if (now > best) [start, best] = [from, now];
+      }
+      if (!best) return false;
+      const level = Math.min(4, 0.16 / Math.sqrt(best / size)); // bài to bài nhỏ gì cũng về một cỡ
+      const cut = Int16Array.from(wave.subarray(start, start + size), (v, i) => {
+        const edge = Math.min(1, i / (RING_RATE * 0.03), (size - i) / (RING_RATE * 0.5));
+        return Math.max(-1, Math.min(1, v * level * edge)) * 32767;
+      });
+      let text = "";
+      const bytes = new Uint8Array(cut.buffer);
+      for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      text = btoa(text);
+      loadRing(text);
+      try { localStorage.setItem(RING_KEY, text); } catch { /* máy chặn lưu thì chuông chỉ dùng được trong lần này */ }
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   // ---------- Giọng nói ----------
 
@@ -848,6 +949,7 @@ const Sound = (() => {
       gain.connect(bus[layer.out]);
       return [name, { ...layer, gain, level: 0, next: 0, nodes: null }];
     }));
+    try { loadRing(localStorage.getItem(RING_KEY)); } catch { /* không đọc được thì dùng chuông có sẵn */ }
     applyScene();
     setInterval(tick, 250);
   }
@@ -874,6 +976,9 @@ const Sound = (() => {
     play,
     speak,
     hush,
+    stopRing,
+    setRing,
+    hasOwnRing: () => !!ownRing,
     scene(change) {
       if (Object.keys(change).every((key) => scene[key] === change[key])) return;
       Object.assign(scene, change);

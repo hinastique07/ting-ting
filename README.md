@@ -16,7 +16,7 @@ Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn ngh
 - Xác minh thì tốn một buổi, nên phải chọn hỏi ai. Vụ nào cũng có ít nhất một cách ra sự thật, kể cả đi gặp tận mặt.
 - Ca đứng quầy: pha đúng món, nghe loa báo tiền rồi mới đưa ly.
 - Kẻ lừa đảo nhớ chiêu bạn từng sập và dùng lại. Biết chắc hắn là giả rồi thì được câu giờ hắn cho vui.
-- Tám app trong điện thoại, 36 tấm biển dán trong hẻm, 23 danh hiệu, một khung thành bằng gạch, một chiếc xe buýt đi lạc và một con chó tên Abi hay tha dép. Huýt sáo là nó chạy tới, đưa tay vuốt chỗ nào nó phản ứng chỗ đó. Thân rồi thì nó làm sáu trò, nhặt bóng, đi theo bạn và đánh hơi ra chỗ lạ trong hẻm.
+- Tám app trong điện thoại, chuông tự hát "à lố" (đổi được sang bài trong máy bạn), 36 tấm biển dán trong hẻm, 23 danh hiệu, một khung thành bằng gạch, một chiếc xe buýt đi lạc và một con chó tên Abi hay tha dép. Huýt sáo là nó chạy tới, đưa tay vuốt chỗ nào nó phản ứng chỗ đó. Thân rồi thì nó làm sáu trò, nhặt bóng, đi theo bạn và đánh hơi ra chỗ lạ trong hẻm.
 - Cuối game, bạn đọc hồ sơ hắn viết về bạn và xem lại những quyết định sai.
 
 Game có cảnh giả danh công an và ép chuyển tiền. Đoạn đó có nút bỏ qua.

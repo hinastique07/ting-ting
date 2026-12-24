@@ -551,6 +551,13 @@ const actions = {
     Sound.refresh();
     isPaused() ? pauseMenu() : settingsApp();
   },
+  // Chọn một bài trong máy làm nhạc chuông, hoặc quay về chuông có sẵn
+  pickRing() {
+    const input = Object.assign(document.createElement("input"), { type: "file", accept: "audio/*" });
+    input.onchange = () => input.files[0] && changeRing(input.files[0]);
+    input.click();
+  },
+  dropRing: () => changeRing(null),
   pause,
   unpause: () => pauseEl.close(),
   quality(value) {
@@ -952,9 +959,22 @@ powerEl.addEventListener("keydown", (e) => {
 });
 powerEl.addEventListener("contextmenu", (e) => e.preventDefault());
 
+async function changeRing(file) {
+  if (!(await Sound.setRing(file))) {
+    // Bảng tạm dừng che mất toast, nên báo ngay tại dòng Nhạc chuông
+    const label = document.querySelector("[data-act=pickRing]")?.closest("li").firstElementChild;
+    label?.setAttribute("role", "alert");
+    if (label) label.textContent = "Không đọc được file này, thử mp3 hoặc m4a";
+    return;
+  }
+  isPaused() ? pauseMenu() : settingsApp();
+  ring(); // reo thử cho nghe
+}
+
 // ---------- Khởi động ----------
 
 function act(name, arg = "") {
+  Sound.stopRing(); // bấm gì cũng coi như đã nhấc máy hoặc cúp máy
   actions[name](arg);
   save();
   syncWorld();

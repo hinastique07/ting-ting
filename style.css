@@ -176,15 +176,15 @@ body:not(.touch) .answers .btn::before { counter-increment: n; content: counter(
 #pause .small { margin: 4px 0 16px; color: var(--mo); }
 #pause .btn { width: 100%; }
 #pause ul { margin: 12px 0; padding: 0; list-style: none; }
-#pause li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; font-weight: 600; }
+#pause li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 46px; font-weight: 600; }
 #pause input { width: 170px; height: 44px; accent-color: var(--ve); }
 /* Thanh âm lượng: chữ, thanh kéo, con số */
 .vol label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 150px) 2.2em; align-items: center; gap: 12px; width: 100%; max-width: none !important; }
 .settings .vol label { grid-template-columns: minmax(0, 1fr) 92px 1.9em; gap: 8px; }
 .vol input { width: 100% !important; height: 44px; margin: 0; accent-color: var(--ve); }
 .vol output { text-align: right; font-variant-numeric: tabular-nums; }
-#pause .picks { display: flex; gap: 4px; }
-#pause .picks button { min-width: 56px; min-height: 44px; border: 0; border-radius: 9px; background: #e4ece7; color: var(--muc); font: inherit; }
+.picks { display: flex; gap: 4px; }
+.picks button { padding: 0 12px; white-space: nowrap; min-width: 56px; min-height: 44px; border: 0; border-radius: 9px; background: #e4ece7; color: var(--muc); font: inherit; }
 #pause .picks [aria-pressed="true"] { background: var(--ve); color: #fff; }
 #pause .out { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #fade .small { max-width: 34ch; color: #a9c2b5; font-size: 1.125rem; font-weight: 500; letter-spacing: 0; }
