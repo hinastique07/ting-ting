@@ -1,30 +1,44 @@
-// Phần điều khiển: vẽ màn hình, nghe người chơi bấm nút, rồi gọi luật trong rules.js.
+// Diễn biến ván chơi: trang đầu, từng tuần, cao trào, kết cục. Màn hình của các app nằm ở apps.js.
 
 const screenEl = document.getElementById("screen");
 const clockEl = document.getElementById("clock");
 const toastEl = document.getElementById("toast");
 const powerEl = document.getElementById("power");
-const { people, dayOne, cases, climax: scene, file } = CONTENT;
+const { dayOne, dayTwo, dayThree, climax: scene, endings, file } = CONTENT;
+const SAVED_LATER = 2000000; // bản 5 phút: tiền để dành thêm được trong tám tháng
 
-let game; // trạng thái ván chơi, tạo bằng newGame()
-let chats; // tin nhắn đã hiện trong từng vụ
-let confirming = false; // đang hỏi lại trước khi chuyển tiền
+let run = null; // cả ván đang chơi, xem newRun()
+let view = {}; // khung chat đang mở
 let onPowerOff = null; // việc sẽ làm khi người chơi giữ nút nguồn
 let callTimer; // hẹn giờ cho cuộc gọi ở cao trào
 let hasCalled = false;
-let ending = null;
 let installPrompt = null;
 
-const vnd = (n) => n.toLocaleString("vi-VN") + "đ";
-const findCase = (id) => cases.find((d) => d.id === id);
-const button = (act, label, arg = "", cls = "", off = false) =>
-  `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}" ${off ? "disabled" : ""}>${label}</button>`;
+// ---------- Lưu trên máy ----------
+
+const store = {
+  get(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* máy chặn lưu thì vẫn chơi được */ }
+  },
+};
+const SAVE = "ting-ting-van-1"; // đổi số khi sửa cấu trúc dữ liệu, để không đọc nhầm ván cũ
+const settings = { sound: true, vibrate: true, bigText: false, ...store.get("ting-ting-cai-dat") };
+document.documentElement.classList.toggle("big", settings.bigText);
+
+const save = () => run?.game.mode === "long" && store.set(SAVE, run.over ? null : run);
+
+// ---------- Màn hình, âm thanh ----------
 
 function show(html, time) {
+  view = {};
   screenEl.innerHTML = html;
   screenEl.scrollTop = 0;
   if (time) clockEl.textContent = time;
-  screenEl.querySelector("h1")?.focus();
+  document.body.classList.toggle("with-nav", !!screenEl.querySelector(".app, .home"));
+  screenEl.querySelector("h1")?.focus({ preventScroll: true });
 }
 
 function toast(text) {
@@ -33,10 +47,9 @@ function toast(text) {
   toast.timer = setTimeout(() => (toastEl.textContent = ""), 3500);
 }
 
-// ---------- Âm thanh ----------
-
 let audio;
 function beep(notes) {
+  if (!settings.sound) return;
   try {
     audio ??= new AudioContext();
     notes.forEach((hz, i) => {
@@ -56,44 +69,315 @@ function beep(notes) {
 }
 const tingTing = () => beep([1568, 2093]);
 const newMessage = () => beep([880]);
-const vibrate = () => navigator.vibrate?.([400, 200, 400]);
+const vibrate = () => settings.vibrate && navigator.vibrate?.([400, 200, 400]);
 
-// ---------- Mở đầu và ngày đầu tiên ----------
+// ---------- Bắt đầu ván ----------
+
+function newRun(game) {
+  return {
+    game,
+    seen: [], // mọi lời nhờ đã tới
+    chats: {}, unread: [], daily: {}, feed: [...CONTENT.posts.slice(0, 2)], portal: [],
+    news: [], myNotes: "", momReady: false, momCount: 0, dailyCount: 0, postCount: 2,
+    goneTold: [], drifted: [], billDue: false, ending: null, over: false,
+  };
+}
+
+const monthOf = (week) => Math.ceil(week / 4);
+const weekName = (g) => `Tháng ${monthOf(g.week)}, tuần ${((g.week - 1) % 4) + 1}`;
 
 function titleScreen() {
-  game = newGame(cases);
-  chats = Object.fromEntries(cases.map((d) => [d.id, [{ from: "them", text: d.opening }]]));
-  confirming = false;
+  save();
+  run = null;
   onPowerOff = null;
   hasCalled = false;
-  ending = null;
+  clearTimeout(callTimer);
   document.body.classList.remove("dark");
-
+  const saved = store.get(SAVE);
   const isIphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
   show(
     `<section class="title">
       <h1 tabindex="-1">Ting Ting</h1>
       <p class="lead">Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn nghĩ.</p>
-      <p>Bạn là sinh viên năm nhất, có một chiếc điện thoại và 1 triệu đồng.</p>
-      ${button("dayOne", "Chơi nhanh 5 phút", "", "main")}
+      ${saved ? button("resume", `Chơi tiếp, ${weekName(saved.game).toLowerCase()}`, "", "main") : ""}
+      ${button("startQuick", "Chơi nhanh 5 phút", "", saved ? "" : "main")}
+      ${button("startLong", saved ? "Ván 9 tháng mới, xóa ván đang lưu" : "Chơi 9 tháng, khoảng 25 phút")}
+      <details><summary>Nhập mã ván</summary><input id="seed" inputmode="numeric" maxlength="6" aria-label="Mã ván" placeholder="Để trống thì ra ván ngẫu nhiên"></details>
       ${installPrompt ? button("install", "Cài lên máy") : ""}
       ${isIphone ? `<p class="small">Muốn cài lên iPhone: bấm nút Chia sẻ của Safari, rồi chọn "Thêm vào MH chính".</p>` : ""}
       <p class="small">"Ting ting" là tiếng báo có tiền về tài khoản. Game có cảnh giả danh công an và ép chuyển tiền, đoạn đó có nút bỏ qua.</p>
+      ${houses()}
     </section>`,
     "21:00"
   );
 }
 
-function callScreen(name, note, body) {
-  return `<section class="call">
-    <h1 tabindex="-1">${name}</h1>
-    <p class="note">${note}</p>
-    ${body}
-  </section>`;
+function blackScreen(nextAct, label) {
+  onPowerOff = null;
+  show(`<section class="off"><h1 tabindex="-1">Máy đã tắt</h1>${button(nextAct, label)}</section>`);
 }
+
+// ---------- Từng tuần ----------
+
+function startWeek() {
+  const g = run.game;
+  const long = g.mode === "long";
+  const slots = arrivals(g, TEMPLATES);
+  for (const slot of slots) {
+    const d = buildCase(slot, TEMPLATES, CONTENT);
+    openCase(g, d);
+    run.seen.push(d);
+    delete run.daily[threadOf(d)];
+    if (takeTip(g, d)) say(threadOf(d), "note", `${people[d.from].name} từng dặn bạn: dạo này có người hay lấy tên quen để hỏi tiền, nhớ kiểm tra lại.`);
+    d.open.forEach((text) => say(threadOf(d), "them", text));
+    run.feed.unshift(d.post);
+  }
+  const deposits = run.seen.filter((d) => isWaiting(g, d) && g.cases[d.id].accepted);
+  for (const d of deposits) say(threadOf(d), "them", d.deposit);
+
+  if (long) {
+    if ((g.week - 1) % 4 === 0 && !g.gone.includes("me")) run.momReady = true;
+    if (!slots.length && !deposits.length && g.week % 2 === 0) dailyMessage();
+    if (g.week % 3 === 0) run.feed.unshift(CONTENT.posts[run.postCount++ % CONTENT.posts.length]);
+    run.feed.length = Math.min(run.feed.length, 20);
+  }
+  if (run.unread.length) newMessage();
+}
+
+function dailyMessage() {
+  const order = shuffle(CONTENT.daily.map((_, i) => i), makeRandom(run.game.seed));
+  const m = CONTENT.daily[order[run.dailyCount++ % order.length]];
+  if (run.game.gone.includes(m.from)) return;
+  m.text.forEach((t) => say(m.from, "them", t));
+  run.daily[m.from] = { say: m.say, back: m.back };
+}
+
+function homeScreen() {
+  const g = run.game;
+  if (g.mode === "long" && lostPeople(g)) return endGame("alone");
+  if (run.billDue) return monthScreen();
+  const wait = waiting().length;
+  const shifts = shiftsLeft(g);
+  const next = g.mode === "long" && !wait ? nextToMeet(g) : undefined;
+  const notices = [
+    ...(run.momReady ? [["phone", "Mẹ", "Gọi lúc 9 giờ tối", "phone", ""]] : []),
+    ...run.unread.map((k) => ["messages", threadName(k), run.chats[k].at(-1).text, "thread", k]),
+    ...run.news,
+  ];
+  const badge = { messages: run.unread.length, phone: run.momReady ? 1 : 0 };
+  const names = { messages: "Tin nhắn", phone: "Điện thoại", bank: "Ngân hàng", contacts: "Danh bạ", feed: "Bảng tin", portal: "Cổng trường", notes: "Ghi chú", settings: "Cài đặt" };
+  const grid = Object.entries(names)
+    .map(([id, name]) => `<button class="tile" data-act="${id}"><span class="tile-icon t-${id}">${icon(id)}${badge[id] ? `<em>${badge[id]}</em>` : ""}</span>${name}</button>`)
+    .join("");
+  show(
+    `<section class="home">
+      <div class="widget">
+        <div class="between"><h1 tabindex="-1">${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</h1><b class="money">${vnd(g.money)}</b></div>
+        <ul class="slots" aria-label="${slotsText()}">${[0, 1, 2].map((i) => `<li class="${i < shifts ? "work" : i < g.slots ? "rest" : "used"}">${i < shifts ? "Đi làm" : i < g.slots ? "Nghỉ" : "Đã dùng"}</li>`).join("")}</ul>
+        ${wait ? button("messages", `Còn ${wait} tin nhờ chờ bạn trả lời`, "", "main") : button("endWeek", "Kết thúc tuần", "", "main")}
+        ${next ? button("meetAndEnd", `Gặp ${people[next].name} rồi kết thúc tuần`, next) : ""}
+      </div>
+      <ul class="notices">${notices.slice(0, 6).map(([ic, t, x, act, arg]) => `<li><button class="notice" data-act="${act}" data-arg="${arg}">${icon(ic)}<span class="grow"><b>${t}</b><span class="${act === "home" ? "" : "cut"}">${x}</span></span></button></li>`).join("")}</ul>
+      <div class="grid">${grid}</div>
+      ${houses(g.gone)}
+    </section>`,
+    "18:30"
+  );
+}
+
+function finishWeek() {
+  const g = run.game;
+  const { shifts, wage, repaid } = endWeek(g);
+  run.news = [];
+  if (wage) run.news.push(["bank", "Ngân hàng", `Ting ting! Lương ${shifts} ca: +${vnd(wage)}`, "bank", ""]);
+  for (const o of repaid) run.news.push(["bank", "Ngân hàng", `Ting ting! ${people[o.person].name} trả lại ${vnd(o.amount)}`, "bank", ""]);
+  for (const d of run.seen) {
+    const c = g.cases[d.id];
+    if (!c.outcome || c.told) continue;
+    c.told = true;
+    run.news.push(["feed", d.unknown ? "Chuyện của dì Thảo" : `Chuyện của ${people[d.from].name}`, d.news[c.outcome === "helped" ? 0 : 1], "home", ""]);
+  }
+  if (wage || repaid.length) tingTing();
+
+  if ((g.week - 1) % 4 === 0) {
+    run.momReady = false;
+    run.drifted = endMonth(g);
+    run.billDue = true;
+  } else {
+    startWeek();
+  }
+  tellGone();
+  homeScreen();
+}
+
+function tellGone() {
+  for (const p of run.game.gone) {
+    if (run.goneTold.includes(p)) continue;
+    run.goneTold.push(p);
+    run.news.unshift(["contacts", people[p].name, "Đã cắt liên lạc với bạn.", "person", p]);
+  }
+}
+
+function monthScreen() {
+  const g = run.game;
+  const month = monthOf(g.week - 1);
+  const due = monthDue(g);
+  const short = due - g.money;
+  const who = lenders(g);
+  const robbed = month === 9 && run.ending === "lost";
+  const debt = total(g.loans);
+  const money = `<ul class="rows"><li><span>Trong ví</span><span>${vnd(g.money)}</span></li>
+    <li><span>Tiền phòng, ăn, đi lại</span><span>-${vnd(RULES.monthCost)}</span></li>
+    ${g.prepaid ? `<li><span>Khoản đã đóng trước</span><span>+${vnd(g.prepaid)}</span></li>` : ""}
+    ${debt ? `<li><span>Trả nợ ${g.loans.map((l) => people[l.person].name).join(", ")}</span><span>-${vnd(debt)}</span></li>` : ""}
+    <li class="sum"><span>${short > 0 ? "Còn thiếu" : "Còn lại"}</span><span>${vnd(Math.abs(short))}</span></li></ul>`;
+  const drift = run.drifted.length ? `<p>Cả tháng bạn chưa gặp ${run.drifted.map((p) => people[p].name).join(", ")}. Mọi người bớt thân với bạn một chút.</p>` : `<p>Tháng này bạn gặp đủ mọi người.</p>`;
+  const ask = who.length
+    ? `<p>${robbed ? "Muốn vay, bạn phải kể lại chuyện vừa xảy ra." : "Bạn có thể hỏi vay người đủ thân. Mỗi người chỉ cho vay một lần, tháng sau trả."}</p>
+       ${who.map((p) => button("borrow", robbed ? `Kể cho ${people[p].name} nghe và hỏi vay` : `Hỏi vay ${people[p].name}`, p)).join("")}`
+    : `<p>Không còn ai đủ thân để hỏi vay.</p>${button("broke", "Trả phòng", "", "main")}`;
+  show(
+    `<section class="page"><h1 tabindex="-1">Hết tháng ${month}</h1>${money}${drift}
+      ${short > 0 ? ask : button("payMonth", month === 9 ? "Trả tiền và khép lại năm nhất" : "Trả tiền, sang tháng mới", "", "main")}</section>`,
+    "20:15"
+  );
+}
+
+function afterMonth() {
+  const g = run.game;
+  const month = monthOf(g.week - 1);
+  if (month === 9) return endGame(ending(g));
+  startWeek();
+  if (month === 3 || month === 6) {
+    return show(
+      `<section class="page"><h1 tabindex="-1">Ở đâu đó, có người đang ghi chép về bạn</h1>
+        ${dossier()}<p>Hắn chọn chiêu tiếp theo dựa trên những gì bạn đã làm.</p>${button("home", "Sang tháng mới", "", "main")}</section>`
+    );
+  }
+  homeScreen();
+}
+
+// ---------- Cao trào ----------
+
+const skipButton = () => button("skip", "Bỏ qua đoạn này, không mất tiền", "", "skip");
+
+function ringClimax() {
+  vibrate();
+  const g = run.game;
+  const when = g.mode === "long" ? "Tháng 9, tuần 3, 8 giờ tối" : "Tám tháng sau, 8 giờ tối";
+  callScreen("", when, `<p>Bạn đang có ${vnd(g.money)} trong tài khoản.</p>${button("scene", "Nghe máy", 0, "main")}`);
+  clockEl.textContent = "20:00";
+}
+
+function sceneScreen(step) {
+  const g = run.game;
+  document.body.classList.add("dark");
+  clearTimeout(callTimer);
+  onPowerOff = () => endScene("power");
+
+  const tookTrial = run.seen.some((d) => !d.real && g.cases[d.id].accepted);
+  const next = button("scene", "Nghe tiếp", step + 1, "main");
+  const body = [
+    `<p class="say">${scene.intro}</p><p class="say">${scene.openings[g.lastTrap ?? "none"]}</p>${tookTrial ? `<p class="say">${scene.trialMoney}</p>` : ""}${next}`,
+    `${houses(g.gone, true)}<p class="say">${scene.secret}</p>${next}`,
+    `${houses(PEOPLE_IDS)}<p class="say">${scene.isolate}</p>${button("", "Gọi mẹ", "", "", true)}${next}`,
+    `<p class="say">${scene.demand}</p>${button("transfer", `Chuyển ${vnd(g.money)}`, "", "danger")}`,
+  ][step];
+  callScreen("", "Cuộc gọi đang diễn ra", body + skipButton());
+  clockEl.textContent = step === 3 ? "21:00" : "20:00";
+  if (step === 3 && !hasCalled && whoCalls(g)) callTimer = setTimeout(incomingCall, 6000);
+}
+
+function incomingCall() {
+  clearTimeout(callTimer);
+  hasCalled = true;
+  vibrate();
+  const who = whoCalls(run.game);
+  const call = scene.calls[who];
+  callScreen(
+    who,
+    `9 giờ tối, có cuộc gọi chen vào${who === "me" ? "" : `. Mẹ đã lâu không gọi, tối nay là ${people[who].name}`}`,
+    `<p class="say">${call.ask}</p><p class="order">Đầu dây kia ra lệnh: "${scene.order}"</p>
+     ${button("truth", call.truth, "", "main")}${button("lie", call.lie, "", "main")}${skipButton()}`
+  );
+  clockEl.textContent = "21:00";
+}
+
+function endScene(result) {
+  clearTimeout(callTimer);
+  onPowerOff = null;
+  run.ending = result;
+  if (result === "lost" && run.game.money) move(run.game, -run.game.money, "Tài khoản tạm giữ");
+  if (result === "truth" || result === "power") blackScreen("after", "Một lúc sau");
+  else actions.after();
+}
+
+// ---------- Kết cục và hồ sơ ----------
+
+function endGame(kind) {
+  const g = run.game;
+  run.over = true;
+  const [heading, text] = endings[kind];
+  show(
+    `<section class="page"><h1 tabindex="-1">${heading}</h1><p class="lead">${text}</p>
+      ${g.warned.length >= 3 ? `<p class="lesson">${endings.warner}</p>` : ""}
+      <ul class="rows"><li><span>Tiền còn lại sau khi trừ nợ</span><span>${vnd(g.money - total(g.loans))}</span></li>
+      <li><span>Người còn liên lạc</span><span>${6 - g.gone.length} trên 6</span></li></ul>
+      ${houses(g.gone)}${button("file", "Xem hồ sơ hắn viết về bạn", "", "main")}</section>`
+  );
+}
+
+function dossier() {
+  const g = run.game;
+  const traps = [...new Set(g.traps)];
+  const calls = run.seen.reduce((n, d) => n + g.cases[d.id].checked.length, 0);
+  const lines = [
+    ...(traps.length ? traps.map((t) => file.trap[t]) : [file.noTrap]),
+    calls ? `Có kiểm tra lại ${calls} lần. Loại này phiền.` : "Chưa kiểm tra lại lần nào.",
+    ...(g.warned.length ? [`Còn đi báo cho ${g.warned.map((p) => people[p].name).join(", ")}.`] : []),
+    ...(run.ending ? [file.climax[run.ending]] : []),
+  ];
+  return `<div class="dossier"><b>Mục tiêu số 0417</b><ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>`;
+}
+
+function fileScreen() {
+  const g = run.game;
+  const long = g.mode === "long";
+  const judged = run.seen.filter((d) => g.cases[d.id].outcome).map((d) => ({ d, right: (g.cases[d.id].outcome === "helped") === d.real }));
+  const shown = long ? judged.filter((x) => !x.right) : judged;
+  const review = shown
+    .map(({ d, right }) => `<li><b>${d.unknown ? "Số lạ, xưng dì Thảo" : people[d.from].name}: ${d.real ? "chuyện thật" : "chuyện giả"}, bạn quyết định ${right ? "đúng" : "sai"}</b>
+      <p class="small">"${d.open.at(-1)}"</p><ul>${d.clues.map((c) => `<li>${c}</li>`).join("")}</ul></li>`)
+    .join("");
+  show(
+    `<section class="page"><h1 tabindex="-1">Hồ sơ của kẻ lừa đảo</h1>${dossier()}
+      ${run.ending ? `<h2>Vì sao hắn mở đầu cuộc gọi như vậy?</h2><p>${file.why[g.lastTrap ?? "none"]}</p>` : ""}
+      <h2>${long ? `Bạn quyết định đúng ${judged.length - shown.length} trên ${judged.length} vụ` : "Xem lại từng vụ"}</h2>
+      ${review ? `<ul class="results">${review}</ul>` : "<p>Không có vụ nào sai.</p>"}
+      <p class="last-line">${file.last}</p>
+      ${long ? `<p class="small">Mã ván: ${g.seed}</p>` : button("startLong", "Chơi trọn 9 tháng", "", "main")}
+      ${button("title", "Về trang đầu", "", long ? "main" : "")}</section>`
+  );
+}
+
+// ---------- Mọi nút bấm ----------
+
+const withCase = (fn) => (id) => fn(caseById(id), threadOf(caseById(id)));
 
 const actions = {
   title: titleScreen,
+  home: homeScreen,
+  messages: messagesApp,
+  thread: threadApp,
+  phone: () => phoneApp(),
+  phoneAbout: phoneApp,
+  bank: bankApp,
+  contacts: contactsApp,
+  person: personApp,
+  feed: feedApp,
+  portal: portalApp,
+  notes: notesApp,
+  settings: settingsApp,
 
   async install() {
     installPrompt.prompt();
@@ -101,337 +385,206 @@ const actions = {
     installPrompt = null;
     titleScreen();
   },
+  toggle(key) {
+    settings[key] = !settings[key];
+    store.set("ting-ting-cai-dat", settings);
+    document.documentElement.classList.toggle("big", settings.bigText);
+    settingsApp();
+  },
 
+  // Mở đầu
+  startQuick() {
+    run = newRun(newQuickGame());
+    actions.dayOne();
+  },
+  startLong() {
+    const typed = Number(screenEl.querySelector("#seed")?.value);
+    run = newRun(newLongGame(typed > 0 ? Math.floor(typed) : 1 + Math.floor(Math.random() * 999999), TEMPLATES));
+    actions.dayOne();
+  },
+  resume() {
+    run = store.get(SAVE);
+    homeScreen();
+  },
   dayOne() {
+    hasCalled = false;
+    document.body.classList.remove("dark");
     vibrate();
-    show(callScreen(people.me, "Đang gọi. Ngày đầu tiên ở trọ, 9 giờ tối", button("answerMom", "Nghe máy", "", "main")));
+    callScreen("me", "Ngày đầu tiên ở trọ, 9 giờ tối", button("answerMom", "Nghe máy", "", "main"));
   },
-
   answerMom() {
-    const choices = dayOne.answers.map((a, i) => button("talkMom", a.say, i)).join("");
-    show(callScreen(people.me, "Đang nói chuyện", `<p class="say">${dayOne.hello}</p>${choices}`));
+    callScreen("me", "Đang nói chuyện", `<p class="say">${dayOne.hello}</p>${dayOne.answers.map((a, i) => button("talkMom", a.say, i)).join("")}`);
   },
-
   talkMom(i) {
-    onPowerOff = () => blackScreen("week", "Sáng hôm sau");
-    show(
-      callScreen(
-        people.me,
-        "Đang nói chuyện",
-        `<p class="say">${dayOne.answers[i].reply}</p><p class="say">${dayOne.bye}</p>
-         <p class="hint">Giữ nút nguồn màu vàng ở góc trên bên phải trong một giây.</p>`
-      )
-    );
+    callScreen("me", "Đang nói chuyện", `<p class="say">${dayOne.answers[i].reply}</p><p class="say">${dayOne.bye}</p><p class="hint">Giữ nút nguồn màu vàng ở góc trên bên phải trong một giây.</p>`);
+    onPowerOff = () => blackScreen(run.game.mode === "long" ? "dayTwo" : "begin", "Sáng hôm sau");
   },
-
-  // ---------- Tuần dồn dập ----------
-
-  week() {
-    confirming = false;
-    const allDone = cases.every((d) => game.cases[d.id].outcome);
-    const shifts = [0, 1, 2].map((i) => `<li class="${i < game.shifts ? "" : "used"}">${i < game.shifts ? "Đi làm" : "Đã dùng"}</li>`).join("");
-    const threads = cases
-      .map((d) => {
-        const c = game.cases[d.id];
-        const last = chats[d.id].at(-1).text;
-        return `<li><button class="thread ${c.outcome ? "done" : ""}" data-act="open" data-arg="${d.id}">
-          <b>${d.name}</b><span class="last">${last}</span>
-          <span class="state">${c.outcome ? "Đã trả lời" : "Đang chờ bạn"}</span></button></li>`;
-      })
-      .join("");
-    show(
-      `<section class="week">
-        <h1 tabindex="-1">Một tuần dồn dập</h1>
-        <p class="wallet">Trong ví <b>${vnd(game.money)}</b></p>
-        <ul class="shifts" aria-label="Ba ca trong tuần">${shifts}</ul>
-        <p class="small">Mỗi ca đi làm được 625 nghìn, cuối tuần nhận lương. Mỗi lần xác minh mất một ca.</p>
-        <ul class="threads">${threads}</ul>
-        <p class="small">Trước khi quyết định, hãy tự hỏi: có đúng người không, và chuyện có thật không?</p>
-        ${button("endWeek", allDone ? "Kết thúc tuần" : "Trả lời cả ba tin để kết thúc tuần", "", "main", !allDone)}
-      </section>`,
-      "18:30"
-    );
+  dayTwo() {
+    callScreen(dayTwo.who, dayTwo.note, `${dayTwo.lines.map((l, i) => `<p class="${i ? "hint" : "say"}">${l}</p>`).join("")}${button("dayThree", dayTwo.button, "", "main")}`);
   },
-
-  open(id) {
-    confirming = false;
-    chatScreen(findCase(id));
+  dayThree() {
+    callScreen(dayThree.who, dayThree.note, `<p class="say">${dayThree.ask}</p>${button("dayThreeCall", dayThree.call, "", "main")}`);
   },
-
-  help(id) {
-    const d = findCase(id);
-    const isTrial = d.trialPay && !game.cases[id].accepted;
-    if (!isTrial) {
-      confirming = true;
-      return chatScreen(d);
-    }
-    help(game, d);
-    say(d, "me", "Ok, cho mình thử một buổi");
-    say(d, "note", `Ting ting! Tài khoản nhận được ${vnd(d.trialPay)}`);
-    say(d, "them", d.trialReply);
+  dayThreeCall() {
+    callScreen(dayThree.who, "Đang nói chuyện", `<p class="say">${dayThree.answer}</p>${button("dayThreePay", dayThree.pay, "", "main")}`);
+  },
+  dayThreePay() {
     tingTing();
-    chatScreen(d);
+    callScreen(dayThree.who, "Chiều hôm đó", `<p class="hint">${dayThree.back}</p>${button("begin", "Vào tuần đầu tiên", "", "main")}`);
+  },
+  begin() {
+    startWeek();
+    homeScreen();
   },
 
-  cancelPay(id) {
-    confirming = false;
-    chatScreen(findCase(id));
+  // Trong khung chat
+  help: withCase((d, key) => {
+    if (!d.trial || run.game.cases[d.id].accepted) return transferApp(d);
+    help(run.game, d);
+    say(key, "me", "Ok, cho mình thử một buổi");
+    say(key, "note", `Ting ting! Tài khoản nhận được ${vnd(d.trial)}`);
+    tingTing();
+    replyIn(key, d.trialReply + (isWaiting(run.game, d) ? ". " + d.deposit : ""));
+  }),
+  pay: withCase((d, key) => {
+    help(run.game, d);
+    say(key, "note", `Bạn đã chuyển ${vnd(run.game.cases[d.id].paid)} cho ${d.receiver}`);
+    replyIn(key, d.paid);
+  }),
+  refuse: withCase((d, key) => {
+    refuse(run.game, d);
+    say(key, "me", "Xin lỗi, lần này mình không giúp được");
+    tellGone();
+    replyIn(key, d.refused);
+  }),
+  postpone: withCase((d, key) => {
+    postpone(run.game, d);
+    say(key, "me", "Để mình xem rồi nhắn lại sau");
+    replyIn(key, d.later);
+  }),
+  proof: withCase((d, key) => {
+    run.game.cases[d.id].proofAsked = true;
+    say(key, "me", "Có hình hay giấy tờ gì cho mình xem với");
+    replyIn(key, d.proof);
+  }),
+  secret: withCase((d, key) => {
+    run.game.secretsUsed.push(d.from);
+    say(key, "me", people[d.from].secret.ask);
+    replyIn(key, d.secret);
+  }),
+  warn: withCase((d, key) => {
+    warn(run.game, d);
+    say(key, "note", "Bạn dùng một buổi để báo tin");
+    say(key, "other", d.warnReply, people[d.person].name + ", qua điện thoại");
+    threadApp(key);
+  }),
+  daily(key) {
+    const { say: mine, back } = run.daily[key];
+    delete run.daily[key];
+    say(key, "me", mine);
+    replyIn(key, back);
   },
 
-  pay(id) {
-    const d = findCase(id);
-    help(game, d);
-    confirming = false;
-    say(d, "note", `Bạn đã chuyển ${vnd(game.cases[id].paid)}`);
-    say(d, "them", d.paidReply);
-    newMessage();
-    chatScreen(d);
+  // Gọi hỏi chuyện
+  dial(arg) {
+    const [who, id] = arg.split(":");
+    const g = run.game;
+    const topics = askable();
+    if (!topics.length) return toast("Tuần này chưa có chuyện gì cần hỏi.");
+    if (!id && topics.length > 1) return chooseTopic(who);
+    const d = id ? caseById(id) : topics[0];
+    const c = g.cases[d.id];
+    if (c.checked.includes(who)) return toast("Bạn đã hỏi nơi này về chuyện đó rồi.");
+    if (!check(g, d, who)) return toast("Tuần này hết buổi trống rồi.");
+    const place = people[who] ?? places[who];
+    const reply = d.checks[who]?.reply ?? place.unknown;
+    say(threadOf(d), "note", `Bạn dùng một buổi để gọi ${place.name}`);
+    say(threadOf(d), "other", reply, place.name + ", qua điện thoại");
+    callScreen(who, `Hỏi về chuyện của ${threadName(threadOf(d))}`, `<p class="say">${reply}</p>${button("thread", "Cúp máy", threadOf(d), "main")}`);
+  },
+  lookup: withCase((d, key) => {
+    if (!check(run.game, d, "portal")) return;
+    const { reply } = d.checks.portal;
+    run.portal.unshift(["Kết quả tra cứu", reply]);
+    say(key, "note", "Bạn dùng một buổi để tra cổng trường");
+    say(key, "other", reply, "Cổng trường");
+    portalApp();
+  }),
+  mom() {
+    run.momReady = false;
+    run.game.met.push("me");
+    callScreen("me", "Đang nói chuyện", `<p class="say">${CONTENT.momCalls[monthOf(run.game.week) - 1]}</p>${button("home", "Chào mẹ, con ngủ đây", "", "main")}`);
+  },
+  meet(p) {
+    if (!meet(run.game, p)) return;
+    personApp(p);
+    toast(people[p].meet[run.game.week % people[p].meet.length]);
   },
 
-  refuse(id) {
-    const d = findCase(id);
-    refuse(game, d);
-    say(d, "me", "Xin lỗi, lần này mình không giúp được");
-    say(d, "them", d.refusedReply);
-    chatScreen(d);
-  },
-
-  postpone(id) {
-    const d = findCase(id);
-    postpone(game, d);
-    say(d, "me", "Để mình xem rồi nhắn lại sau");
-    say(d, "them", d.postpone);
-    newMessage();
-    chatScreen(d);
-  },
-
-  secret(id) {
-    const d = findCase(id);
-    game.cases[id].asked = true;
-    say(d, "me", d.secret.ask);
-    say(d, "them", d.secret.reply);
-    newMessage();
-    chatScreen(d);
-  },
-
-  check(arg) {
-    const [id, i] = arg.split(":");
-    const d = findCase(id);
-    const way = d.checks[i];
-    check(game, d, Number(i));
-    say(d, "note", `Bạn dùng một ca để xác minh: ${way.label}`);
-    say(d, "other", way.reply, way.who);
-    chatScreen(d);
-  },
-
-  warn(id) {
-    const d = findCase(id);
-    warn(game, d);
-    say(d, "note", "Bạn dùng một ca để báo tin");
-    say(d, "other", d.warn.reply, people[d.person]);
-    chatScreen(d);
-  },
-
+  // Hết tuần, hết tháng
   endWeek() {
-    const { wage, repaid } = endWeek(game, cases);
-    if (wage + repaid > 0) tingTing();
-    const results = cases
-      .map((d) => {
-        const c = game.cases[d.id];
-        return `<li><b>${d.id === "di" ? people.di : d.name}</b><p>${d.result[c.outcome]}</p>
-          ${c.warned ? `<p class="good">Bạn đã báo tin kịp lúc.</p>` : ""}</li>`;
-      })
+    const g = run.game;
+    if (g.mode === "quick") return actions.quickSummary();
+    if (g.week === RULES.climaxWeek && !run.ending) return ringClimax();
+    finishWeek();
+  },
+  meetAndEnd(p) {
+    meet(run.game, p);
+    actions.endWeek();
+  },
+  quickSummary() {
+    const g = run.game;
+    const { wage } = endWeek(g);
+    if (wage) tingTing();
+    const results = run.seen
+      .map((d) => `<li><b>${d.unknown ? "Dì Thảo" : people[d.from].name}</b><p>${d.news[g.cases[d.id].outcome === "helped" ? 0 : 1]}</p>${g.cases[d.id].warned ? `<p class="good">Bạn đã báo tin kịp lúc.</p>` : ""}</li>`)
       .join("");
-    show(
-      `<section class="week">
-        <h1 tabindex="-1">Cuối tuần</h1>
-        <ul class="results">${results}</ul>
-        <p class="wallet">Lương ${vnd(wage)}, trong ví còn <b>${vnd(game.money)}</b></p>
-        ${button("eightMonths", "Tám tháng sau", "", "main")}
-      </section>`,
-      "20:15"
-    );
+    show(`<section class="page"><h1 tabindex="-1">Cuối tuần</h1><ul class="results">${results}</ul><p>Lương ${vnd(wage)}, trong ví còn <b>${vnd(g.money)}</b></p>${button("eightMonths", "Tám tháng sau", "", "main")}</section>`, "20:15");
   },
-
-  // ---------- Cao trào ----------
-
   eightMonths() {
-    game.money += SAVED_LATER;
-    show(callScreen("Số không lưu", `Tám tháng sau, 8 giờ tối. Bạn đi làm đều, trong ví có ${vnd(game.money)}`, button("scene", "Nghe máy", 0, "main")), "20:00");
+    move(run.game, SAVED_LATER, "Để dành trong tám tháng");
+    ringClimax();
   },
-
-  scene(step) {
-    sceneScreen(Number(step));
+  borrow(p) {
+    borrow(run.game, p);
+    monthScreen();
+    toast(`${people[p].name}: ${people[p].lend}`);
   },
+  payMonth() {
+    if (!payMonth(run.game)) return;
+    run.billDue = false;
+    afterMonth();
+  },
+  broke: () => endGame("broke"),
 
+  // Cao trào
+  scene: (step) => sceneScreen(Number(step)),
   transfer() {
     // Người thân luôn kịp gọi trước khi tiền đi
-    if (!hasCalled && whoCalls(game)) return incomingCall();
+    if (!hasCalled && whoCalls(run.game)) return incomingCall();
     endScene("lost");
   },
-
   truth() {
-    const call = scene.calls[whoCalls(game)];
+    const who = whoCalls(run.game);
+    callScreen(who, "Đang nói chuyện", `<p class="say">${scene.calls[who].rescue}</p>${skipButton()}`);
     onPowerOff = () => endScene("truth");
-    show(callScreen(people[whoCalls(game)], "Đang nói chuyện", `<p class="say">${call.rescue}</p>${skipButton()}`));
   },
-
-  lie() {
-    sceneScreen(3);
-  },
-
-  skip() {
-    endScene("skipped");
-  },
-
+  lie: () => sceneScreen(3),
+  skip: () => endScene("skipped"),
   after() {
     document.body.classList.remove("dark");
-    const [heading, text] = scene.after[ending];
+    const [heading, text] = scene.after[run.ending];
+    const long = run.game.mode === "long";
     show(
-      `<section class="week">
-        <h1 tabindex="-1">${heading}</h1>
-        <p>${text}</p>
-        <p class="lesson">${scene.lesson}</p>
-        ${button("file", "Xem hồ sơ hắn viết về bạn", "", "main")}
-      </section>`
+      `<section class="page"><h1 tabindex="-1">${heading}</h1><p>${text}</p><p class="lesson">${scene.lesson}</p>
+        ${long ? button("finishWeek", "Sống tiếp tuần này", "", "main") : button("file", "Xem hồ sơ hắn viết về bạn", "", "main")}</section>`
     );
   },
-
-  // ---------- Hồ sơ ----------
-
-  file() {
-    const traps = cases.filter((d) => !d.real && game.cases[d.id].outcome === "helped");
-    const checks = cases.reduce((n, d) => n + game.cases[d.id].checked.length, 0);
-    const notes = [
-      ...(traps.length ? traps.map((d) => file.trap[d.id]) : [file.noTrap]),
-      checks ? `Có kiểm tra lại ${checks} lần. Loại này phiền.` : "Chưa kiểm tra lại lần nào.",
-      file.climax[ending],
-    ];
-    const review = cases
-      .map((d) => {
-        const right = (game.cases[d.id].outcome === "helped") === d.real;
-        return `<li><b>${d.id === "di" ? people.di : d.name}: ${d.real ? "chuyện thật" : "chuyện giả"}, bạn quyết định ${right ? "đúng" : "sai"}</b>
-          <ul>${d.clues.map((c) => `<li>${c}</li>`).join("")}</ul></li>`;
-      })
-      .join("");
-    show(
-      `<section class="week">
-        <h1 tabindex="-1">Mục tiêu số 0417</h1>
-        <ul class="dossier">${notes.map((n) => `<li>${n}</li>`).join("")}</ul>
-        <h2>Vì sao hắn mở đầu cuộc gọi như vậy?</h2>
-        <p>${file.why[game.lastTrap ?? "none"]}</p>
-        <h2>Xem lại từng vụ</h2>
-        <ul class="results">${review}</ul>
-        <p class="last-line">${file.last}</p>
-        ${button("title", "Chơi lại", "", "main")}
-      </section>`
-    );
-  },
+  finishWeek,
+  file: fileScreen,
 };
 
-function say(d, from, text, who = "") {
-  chats[d.id].push({ from, text, who });
-}
-
-function chatScreen(d) {
-  const c = game.cases[d.id];
-  const isTrial = d.trialPay && !c.accepted;
-  const log = chats[d.id]
-    .map((m) => `<div class="msg ${m.from}">${m.who ? `<b>${m.who}</b>` : ""}${m.text}</div>`)
-    .join("");
-
-  let panel;
-  if (confirming) {
-    const amount = Math.min(game.money, d.ask);
-    panel = `<p class="confirm">Chuyển <b>${vnd(amount)}</b> cho <b>${d.receiver}</b>?
-      ${amount < d.ask ? "Bạn không đủ nên sẽ chuyển hết số đang có." : ""}</p>
-      ${button("cancelPay", "Khoan đã", d.id)}${button("pay", "Chuyển tiền", d.id, "main")}`;
-  } else if (!c.outcome) {
-    const broke = !isTrial && game.money === 0;
-    const label = isTrial ? d.trialLabel : `${d.helpLabel}`;
-    const checks = d.checks
-      .map((w, i) => (c.checked.includes(i) ? "" : button("check", w.label, `${d.id}:${i}`, "", game.shifts === 0)))
-      .join("");
-    panel = `${button("refuse", "Từ chối", d.id)}${button("help", broke ? "Ví hết tiền" : label, d.id, "main", broke)}
-      ${c.postponed ? "" : button("postpone", "Hoãn, nhắn lại sau", d.id)}
-      ${c.asked ? "" : button("secret", "Hỏi chuyện riêng", d.id)}
-      ${checks ? `<details><summary>Xác minh, mất một ca (còn ${game.shifts})</summary>${checks}</details>` : ""}`;
-  } else {
-    panel = button("week", "Về danh sách tin", "", "main wide");
-  }
-  if (!confirming && canWarn(game, d)) panel += button("warn", `${d.warn.label}, mất một ca`, d.id, "wide");
-
-  show(
-    `<section class="chat">
-      <div class="chat-head">
-        <button class="back" data-act="week" aria-label="Về danh sách tin">‹</button>
-        <div><h1 tabindex="-1">${d.name}</h1><p class="small">${d.about}</p></div>
-        <p class="wallet"><b>${vnd(game.money)}</b></p>
-      </div>
-      <div class="log" role="log">${log}</div>
-      <div class="panel">${panel}</div>
-    </section>`
-  );
-  screenEl.querySelector(".log").lastElementChild.scrollIntoView({ block: "nearest" });
-}
-
-const SAVED_LATER = 2000000; // tiền để dành thêm được trong tám tháng
-const skipButton = () => button("skip", "Bỏ qua đoạn này, không mất tiền", "", "skip");
-
-function sceneScreen(step) {
-  document.body.classList.add("dark");
-  clearTimeout(callTimer);
-  onPowerOff = () => endScene("power");
-
-  const trialMoney = game.cases.khang.accepted ? `<p class="say">${scene.trialMoney}</p>` : "";
-  const contacts = Object.values(people)
-    .map((name, i) => `<li class="${step === 1 ? "fading" : ""}" style="animation-delay:${i * 0.5}s">${name}</li>`)
-    .join("");
-  const next = button("scene", "Nghe tiếp", step + 1, "main");
-  const body = [
-    `<p class="say">${scene.intro}</p><p class="say">${scene.openings[game.lastTrap ?? "none"]}</p>${trialMoney}${next}`,
-    `<p class="say">${scene.secret}</p><ul class="contacts">${contacts}</ul>${next}`,
-    `<p class="say">${scene.isolate}</p><ul class="contacts gone">${contacts}</ul>${button("", "Gọi mẹ", "", "", true)}${next}`,
-    `<p class="say">${scene.demand}</p>${button("transfer", `Chuyển ${vnd(game.money)}`, "", "danger")}`,
-  ][step];
-  show(callScreen("Số không lưu", "Cuộc gọi đang diễn ra", body + skipButton()), step === 3 ? "21:00" : "20:00");
-
-  if (step === 3 && !hasCalled && whoCalls(game)) callTimer = setTimeout(incomingCall, 6000);
-}
-
-function incomingCall() {
-  clearTimeout(callTimer);
-  hasCalled = true;
-  vibrate();
-  const who = whoCalls(game);
-  const call = scene.calls[who];
-  const noMom = who === "me" ? "" : `. Mẹ đã lâu không gọi, tối nay là ${people[who]}`;
-  show(
-    callScreen(
-      people[who],
-      `9 giờ tối, có cuộc gọi chen vào${noMom}`,
-      `<p class="say">${call.ask}</p><p class="order">Đầu dây kia ra lệnh: "${scene.order}"</p>
-       ${button("truth", call.truth, "", "main")}${button("lie", call.lie, "", "main")}${skipButton()}`
-    ),
-    "21:00"
-  );
-}
-
-function endScene(result) {
-  clearTimeout(callTimer);
-  onPowerOff = null;
-  ending = result;
-  if (result === "lost") game.money = 0;
-  if (result === "truth" || result === "power") blackScreen("after", "Một lúc sau");
-  else actions.after();
-}
-
 // ---------- Nút nguồn ----------
-
-function blackScreen(nextAct, label) {
-  onPowerOff = null;
-  show(`<section class="off"><h1 tabindex="-1">Máy đã tắt</h1>${button(nextAct, label)}</section>`);
-}
 
 let holdTimer;
 function startHold() {
@@ -459,7 +612,15 @@ powerEl.addEventListener("contextmenu", (e) => e.preventDefault());
 
 document.addEventListener("click", (e) => {
   const target = e.target.closest("[data-act]");
-  if (target) actions[target.dataset.act]?.(target.dataset.arg);
+  if (!target || !actions[target.dataset.act]) return;
+  actions[target.dataset.act](target.dataset.arg);
+  save();
+});
+
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "my-notes") return;
+  run.myNotes = e.target.value;
+  save();
 });
 
 // Chrome và Edge báo khi trang cài được. Giữ lại để hiện nút "Cài lên máy".
