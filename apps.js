@@ -23,16 +23,17 @@ const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"
 // Đồng xu lỗ vuông: chấm trên chữ i ở trang đầu, và dấu hiệu tiền về trong khung chat
 const coin = (cls = "") => `<svg class="coin ${cls}" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="19" fill="#b57a12"/><circle r="17" cy="-1.5" fill="#f6c445"/><circle r="12.5" cy="-1.5" fill="none" stroke="#c98d1c" stroke-width="2"/><path d="M-4.500-6h9v9h-9z" fill="#8a5a0c"/></svg>`;
 
-// Logo "À lố" kẻ tay như bảng hiệu. Dấu huyền là ống nghe điện thoại đang reo, chữ o là đồng xu.
-const WORD = "M22 262L78 116L134 262M45 212H111M212 96V226C212 248 222 260 242 256M290 112L330 78L370 112M388 70L414 34";
-const HANDSET = `<path d="M-44 4C-26 -15 26 -15 44 4"/><path d="M-47 12V20M-37 11V20M47 12V20M37 11V20"/>`;
-const WORDMARK = `<svg class="wordmark" viewBox="-14 -26 458 322" aria-hidden="true">
-    <g class="edge"><path d="${WORD}"/><circle cx="330" cy="198" r="56"/><g transform="translate(66 40) rotate(28)">${HANDSET}</g></g>
-    <g class="shade"><path d="${WORD}"/></g>
-    <g class="paint"><path d="${WORD}"/></g>
-    <svg x="262" y="130" width="136" height="136" overflow="visible">${coin("one")}</svg>
-    <g transform="translate(66 40) rotate(28)"><g class="handset"><g class="under">${HANDSET}</g><g class="over">${HANDSET}</g></g></g>
-    <g class="wave"><path d="M128 40A34 34 0 0 1 134 74"/><path d="M147 28A54 54 0 0 1 155 82"/></g>
+// Logo "À lố": sợi dây điện thoại uốn thành chữ, xoắn lại rồi nối vô ống nghe
+const CORD = "M158 140C150 122 132 112 110 112C81.300 112 58 141 58 177C58 213 81.300 242 110 242C140 242 162 205 162 160V112V190C162 226 176 241 200 241C258 238 306 120 296 52C288 10 254 28 252 84V186C252 222 268 242 292 241C326 239 354 222 354 177C354 141 377.300 112 406 112C434.700 112 458 141 458 177C458 213 434.700 242 406 242C377.300 242 354 213 354 177C354 141 377.300 112 406 112C446 112 452 148 500 148H556C668 148 668 316 566 316";
+const HANDSET = "M-100 10C-100 -32 -58 -50 0 -50C58 -50 100 -32 100 10V28C100 38 94 43 86 43H56C48 43 44 38 43 28L42 14C41 4 34 -2 24 -4C10 -7 -10 -7 -24 -4C-34 -2 -41 4 -42 14L-43 28C-44 38 -48 43 -56 43H-86C-94 43 -100 38 -100 28Z";
+// Mỗi vòng xoắn có nửa sau (tối) và nửa trước (sáng), nhìn mới ra cái lò xo
+const COILS = Array.from({ length: 15 }, (_, i) => 560 - i * 21.5);
+const WORDMARK = `<svg class="wordmark" viewBox="28 -14 628 418" aria-hidden="true">
+    <g class="coil back">${COILS.map((x, i) => `<path style="--i:${i}" d="M${x} 338C${x - 16} 338 ${x - 16} 294 ${x - 4} 294"/>`).join("")}</g>
+    <g class="coil">${COILS.map((x, i) => `<path style="--i:${i}" d="M${x + 6} 294C${x + 20} 294 ${x + 14} 338 ${x} 338"/>`).join("")}</g>
+    <path class="cord deep" pathLength="1" d="${CORD}"/><path class="cord" pathLength="1" d="${CORD}"/><path class="cord shine" pathLength="1" d="${CORD}"/>
+    <path class="mark" d="M84 50L130 80"/><path class="mark" d="M362 82L406 48L450 82"/><path class="mark" d="M470 42L504 6"/>
+    <g transform="translate(152 340) rotate(-12) scale(1.12)"><g class="handset"><path class="under" d="${HANDSET}"/><path d="${HANDSET}"/><path class="seam" d="M-99 20H-43M43 20H99"/><path class="gleam" d="M-84 0C-78 -23 -46 -35 -8 -36"/></g></g>
   </svg>`;
 
 // Ba buổi trong tuần vẽ thành nắng sớm, nắng trưa, trăng. Buổi nào dùng rồi thì tắt.

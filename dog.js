@@ -130,7 +130,7 @@ const Dog = (() => {
     scene.add(g);
 
     // Thân: mông, hông, bụng, ngực, cổ, gáy
-    const body = sleeve(40, 30, table([[0, 0.012], [0.03, 0.05], [0.09, 0.095, 0.1], [0.2, 0.118, 0.12], [0.42, 0.117, 0.116], [0.6, 0.124, 0.134], [0.75, 0.104, 0.112], [0.88, 0.088, 0.09], [1, 0.08, 0.08]]), (k, w) => {
+    const body = sleeve(40, 30, table([[0, 0.012], [0.03, 0.05], [0.09, 0.095, 0.1], [0.2, 0.118, 0.12], [0.42, 0.117, 0.116], [0.6, 0.124, 0.134], [0.75, 0.104, 0.112], [0.88, 0.088, 0.09], [0.94, 0.08, 0.08], [1, 0.045, 0.045]]), (k, w) => {
       const low = -Math.sin(w), rough = Math.sin(k * 55 + w * 3) * 0.05; // low: 1 là bụng, -1 là lưng
       return coat(["TAN", fade(0.3, 0.5, low + rough) * fade(0.5, 0.58, k) * fade(0.78, 0.7, k)], ["CREAM", fade(0.62, 0.9, low) * fade(0.86, 0.95, k)], ["TAN", fade(0.62, 0.85, low + rough) * fade(0.08, 0.16, k)], ["CREAM", fade(0.78, 0.96, low) * fade(0.18, 0.3, k)], ["WHITE", fade(0.93 - 0.2 * fade(0.95, 0.7, k), 1.0 - 0.14 * fade(0.95, 0.7, k), low + rough) * fade(0.52, 0.6, k)]);
     });
@@ -160,7 +160,6 @@ const Dog = (() => {
     const clay = (p) => CLAY.map((e) => egg(e, p)).reduce((a, b) => blend(a, b, 0.032));
     // Mép miệng: đi từ giữa mõm vòng ra tới má và cong lên, nên ngậm miệng cũng thấy cười. turn: quay ngang bao nhiêu, WIDE là khóe miệng
     const WIDE = 0.86, lipAt = (turn) => { const k = Math.min(1, Math.abs(turn) / WIDE); return -0.25 - 0.06 * Math.sin(k * PI * 0.8) + 0.17 * k ** 3; };
-    const chinAt = (turn) => lipAt(turn) - 0.86 * Math.max(0, 1 - (turn / WIDE) ** 2) ** 0.55;
     const [ray, probe] = [V(), V()];
     // Điểm trên mặt đất sét khi nhìn từ giữa đầu theo hướng (turn, lift), nhô ra thêm out
     function onFace(turn, lift, out = 0) {
@@ -169,17 +168,42 @@ const Dog = (() => {
       for (let n = 0; n < 18; n++) { const half = (near + far) / 2; clay(probe.copy(ray).multiplyScalar(half)) < 0 ? (near = half) : (far = half); }
       return V().copy(ray).multiplyScalar(near + out);
     }
-    const inMouth = (x, y, z) => { // 1: trong miệng, 0: ngoài miệng
-      const turn = Math.atan2(x, z), lift = Math.atan2(y, Math.hypot(x, z));
-      return Math.abs(turn) < WIDE ? fade(0.02, -0.03, lift - lipAt(turn)) * fade(-0.02, 0.03, lift - chinAt(turn)) : 0;
-    };
-    const skull = new THREE.SphereGeometry(1, 128, 110).rotateX(PI / 2);
-    for (let i = 0, pos = skull.attributes.position; i < pos.count; i++) {
-      const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)], q = onFace(Math.atan2(x, z), Math.asin(clamp(y, -1, 1)));
-      q.multiplyScalar(1 - 0.16 * inMouth(q.x, q.y, q.z)); // khoét vô thành cái miệng
-      pos.setXYZ(i, q.x, q.y, q.z);
+    // Da mặt là một tấm lưới liền, chỉ rạch đúng một đường ở miệng. Há miệng thì phần da dưới đường rạch xoay xuống quanh khớp hàm (HINGE),
+    // càng gần khóe miệng và cổ họng càng xoay ít, nên da giãn ra chứ không hở mối nối.
+    const HINGE = V(0, -0.02, 0.028), OPEN = 0.48, MOUTH_COLS = 56, COLS = 128, UP = 46, DOWN = 34;
+    const pull = (q) => fade(WIDE, WIDE * 0.45, Math.abs(Math.atan2(q.x, q.z))) * fade(-0.005, 0.045, q.z);
+    const drop = (q, k) => q.sub(HINGE).applyAxisAngle(V(1, 0, 0), OPEN * k).add(HINGE);
+    const columns = Array.from({ length: COLS }, (_, i) => (i <= MOUTH_COLS ? ((i / MOUTH_COLS) * 2 - 1) * WIDE : WIDE + ((i - MOUTH_COLS) / (COLS - MOUTH_COLS)) * 2 * (PI - WIDE)));
+    const slit = (turn) => lipAt(Math.min(WIDE, Math.abs(turn > PI ? turn - 2 * PI : turn)));
+    const shape = (pos, idx) => { const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos.flatMap((q) => [q.x, q.y, q.z]), 3)).setIndex(idx); g.computeVertexNormals(); return g; };
+    function skin(k) { // k: há bao nhiêu
+      const pos = [], idx = [], row = (r, c) => (r === UP + 1 && !(c % COLS > 0 && c % COLS < MOUTH_COLS) ? UP : r) * COLS + (c % COLS);
+      for (let r = 0; r <= UP + 1 + DOWN; r++) for (const turn of columns) {
+        const low = r > UP, v = low ? ((r - UP - 1) / DOWN) ** 1.5 : ((UP - r) / UP) ** 1.4, q = onFace(turn, mix(slit(turn), low ? -PI / 2 : PI / 2, v));
+        pos.push(low && k ? drop(q, k * pull(q)) : q);
+      }
+      for (let r = 0; r < UP + 1 + DOWN; r++) if (r !== UP) for (let c = 0; c < COLS; c++) idx.push(row(r, c), row(r + 1, c), row(r, c + 1), row(r, c + 1), row(r + 1, c), row(r + 1, c + 1));
+      return shape(pos, idx);
     }
-    skull.computeVertexNormals();
+    const edge = (k, out = 0, up = 0) => columns.slice(0, MOUTH_COLS + 1).map((turn) => { const q = onFace(turn, lipAt(turn) + up, out); return k ? drop(q, k * pull(q)) : q; });
+    function throat(k) { // lòng miệng: cái túi may dính vô hai mép
+      const [top, low] = [edge(0), edge(k)], rows = 12, pos = [], idx = [], n = MOUTH_COLS + 1, deep = V(0, -0.024, 0.036);
+      for (let r = 0; r <= rows; r++) for (let c = 0; c < n; c++) pos.push(top[c].clone().lerp(low[c], r / rows).lerp(deep, 0.72 * Math.sin((r / rows) * PI) ** 0.7 * fade(0, 0.25, 1 - Math.abs((c / MOUTH_COLS) * 2 - 1))));
+      for (let r = 0; r < rows; r++) for (let c = 0; c < n - 1; c++) idx.push(r * n + c, r * n + c + 1, (r + 1) * n + c, (r + 1) * n + c, r * n + c + 1, (r + 1) * n + c + 1);
+      return shape(pos, idx);
+    }
+    function lip(k, r) { // viền môi đen, nhỏ dần về hai khóe
+      const line = new THREE.CatmullRomCurve3(edge(k, -0.0008)), g = new THREE.TubeGeometry(line, 80, r, 8), P = g.attributes.position, mid = V(), q = V();
+      for (let i = 0; i < P.count; i++) { const u = Math.floor(i / 9) / 80; q.fromBufferAttribute(P, i).lerp(line.getPointAt(u, mid), 1 - Math.min(1, Math.sin(u * PI) * 2.6 + 0.12)); P.setXYZ(i, q.x, q.y, q.z); }
+      return g;
+    }
+    // Nặn hai lần, lúc ngậm và lúc há, rồi để card đồ họa pha giữa hai bản
+    function flesh(make) {
+      const [shut, wide] = [bake(make(0)), bake(make(1)).geometry.attributes];
+      shut.geometry.morphAttributes = { position: [wide.position], normal: [wide.normal] };
+      shut.updateMorphTargets();
+      return shut;
+    }
     const face = (x, y, z) => {
       const side = Math.abs(x);
       // Má nâu: từ mép miệng vồng lên cạnh ngoài mắt, vòng xuống dưới tai
@@ -187,35 +211,30 @@ const Dog = (() => {
       const cheek = fade(top + 0.009, top - 0.009, y) * fade(0.03, 0.05, side) * fade(-0.07, -0.03, z) * fade(0.125, 0.095, z);
       const brow = fade(0.0155, 0.0105, Math.hypot(side - 0.036 - (y - 0.07) * 0.35, (y - 0.072) * 0.9));
       const color = coat(["DUSK", fade(0.07, 0.12, z) * 0.55], ["TAN", cheek], ["CREAM", fade(-0.045, -0.075, y) * fade(-0.03, 0.02, z)], ["WHITE", fade(-0.07, -0.088, y) * fade(-0.03, 0.0, z)], ["TAN", brow * fade(0.03, 0.05, z)]);
-      return color.lerp(MOUTH, inMouth(x / 0.9, y / 0.9, z / 0.9));
+      // Hàm dưới: giữa cằm kem, hai bên nâu
+      const turn = Math.abs(Math.atan2(x, z)), chin = fade(0.012, -0.012, Math.atan2(y, Math.hypot(x, z)) - slit(turn)) * fade(WIDE, WIDE * 0.8, turn);
+      return color.lerp(paintOf.TAN, chin * fade(-0.085, -0.06, y)).lerp(paintOf.CREAM, chin * fade(0.045, 0.02, side));
     };
-    const MOUTH = new THREE.Color("#5b1a28");
-    const lip = (out) => new THREE.CatmullRomCurve3(Array.from({ length: 25 }, (_, i) => { const turn = ((i / 24) * 2 - 1) * WIDE; return onFace(turn, lipAt(turn) + 0.012, out); }));
-    head.add(bake([
-      [skull, face],
-      [new THREE.TubeGeometry(lip(-0.0012), 60, 0.0024, 8), INK],
+    const jawSkin = flesh((k) => [[skin(k), face], [throat(k), "#6b1f2e"], [lip(0, 0.0026), INK], [lip(k, 0.003), INK]]);
+    head.add(jawSkin, bake([
       lump(0.0205, INK, 0, 0.003, 0.159, { sx: 1.18, sy: 0.82, sz: 0.72 }),
       ...[-1, 1].map((s) => lump(0.0048, "#000000", s * 0.009, 0, 0.173, { sy: 0.75, sz: 0.5 })),
       [orb(0.0055, 8), "#ffffff", at(-0.006, 0.0135, 0.1675, { sx: 1.6, sy: 0.6, sz: 0.6 })],
       [new THREE.CapsuleGeometry(0.0017, 0.013, 3, 6), INK, at(0, -0.0235, 0.1625, { rx: 0.12 })],
     ]));
-    // Hàm dưới: cắt đúng miếng đất sét trong miệng ra làm một cái vỏ, ngậm lại là khít
-    const HINGE = V(0, -0.02, 0.028), shell = (out, color) => {
-      const [nu, nv] = [40, 14], pos = [], idx = [];
-      for (let v = 0; v <= nv; v++) for (let u = 0; u <= nu; u++) { const turn = ((u / nu) * 2 - 1) * WIDE; onFace(turn, mix(lipAt(turn), chinAt(turn), v / nv), out).sub(HINGE).toArray(pos, pos.length); }
-      for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const a = v * (nu + 1) + u, b = a + nu + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-      const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)).setIndex(idx);
-      g.computeVertexNormals();
-      return [g, color];
+    // Lưỡi: một dải mềm. Lúc thở thì vắt qua môi dưới rồi rũ xuống, lúc thôi thì rút vô nằm trong hàm
+    const lick = (pts) => {
+      const line = new THREE.CatmullRomCurve3(pts.map(([y, z]) => V(0, y, z))), pos = [], idx = [], [ns, nr] = [26, 16], dir = V(), mid = V();
+      for (let i = 0; i <= ns; i++) {
+        const u = i / ns, wide = 0.0235 * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.72) / 0.28) ** 2)) * mix(0.55, 1, fade(0.15, 0.7, u));
+        line.getPoint(u, mid); line.getTangent(u, dir);
+        for (let r = 0; r < nr; r++) { const a = (r / nr) * PI * 2, side = Math.cos(a), up = Math.sin(a) * 0.0052 * (wide > 0.004 ? 1 : 0.3) - (Math.sin(a) > 0 ? 0.0022 * (1 - side * side) ** 6 : 0); pos.push(V(side * wide, mid.y + dir.z * up, mid.z - dir.y * up)); }
+      }
+      for (let i = 0; i < ns; i++) for (let r = 0; r < nr; r++) { const a = i * nr + r, b = i * nr + ((r + 1) % nr); idx.push(a, a + nr, b, b, a + nr, b + nr); }
+      return shape(pos, idx);
     };
     jaw.position.copy(HINGE);
-    jaw.add(bake([
-      shell(0.0009, (x, y, z) => { const side = Math.abs(x); return coat(["TAN", fade(0.03, 0.055, side)], ["CREAM", fade(0.06, 0.03, side)], ["WHITE", fade(-0.04, -0.06, y)]); }),
-      shell(-0.004, "#7c2738"),
-      [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lip(-0.0012).points.map((p) => p.clone().sub(HINGE))), 60, 0.0022, 8), INK],
-    ]));
-    tongue.position.set(0, -0.012, 0.066);
-    tongue.add(bake([lump(0.031, PINK, 0, 0, 0.03, { sx: 0.95, sy: 0.27, sz: 1.45 }), lump(0.0022, "#cf6c79", 0, 0.0078, 0.034, { sy: 0.4, sz: 8 })]));
+    tongue.add(flesh((k) => [[lick(k ? [[-0.024, 0.03], [-0.016, 0.07], [-0.0095, 0.108], [-0.012, 0.132], [-0.034, 0.1445], [-0.055, 0.143]] : [[-0.024, 0.03], [-0.022, 0.046], [-0.021, 0.06], [-0.021, 0.074], [-0.021, 0.086], [-0.021, 0.096]]), (x) => shade.set(PINK).multiplyScalar(mix(0.8, 1, fade(0.001, 0.004, Math.abs(x))))]]));
     jaw.add(tongue);
     head.add(jaw);
     // Mắt nằm trên mặt đất sét. Nhắm lại thì thành nét cong như đang cười chứ không sụp mí, để khỏi trông như đang giận
@@ -496,10 +515,10 @@ const Dog = (() => {
       for (const e of eyes) (e.ball.scale.y = Math.max(0.05, 1 - lid)), (e.ball.visible = lid < 0.7), (e.smile.visible = lid >= 0.7);
       const holds = mouth.children.length > 0, pant = holds ? 0 : joy || m * (run + trot) > 0.5 || petting > 0.4 ? 1 : 0;
       me.pant = mix(me.pant ?? 0, pant, Math.min(1, dt * 4));
-      jaw.rotation.x = holds ? 0.3 : clamp(q.jaw + s.jaw + me.pant * (0.34 + Math.sin(t * 17) * 0.09), 0, 1.15) * 0.42;
+      jaw.rotation.x = holds ? 0.26 : clamp(q.jaw + s.jaw + me.pant * (0.34 + Math.sin(t * 17) * 0.09), 0, 1.15) * 0.42;
       const out = clamp(q.tongue + me.pant * 0.9, 0, 1);
-      tongue.position.z = 0.046 + out * 0.044;
-      tongue.rotation.x = 0.12 + out * (0.5 + Math.sin(t * 17) * 0.1);
+      jawSkin.morphTargetInfluences[0] = jaw.rotation.x / OPEN;
+      tongue.children[0].morphTargetInfluences[0] = out * (0.94 + Math.sin(t * 17) * 0.06);
       tongue.visible = jaw.rotation.x > 0.07;
       const shake = vel.nod + vel.cheY * 2 + (me.lastHop ?? 0) - me.hopV * (me.hop ? 1 : 0) + Math.sin(beat * 2) * m * 2.2 + (name === "run" ? Math.sin(age * 42) * 9 : 0);
       for (const e of ears) {
