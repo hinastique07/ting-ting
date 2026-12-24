@@ -144,7 +144,7 @@ const TIME_NAME = { khuya: "Khuya", toi: "Tối", chieu: "Chiều", sang: "Sáng
 
 // Đêm đầu tiên: dạy nhìn, đi, rồi bấm. Làm được bước nào thì dòng nhắc chuyển sang bước sau.
 const learned = { from: null, look: false, walk: false };
-const walkHint = () => (isTouch ? "Kéo ngón tay ở góc trái bên dưới để bước đi" : "Bấm W, A, S, D để bước đi");
+const walkHint = () => (isTouch ? "Kéo vòng tròn ở góc trái để bước đi" : "Bấm W, A, S, D để bước đi");
 function introText() {
   if (!learned.look) return isTouch ? "Vuốt nửa phải màn hình để nhìn quanh phòng" : "Bấm vào màn hình rồi rê chuột để nhìn quanh phòng";
   if (!learned.walk) return walkHint();
@@ -282,6 +282,26 @@ if (World.ok) {
 
 // ---------- Bàn phím và chuột ----------
 
+// Unikey, EVKey bật kiểu Telex thì phím W tới đây thành chữ "ư" không kèm mã phím. Nhìn dấu để đoán lại phím đã bấm.
+const guessed = new Map(); // phím đoán được, và lúc đoán
+function keyOf(e) {
+  if (e.code) return e.code;
+  const [letter, ...marks] = e.key.toLowerCase().normalize("NFD");
+  if (!letter || e.key.length > 1) return "";
+  if (!keyOf.told) toast("Bộ gõ tiếng Việt đang bật nên phím đi có thể bị khựng. Tắt nó (thường là Ctrl + Shift), hoặc đi bằng phím mũi tên.");
+  keyOf.told = true;
+  const code = marks.includes("\u0301") ? "KeyS" : marks.includes("\u0300") ? "KeyF" : marks.includes("\u031b") || marks.includes("\u0306") ? "KeyW" : letter === "đ" ? "KeyD" : "Key" + letter.toUpperCase();
+  guessed.set(code, e.timeStamp);
+  return code;
+}
+// Nhả phím thì mã phím luôn đúng. Đoán sai, hoặc một lần bấm ra nhiều chữ, thì bỏ luôn những phím đoán kèm để khỏi bị đi hoài.
+function releaseKey(e) {
+  const { keys } = World.input;
+  const at = guessed.get(e.code), wrong = at === undefined && !keys.has(e.code);
+  keys.delete(e.code);
+  for (const [code, time] of guessed) if (wrong || Math.abs(time - at) < 40) keys.delete(code), guessed.delete(code);
+}
+
 addEventListener("keydown", (e) => {
   if (!run || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
   if (isTalking()) {
@@ -289,13 +309,14 @@ addEventListener("keydown", (e) => {
     if (choice) choice.click();
     return;
   }
-  if (e.code === "KeyF" && !e.repeat) return act("togglePhone");
+  const code = keyOf(e);
+  if (code === "KeyF" && !e.repeat) return act("togglePhone");
   if (!canWalk()) return;
-  if (e.code === "KeyE" && !e.repeat) return use();
-  if (e.code.startsWith("Arrow")) e.preventDefault();
-  World.input.keys.add(e.code);
+  if (code === "KeyE" && !e.repeat) return use();
+  if (code.startsWith("Arrow")) e.preventDefault();
+  if (code) World.input.keys.add(code);
 });
-addEventListener("keyup", (e) => World.input?.keys.delete(e.code));
+addEventListener("keyup", (e) => e.code && World.input && releaseKey(e));
 addEventListener("blur", () => World.input?.keys.clear());
 
 worldEl.addEventListener("click", () => {
@@ -304,6 +325,7 @@ worldEl.addEventListener("click", () => {
   else lockMouse();
 });
 addEventListener("mousemove", (e) => {
+  if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; // Chrome thỉnh thoảng báo chuột nhảy cả màn hình, bỏ qua cho khỏi quay đầu bất ngờ
   if (canWalk() && (document.pointerLockElement === worldEl || (e.buttons && e.target === worldEl && !isTouch))) World.look(e.movementX * 0.0024, e.movementY * 0.0024);
 });
 useEl.addEventListener("click", () => use());
@@ -313,7 +335,7 @@ useEl.addEventListener("click", () => use());
 const fingers = new Map();
 worldEl.addEventListener("pointerdown", (e) => {
   if (e.pointerType !== "touch" || !canWalk()) return;
-  const moving = e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.45 && ![...fingers.values()].some((f) => f.moving);
+  const moving = e.clientX < innerWidth * 0.5 && e.clientY > innerHeight * 0.45 && ![...fingers.values()].some((f) => f.moving);
   fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: e.timeStamp, moving });
   if (moving) {
     stickEl.style.left = e.clientX + "px";
@@ -342,6 +364,7 @@ function liftFinger(e) {
   if (f.moving) {
     World.input.stick = [0, 0];
     stickEl.classList.remove("on");
+    stickEl.style.left = stickEl.style.top = ""; // về chỗ nghỉ ở góc trái
     stickEl.firstElementChild.style.transform = "";
   }
   const tapped = e.type === "pointerup" && e.timeStamp - f.at < 300 && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) < 12;
