@@ -432,7 +432,7 @@ const Sound = (() => {
     ownRing = new AudioBuffer({ length: wave.length, sampleRate: RING_RATE });
     ownRing.copyToChannel(wave, 0);
   }
-  // Bài dài thì lấy 10 giây to nhất, thường là điệp khúc. Trả về false nếu máy không đọc được file.
+  // Bài dài thì lấy 10 giây to đều nhất, thường là điệp khúc. Trả về false nếu máy không đọc được file.
   async function setRing(file) {
     stopRing();
     if (!file) return localStorage.removeItem(RING_KEY), loadRing(), true;
@@ -444,14 +444,17 @@ const Sound = (() => {
       source.start();
       const wave = (await small.startRendering()).getChannelData(0);
       const size = Math.min(wave.length, RING_LONG * RING_RATE), hop = RING_RATE >> 1;
-      const loud = (from) => wave.subarray(from, from + size).reduce((sum, v) => sum + v * v, 0);
+      const power = (from, long) => wave.subarray(from, from + long).reduce((sum, v) => sum + v * v, 0);
+      // Chấm điểm từng nửa giây rồi lấy căn, để một tiếng nổ lẻ không ăn đứt cả đoạn to đều
+      const blocks = Array.from({ length: Math.ceil(wave.length / hop) }, (_, i) => power(i * hop, hop) ** 0.25);
+      const loud = (from) => blocks.slice(from / hop, (from + size) / hop).reduce((a, b) => a + b, 0);
       let start = 0, best = loud(0);
       for (let from = hop; from + size <= wave.length; from += hop) {
         const now = loud(from);
         if (now > best) [start, best] = [from, now];
       }
       if (!best) return false;
-      const level = Math.min(4, 0.16 / Math.sqrt(best / size)); // bài to bài nhỏ gì cũng về một cỡ
+      const level = Math.min(4, 0.16 / Math.sqrt(power(start, size) / size)); // bài to bài nhỏ gì cũng về một cỡ
       const cut = Int16Array.from(wave.subarray(start, start + size), (v, i) => {
         const edge = Math.min(1, i / (RING_RATE * 0.03), (size - i) / (RING_RATE * 0.5));
         return Math.max(-1, Math.min(1, v * level * edge)) * 32767;
