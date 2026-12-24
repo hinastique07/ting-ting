@@ -21,7 +21,7 @@
       <i id="aim"></i>
       <button id="use" hidden></button>
       <button id="take" data-act="togglePhone" aria-label="Mở điện thoại"><i></i><kbd>F</kbd></button>
-      <p id="keys"><kbd>WASD</kbd> đi <kbd>Cách</kbd> nhảy <kbd>Ctrl</kbd> ngồi <kbd>E</kbd> bấm <kbd>Q</kbd> gọi Abi <kbd>Esc</kbd> dừng</p>
+      <div id="keys"></div>
       <button id="stop" data-act="pause" aria-label="Tạm dừng"><i></i></button>
       <div id="stick"><i></i></div>
       <button id="call" data-act="callAbi" aria-label="Gọi Abi"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 15c4 0 8 5 8 8.500S20 27 16 27s-8 0-8-3.500S12 15 16 15z"/><ellipse cx="6.500" cy="14.500" rx="2.900" ry="3.900"/><ellipse cx="12.300" cy="8.500" rx="3" ry="4.300"/><ellipse cx="19.700" cy="8.500" rx="3" ry="4.300"/><ellipse cx="25.500" cy="14.500" rx="2.900" ry="3.900"/></svg></button>
@@ -43,6 +43,7 @@
       <button class="put-away" data-act="closePhone">Cất điện thoại <kbd>F</kbd></button>
     </div>
 
+    <aside id="guide" role="status" hidden></aside>
     <div id="murmur" role="status" hidden></div>
     <p id="toast" class="toast" role="status"></p>
     <div id="fade"></div>
@@ -74,8 +75,10 @@
     <script src="gags.js"></script>
     <script src="world.js"></script>
     <script src="shift.js"></script>
+    <script src="photos.js"></script>
     <script src="apps.js"></script>
     <script src="play.js"></script>
+    <script src="guide.js"></script>
     <script src="fun.js"></script>
     <script src="toys.js"></script>
     <script src="game.js"></script>

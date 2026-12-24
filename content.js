@@ -129,7 +129,7 @@ const CONTENT = {
     "Hàng xóm khen con ngoan, mẹ cười cả buổi.",
     "Tiền nong có thiếu thì nói mẹ, đừng nhịn ăn.",
     "Mẹ gọi chút xíu thôi, nghe giọng con là được rồi.",
-    "Sắp hết năm rồi con. Về mẹ nấu cho ăn.",
+    "Sắp hết năm học rồi con. Về mẹ nấu cho ăn.",
   ],
 
   dayOne: {
@@ -489,7 +489,7 @@ const CONTENT = {
     title: "Tối cuối năm, bàn trà đá của Linh",
     next: "Rót thêm nước",
     last: "Nâng ly nào",
-    // Mẹ, hoặc Khang nếu bạn đã mở cửa, nhắc lại cuộc gọi tháng 9
+    // Mẹ, hoặc Khang nếu bạn đã mở cửa, nhắc lại cuộc gọi cuối năm học
     climax: {
       truth: "Bữa đó con chịu nói con đang sợ, mẹ mừng lắm. Sau này cũng vậy nghe con.",
       power: "Con tự tắt máy được là giỏi rồi. Mà có sợ thì cứ gọi mẹ, đừng gồng một mình.",

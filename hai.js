@@ -322,7 +322,7 @@ const HAI = {
     { id: "ma_cu", name: "Người Nhớ Mật Mã Cũ", text: "Lên lên xuống xuống trái phải trái phải. Con gà tưởng bạn là mẹ nó.", when: "ma_cu" },
   ],
 
-  // Trò đùa kéo dài chín tháng: mỗi tháng một câu, nói lần đầu gặp người đó trong tháng. Tháng 5 là Tết, tháng 8 và 9 là mùa thi.
+  // Trò đùa kéo dài chín tháng: mỗi tháng một câu, nói lần đầu gặp người đó trong tháng. Số ở đây là tháng thứ mấy của năm học: 1 là tháng 9, 5 là tháng 1 giáp Tết, 8 và 9 là mùa thi.
   gag: [
     {
       id: "no20k", ai: "khang",
@@ -376,7 +376,7 @@ const HAI = {
         5: "Kính gửi bạn: năm mới vui vẻ. Nơi nhận: như trên. Lưu: trong lòng.",
         6: "Mình họp để giải quyết cái đơn nghỉ. Thành phần gồm mình. Ý kiến chia làm hai phe.",
         7: "Mình đã khiếu nại chính mình về cái đơn. Mình hẹn mình trả lời trong 15 ngày làm việc.",
-        8: "Đơn nghỉ hồi tháng ba được duyệt rồi bạn. Nhưng đang mùa thi nên mình vừa thu hồi.",
+        8: "Đơn nghỉ hồi tháng mười một được duyệt rồi bạn. Nhưng đang mùa thi nên mình vừa thu hồi.",
         9: "Quyết định: công nhận bạn là bạn thân của mình, không thời hạn. Mình ký rồi, còn chừa chỗ cho bạn.",
       },
     },
@@ -1202,7 +1202,7 @@ const HAI = {
     { id: "dep", text: "Đầu năm bạn có hai chiếc dép, cuối năm còn một. Con Abi thì lời mười bảy." },
   ],
 
-  // Người trong xóm nói sau cuộc gọi giả công an tháng 9, cho người chơi thở. Dạng "Tên: câu nói". Không nhắc còn hay mất tiền.
+  // Người trong xóm nói sau cuộc gọi giả công an cuối năm học, cho người chơi thở. Dạng "Tên: câu nói". Không nhắc còn hay mất tiền.
   climaxAfter: [
     "Khang: Mì nè, tui bỏ hai trứng luôn. Trứng thứ hai là tui mượn của ông/bà đó, mai trả kkk.",
     "Khang: Nó bắt ở một mình hả? Ở chung với tui từ đầu năm, tui còn chưa được ở một mình bữa nào.",

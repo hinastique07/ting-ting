@@ -27,7 +27,7 @@ const store = {
   },
 };
 const SAVE = "ting-ting-van-1"; // đổi số khi sửa cấu trúc dữ liệu, để không đọc nhầm ván cũ
-const settings = { sound: true, volume: 1, musicVol: 1, voiceVol: 1, effectVol: 1, airVol: 1, vibrate: true, bigText: false, speed: 1, quality: 1, ...store.get("ting-ting-cai-dat") };
+const settings = { sound: true, volume: 1, musicVol: 1, voiceVol: 1, effectVol: 1, airVol: 1, vibrate: true, bigText: false, guide: true, lesson: 0, speed: 1, quality: 1, ...store.get("ting-ting-cai-dat") };
 if (settings.music === false) settings.musicVol = 0; // bản cũ chỉ có nút bật tắt nhạc
 delete settings.music;
 document.documentElement.classList.toggle("big", settings.bigText);
@@ -81,7 +81,9 @@ function loadRun(saved) {
 }
 
 const monthOf = (week) => Math.ceil(week / 4);
-const weekName = (g) => `Tháng ${monthOf(g.week)}, tuần ${((g.week - 1) % 4) + 1}`;
+// Năm học bắt đầu từ tháng 9: tháng thứ 1 của game là tháng 9, thứ 5 là tháng 1 (Tết), thứ 9 là tháng 5
+const calendarMonth = (month) => ((month + 7) % 12) + 1;
+const weekName = (g) => `Tháng ${calendarMonth(monthOf(g.week))}, tuần ${((g.week - 1) % 4) + 1}`;
 
 function titleScreen() {
   save();
@@ -123,7 +125,7 @@ function titleScreen() {
       ${button("quit", "Thoát game")}
       ${installPrompt ? button("install", "Cài lên máy") : ""}
       ${isIphone ? `<p class="small">Muốn cài lên iPhone: bấm nút Chia sẻ của Safari, rồi chọn "Thêm vào MH chính".</p>` : ""}
-      <p class="small">${World.ok ? (isTouch ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "<kbd>WASD</kbd> đi, <kbd>Cách</kbd> nhảy, <kbd>Ctrl</kbd> ngồi, <kbd>Q</kbd> gọi Abi, chuột nhìn, <kbd>E</kbd> bấm, <kbd>F</kbd> mở điện thoại, chuột giữa hiện con trỏ, <kbd>Esc</kbd> tạm dừng.") : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>
+      ${World.ok && !isTouch ? `<div class="legend">${Guide.legend()}</div>` : `<p class="small">${World.ok ? "Ngón trái để đi, ngón phải để nhìn, chạm vào người hay đồ vật để bấm." : "Máy này không chạy được 3D nên game chơi trên điện thoại."}</p>`}
       <p class="small">"Ting ting" là tiếng báo có tiền về tài khoản. Game có cảnh giả danh công an và ép chuyển tiền, đoạn đó có nút bỏ qua.</p></div>
     </section>`,
     "21:00"
@@ -280,7 +282,7 @@ function monthScreen() {
        ${who.map((p) => button("borrow", robbed ? `Kể cho ${people[p].name} nghe và hỏi vay` : `Hỏi vay ${people[p].name}`, p)).join("")}`
     : `<p>Không còn ai đủ thân để hỏi vay.</p>${button("broke", "Trả phòng", "", "main")}`;
   show(
-    `<section class="page month"><h1 tabindex="-1">Hết tháng <b>${month}</b></h1>${money}${drift}
+    `<section class="page month"><h1 tabindex="-1">Hết tháng <b>${calendarMonth(month)}</b></h1>${money}${drift}
       ${short > 0 ? ask : button("payMonth", month === 9 ? "Trả tiền và khép lại năm nhất" : "Trả tiền, sang tháng mới", "", "main")}</section>`,
     "20:15"
   );
@@ -320,7 +322,7 @@ function ringClimax() {
     World.cast.khang.g.visible = false; // Khang đi vắng, lát nữa mới về
   }
   const g = run.game;
-  const when = g.mode === "long" ? "Tháng 9, tuần 3, 8 giờ tối" : "Tám tháng sau, 8 giờ tối";
+  const when = g.mode === "long" ? `${weekName(g)}, 8 giờ tối` : "Tám tháng sau, 8 giờ tối";
   callScreen("", when, `<p>Bạn đang có ${vnd(g.money)} trong tài khoản.</p>${button("scene", "Nghe máy", 0, "main")}${skipButton()}`);
   clockEl.textContent = "20:00";
 }
@@ -550,7 +552,14 @@ const actions = {
     store.set("ting-ting-cai-dat", settings);
     document.documentElement.classList.toggle("big", settings.bigText);
     Sound.refresh();
-    isPaused() ? pauseMenu() : settingsApp();
+    Guide.draw();
+    if (isPaused()) pauseMenu();
+    else if (screenEl.querySelector(".settings")) settingsApp();
+  },
+  learnAgain() {
+    Guide.again();
+    if (isPaused()) pauseEl.close();
+    toast("Hướng dẫn sẽ chỉ lại từ đầu.");
   },
   // Chọn một bài trong máy làm nhạc chuông, hoặc quay về chuông có sẵn
   pickRing() {
@@ -598,10 +607,9 @@ const actions = {
   dayOne() {
     hasCalled = false;
     run.intro = true;
-    Object.assign(learned, { from: null, look: false, walk: false });
     document.body.classList.remove("dark");
     if (!World.ok) return actions.dayOneCall();
-    fade("Ngày đầu tiên ở trọ, 9 giờ tối", () => {
+    fade("Tháng 9, ngày đầu tiên ở trọ, 9 giờ tối", () => {
       World.goTo("giuong");
       closePhone();
       ring();
@@ -978,6 +986,7 @@ async function changeRing(file) {
 function act(name, arg = "") {
   Sound.stopRing(); // bấm gì cũng coi như đã nhấc máy hoặc cúp máy
   actions[name](arg);
+  Guide.saw(name);
   save();
   syncWorld();
 }

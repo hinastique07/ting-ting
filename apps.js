@@ -117,7 +117,7 @@ function messagesApp() {
 function bubble(m) {
   const money = m.from === "note" && (/^Ting ting/.test(m.text) ? "in" : /^Bạn đã chuyển/.test(m.text) ? "out" : "");
   if (money) return `<div class="msg note receipt ${money}">${money === "in" ? coin("land") : icon("bank")}<span>${m.text}</span></div>`;
-  if (m.image) return `<div class="msg ${m.from} photo">${icon("picture")}<span><b>${m.image}</b>${m.caption}</span></div>`;
+  if (m.image) return `<div class="msg ${m.from} photo">${Photos.draw(m)}<span><b>${m.image}</b>${m.caption}</span></div>`;
   return `<div class="msg ${m.from}">${m.who ? `<b>${m.who}</b>` : ""}${m.text}</div>`;
 }
 
@@ -328,11 +328,13 @@ const volumeRows = () => VOLUMES.map(([key, label]) => `<li class="vol"><label><
 
 const ringRow = () => `<li><span>Nhạc chuông</span><span class="picks">${Sound.hasOwnRing() ? `<button data-act="dropRing">Bỏ</button>` : ""}<button data-act="pickRing">${Sound.hasOwnRing() ? "Đổi bài" : "Chọn từ máy"}</button></span></li>`;
 
+const learnRow = () => `<li><span>Học lại cách chơi</span><span class="picks"><button data-act="learnAgain">Chỉ lại từ đầu</button></span></li>`;
+
 function settingsApp() {
   const toggle = (key, label) => `<li><span>${label}</span><button class="switch" role="switch" aria-checked="${settings[key]}" aria-label="${label}" data-act="toggle" data-arg="${key}"><i></i></button></li>`;
   app(
     "Cài đặt",
-    `<ul class="rows">${toggle("sound", "Âm thanh")}${volumeRows()}${ringRow()}${toggle("vibrate", "Rung")}${toggle("bigText", "Chữ lớn")}</ul>
+    `<ul class="rows">${toggle("sound", "Âm thanh")}${volumeRows()}${ringRow()}${toggle("guide", "Hướng dẫn trên màn hình")}${learnRow()}${toggle("vibrate", "Rung")}${toggle("bigText", "Chữ lớn")}</ul>
      ${run.game.mode === "long" ? `<p>Mã ván này: <b>${run.game.seed}</b></p><p class="small">Nhập lại mã ở trang đầu thì gặp đúng những lời nhờ này.</p>` : ""}
      ${button("title", "Về trang đầu")}
      ${run.game.mode === "long" ? `<p class="small">Ván 9 tháng được lưu tự động, quay lại chơi tiếp lúc nào cũng được.</p>` : ""}`,

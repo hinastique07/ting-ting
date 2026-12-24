@@ -68,7 +68,7 @@ function pauseMenu() {
   pauseEl.innerHTML = `<h2>Tạm dừng</h2>
     <p class="small">${run.game.mode === "long" ? "Ván này tự lưu, thoát ra vẫn chơi tiếp được." : "Ván chơi nhanh không lưu, thoát ra là chơi lại từ đầu."}</p>
     ${button("unpause", "Chơi tiếp", "", "main")}
-    <ul>${toggle("sound", "Âm thanh")}${volumeRows()}${ringRow()}
+    <ul>${toggle("guide", "Hướng dẫn trên màn hình")}${learnRow()}${toggle("sound", "Âm thanh")}${volumeRows()}${ringRow()}
     ${World.ok ? `<li><label for="speed">${isTouch ? "Tốc độ xoay" : "Độ nhạy chuột"}</label><input id="speed" type="range" min="0.3" max="2.5" step="0.1" value="${settings.speed}"></li>
     <li><span>Hình ảnh</span><span class="picks">${LOOKS_LIKE.map(([label, value]) => `<button data-act="quality" data-arg="${value}" aria-pressed="${settings.quality === value}">${label}</button>`).join("")}</span></li>` : ""}</ul>
     <div class="out">${button("title", "Về trang đầu")}${button("quit", "Thoát game")}</div>`;
@@ -80,10 +80,17 @@ pauseEl.addEventListener("close", () => {
   lockMouse();
 });
 // Đang khóa chuột mà bấm Esc thì trình duyệt giữ phím đó, chỉ báo là chuột vừa được thả
+// Chụp màn hình (Win + Shift + S) hay chuyển cửa sổ cũng thả chuột ra. Lúc đó thì không bật bảng tạm dừng, để ảnh chụp ra đúng cảnh đang nhìn.
 document.addEventListener("pointerlockchange", () => {
-  if (document.pointerLockElement) freed = false;
-  else if (canWalk() && !freed) pause();
-  document.body.classList.toggle("freed", freed);
+  document.body.classList.remove("freed");
+  if (document.pointerLockElement) return void (freed = false);
+  if (!canWalk()) return; // game tự thả chuột để mở điện thoại hay nói chuyện
+  setTimeout(() => {
+    if (document.pointerLockElement || !canWalk()) return;
+    if (!freed && document.hasFocus()) return pause();
+    freed = true;
+    document.body.classList.add("freed");
+  }, 80); // đợi trình duyệt kịp báo là cửa sổ khác đang đứng trước
 });
 // Chuột giữa: thả con trỏ ra mà không dừng game, bấm lần nữa thì nhìn tiếp
 let freed = false;
@@ -159,7 +166,7 @@ const isAround = (who) => World.ok && World.cast[who].g.visible;
 const helpers = () => (run.game.slots ? NEIGHBOURS.filter((who) => isAround(who) && canAsk(who).length) : []);
 const toWarn = (who) => run.seen.find((d) => d.person === who && canWarn(run.game, d));
 
-// Tháng 1 là lúc nhập học, tháng 5 giáp Tết, hai tháng cuối là mùa thi
+// Tháng đầu của năm học là lúc nhập học, tháng thứ 5 giáp Tết, hai tháng cuối là mùa thi
 const seasonOf = (week) => ({ 1: "nhaphoc", 2: "nhaphoc", 5: "tet", 8: "thi", 9: "thi" })[monthOf(week)];
 
 // Chọn câu nói chơi: chuyện vừa xảy ra thì nhắc trước, không thì tùy giờ, trời mưa, mùa và độ thân
@@ -215,33 +222,14 @@ fade.ms = 1300;
 const TIME_OF = ["khuya", "toi", "chieu", "sang"]; // còn 0, 1, 2, 3 buổi
 const TIME_NAME = { khuya: "Khuya", toi: "Tối", chieu: "Chiều", sang: "Sáng" };
 
-// Đêm đầu tiên: dạy nhìn, đi, rồi bấm. Làm được bước nào thì dòng nhắc chuyển sang bước sau.
-const learned = { from: null, look: false, walk: false };
-const walkHint = () => (isTouch ? "Kéo vòng tròn ở góc trái để bước đi" : "Bấm W, A, S, D để bước đi");
-function introText() {
-  if (!learned.look) return isTouch ? "Vuốt nửa phải màn hình để nhìn quanh phòng" : "Bấm vào màn hình rồi rê chuột để nhìn quanh phòng";
-  if (!learned.walk) return walkHint();
-  return isTouch ? "Điện thoại trên bàn đang reo. Lại gần rồi chạm vào nó" : "Điện thoại trên bàn đang reo. Lại gần, nhìn vào nó rồi bấm E";
-}
-let ringIn = 0;
-function watchIntro() {
-  if (!run || !canWalk() || (learned.look && learned.walk && !run.intro)) return;
-  ringIn = (ringIn + 1) % 14;
-  if (run.intro && ringIn === 0) Sound.play("ring");
-  const { me: { yaw, pitch }, input: { keys, stick } } = World;
-  learned.from ??= { yaw, pitch };
-  const look = learned.look || Math.abs(yaw - learned.from.yaw) + Math.abs(pitch - learned.from.pitch) > 0.35;
-  const walk = learned.walk || keys.size > 0 || Math.hypot(...stick) > 0.2;
-  if (look === learned.look && walk === learned.walk) return;
-  Object.assign(learned, { look, walk });
-  syncWorld();
-}
+// Đêm đầu tiên: điện thoại trên bàn cứ reo cho tới khi có người nghe
+setInterval(() => World.ok && run?.intro && canWalk() && Sound.play("ring"), 4200);
 
 // Luôn chỉ một việc hợp lý kế tiếp, gọi tên người và chỗ
 function goalText() {
   const g = run.game;
   if (Shift.on) return Shift.goal;
-  if (run.intro) return introText();
+  if (run.intro) return `Điện thoại trên bàn đang reo. Lại gần ${isTouch ? "rồi chạm vào nó" : "nó rồi bấm E"}`;
   const { where } = CONTENT.xom;
   const how = run.usedPhone ? "" : isTouch ? " (nút tròn góc phải)" : " (phím F)";
   const wait = waiting();
@@ -309,12 +297,13 @@ function syncWorld() {
     World.mark(Shift.on || run.intro ? [] : helpers());
   }
   const unread = run.unread.length + (run.momReady ? 1 : 0);
+  document.getElementById("take").hidden = run.intro; // đêm đầu điện thoại còn nằm trên bàn
   statusEl.innerHTML = `<b>${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</b><div class="when">${slotsBar()}<span>${run.intro ? "9 giờ tối" : `${TIME_NAME[TIME_OF[g.slots]]}, còn ${g.slots} buổi`}</span></div><p class="cash"><b>${vnd(g.money)}</b></p>`;
   if (!phoneIsOn()) {
     countMoney(shownMoney, g.money);
     shownMoney = g.money;
   }
-  goalEl.textContent = goalText() + (learned.walk || run.intro || Shift.on ? "" : `. ${walkHint()}`);
+  goalEl.textContent = goalText();
   const banners = run.intro || Shift.on ? "" : notices().slice(0, 3).map(noticeRow).join("");
   if (banners !== syncWorld.banners) bannersEl.innerHTML = syncWorld.banners = banners; // vẽ lại khi có tin mới thôi, để thông báo không rơi xuống hoài
   document.getElementById("take").dataset.count = unread || "";
@@ -352,7 +341,6 @@ if (World.ok) {
   for (const [kind, o] of Object.entries(World.ODDS)) World.thing(o.label, o.at, o.size, "lookOdd", kind, () => idle() && oddNow(run.game) === kind);
   for (const [p, o] of Object.entries(World.KEEPSAKES)) World.thing(o.label, o.at, o.size, "lookKeep", p, () => idle() && (p === "me" || run.game.keeps.includes(p)));
   Shift.things();
-  setInterval(watchIntro, 300);
 }
 
 // ---------- Bàn phím và chuột ----------
@@ -377,6 +365,7 @@ function releaseKey(e) {
   for (const [code, time] of guessed) if (wrong || Math.abs(time - at) < 40) keys.delete(code), guessed.delete(code);
 }
 
+const hop = () => (World.jump(), Guide.saw("jump"));
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && run && !isPaused()) {
     e.preventDefault(); // không thì chính phím Esc này đóng luôn hộp vừa mở
@@ -392,13 +381,14 @@ addEventListener("keydown", (e) => {
   // Đang giữ Ctrl để ngồi mà bấm phím đi thì đừng để trình duyệt hiểu là lưu trang, đánh dấu trang
   if (e.ctrlKey && canWalk() && /^(Key[WASDEFQC]|Space)$/.test(code)) e.preventDefault();
   if (code === "KeyF" && !e.repeat) return act("togglePhone");
+  if (code === "KeyH" && !e.repeat) return act("toggle", "guide");
   if (!canWalk()) return;
   if (code === "KeyE" && !e.repeat) return use();
   if (code === "KeyQ" && !e.repeat) return act("callAbi");
   if ((e.key === "Control" || code === "KeyC") && !e.repeat) return (sat = { at: e.timeStamp, was: World.sitting }), World.sit();
   if (code === "Space") {
     e.preventDefault(); // không thì phím cách bấm luôn cái nút vừa bấm lúc nãy
-    return World.jump();
+    return hop();
   }
   if (code.startsWith("Arrow")) e.preventDefault();
   if (code) World.input.keys.add(code);
@@ -432,7 +422,7 @@ addEventListener("mousemove", (e) => {
   if (canWalk() && (document.pointerLockElement === worldEl || (e.buttons && e.target === worldEl && !isTouch))) World.look(e.movementX * 0.0024 * settings.speed, e.movementY * 0.0024 * settings.speed);
 });
 useEl.addEventListener("click", () => use());
-document.getElementById("jump").addEventListener("pointerdown", () => canWalk() && World.jump());
+document.getElementById("jump").addEventListener("pointerdown", () => canWalk() && hop());
 document.getElementById("sit").addEventListener("pointerdown", () => canWalk() && World.sit());
 
 // ---------- Màn cảm ứng: ngón trái đi, ngón phải nhìn, chạm vào đồ vật để bấm ----------

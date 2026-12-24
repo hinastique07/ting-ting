@@ -2,7 +2,7 @@
 
 Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn nghĩ.
 
-**Chơi ngay:** https://hinastique07.github.io/ting-ting/
+**Chơi ngay:** https://hinastique07.github.io/a-lo/
 
 À lố là game web cho cuộc thi Cosmo Hacks. Bạn là sinh viên năm nhất, sống trong một xóm trọ 3D, đi làm thêm ở quán cà phê và nhận những lời nhờ vả qua điện thoại. Lời nhờ nào cũng đặt ra hai câu hỏi: **có đúng người không, và chuyện có thật không?** "Ting ting" là tiếng báo có tiền về tài khoản.
 
