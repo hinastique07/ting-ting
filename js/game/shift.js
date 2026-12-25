@@ -67,7 +67,7 @@ const Shift = (() => {
       c.fillStyle = ink;
       c.font = `700 ${size}px "Segoe UI", system-ui, sans-serif`;
       c.textBaseline = "middle";
-      rows.forEach((row, i) => c.fillText(row, 14, (canvas.height * (i + 0.5)) / rows.length, 228));
+      rows.forEach((row, i) => c.fillText(Lang.t(row), 14, (canvas.height * (i + 0.5)) / rows.length, 228));
       map.needsUpdate = true;
     };
   }
@@ -78,7 +78,8 @@ const Shift = (() => {
   stand.rotation.z = 0.45;
   const tablet = screen(0.23, 0.15, 5.315, top + 0.092, 10.9, 0.45);
   const recipe = screen(0.3, 0.2, 5.9, top + 0.004, 12.05, Math.PI / 2);
-  recipe(["Công thức", ...lines.drinks.map((d) => `${d.name}: ${d.need.map((id) => STUFF[id].name.replace("cà phê ", "")).join(", ")}`)], "#f6efdc", "#3a2a20", 15);
+  const drawRecipe = () => recipe(["Công thức", ...lines.drinks.map((d) => `${Lang.t(d.name)}: ${d.need.map((id) => Lang.t(STUFF[id].name).replace(/cà phê | coffee/, "")).join(", ")}`)], "#f6efdc", "#3a2a20", 15);
+  drawRecipe();
 
   // Cột kiên nhẫn đứng cạnh khách, cạn dần từ trên xuống
   const bar = new THREE.Group();
@@ -315,6 +316,7 @@ const Shift = (() => {
       World.goTo("quay");
       drawCup();
       drawScreens();
+      drawRecipe(); // người chơi có thể vừa đổi ngôn ngữ
       ticker = setInterval(tick, STEP * 1000);
       talk("vy", lines.hello[plan.first ? "first" : plan.trouble], [["nextGuest", "Dạ, em sẵn sàng"]]);
     },

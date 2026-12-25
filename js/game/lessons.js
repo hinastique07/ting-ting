@@ -72,7 +72,7 @@ const Lessons = (() => {
     now = { n, at: run.game };
     const order = answers.map((a, i) => [Math.random(), a, i]).sort((a, b) => a[0] - b[0]);
     fade(`${day()}. ${title}`, () => {
-      if (World.ok) World.goTo("lop"), World.street.campus.write(title, board);
+      if (World.ok) World.goTo("lop"), World.street.campus.write(Lang.t(title), board.map(Lang.t));
       page("thay", ask, order.map(([, a, i]) => ["answerClass", a, i]));
     }, next(["Chỗ ngồi đẹp nhất lớp: không quá gần thầy, không quá gần quạt.", "Bạn bàn trên mượn cây viết. Cây viết đó sẽ không về nữa.", "Tiếng phấn, tiếng quạt, và tiếng ai đó mở bịch bánh tráng."]));
   }
