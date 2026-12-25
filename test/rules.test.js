@@ -1,9 +1,9 @@
-// Tự kiểm tra luật chơi. Chạy: node rules.test.js
+// Tự kiểm tra luật chơi. Chạy: node test/rules.test.js
 const assert = require("node:assert");
-const content = require("./content.js");
-const templates = require("./cases.js");
-const r = require("./rules.js");
-const { HISTORY, OLD_GROUP, digHistory } = require("./history.js");
+const content = require("../js/content/content.js");
+const templates = require("../js/content/cases.js");
+const r = require("../js/game/rules.js");
+const { HISTORY, OLD_GROUP, digHistory } = require("../js/content/history.js");
 
 function start(s, slot) {
   const d = r.buildCase(slot, templates, content);

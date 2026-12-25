@@ -59,8 +59,8 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 /* Máy không chạy được 3D: đứng trước bức tường phòng trọ */
 .flat #world { display: none; }
 /* Máy không chạy được 3D thì vẫn thấy con hẻm, bằng ảnh chụp từ chính game */
-.flat { background: linear-gradient(rgb(20 12 8 / 0.3) 0 0), #2a1a12 url("hem.jpg") center / cover no-repeat; }
-.flat[data-mode="title"] { background: #1d120c url("hem.jpg") center / cover no-repeat; }
+.flat { background: linear-gradient(rgb(20 12 8 / 0.3) 0 0), #2a1a12 url("../img/hem.jpg") center / cover no-repeat; }
+.flat[data-mode="title"] { background: #1d120c url("../img/hem.jpg") center / cover no-repeat; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.85), 0 0 8px rgb(0 0 0 / 0.55); }
 #hud button { pointer-events: auto; }
@@ -791,7 +791,7 @@ html.big .notes { --dong: 35px; }
   .call .crowd { gap: 4px; font-size: 0.75rem; }
   .chat .head .avatar { display: none; }
   .grid .tile-icon { width: 52px; height: 52px; }
-  .tile { white-space: normal; line-height: 1.15; }
+  .tile { font-size: 0.75rem; letter-spacing: -0.02em; }
   .home .slots span { font-size: 0.6875rem; }
   .grid .tile-icon::before { left: -4px; width: 60px; }
   .money { font-size: 1.375rem; }
@@ -799,7 +799,7 @@ html.big .notes { --dong: 35px; }
   .app .row .avatar { width: 44px; height: 44px; }
   .title .lead { font-size: 1rem; }
 }
-.big .tile { white-space: normal; line-height: 1.15; }
+.big .tile { font-size: 0.6875rem; letter-spacing: -0.02em; }
 .big .home .slots span { display: none; }
 @media (max-height: 700px) { .home .grid { order: 1; margin-top: 0; } .home .notices { order: 2; padding: 0 0 12px; } .street { bottom: auto; top: 60px; } .widget > .small { display: none; } }
 .big .call .crowd { grid-template-columns: repeat(3, 1fr); }

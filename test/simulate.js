@@ -1,12 +1,12 @@
-// Mô phỏng ván 9 tháng để xem luật có cân bằng không. Chạy: node simulate.js [số ván]
+// Mô phỏng ván 9 tháng để xem luật có cân bằng không. Chạy: node test/simulate.js [số ván]
 //
 // Giả định: người chơi giữ đủ 8 ca làm mỗi tháng, buổi dư mới dùng để báo tin và gặp người ít thân nhất.
 // Hai dòng "có thêm": tự đứng quầy mọi ca (tip khoảng 10.000đ một ca) và tuần nào cũng đụng vật lạ.
 // Người tin tất cả thì tin luôn vật lạ, người xác minh thì xử lý đúng. Những dòng khác không dùng.
 // Ở cao trào, 80% nói thật khi có người gọi, và một nửa nhớ ra nút nguồn.
-const content = require("./content.js");
-const templates = require("./cases.js");
-const r = require("./rules.js");
+const content = require("../js/content/content.js");
+const templates = require("../js/content/cases.js");
+const r = require("../js/game/rules.js");
 
 const RUNS = Number(process.argv[2]) || 3000;
 
