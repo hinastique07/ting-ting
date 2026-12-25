@@ -513,7 +513,7 @@ const Sound = (() => {
   // ---------- Giọng nói ----------
 
   // Nói líu lo: mỗi chữ cái kêu một tiếng rất ngắn, cao và nhanh. Độ cao là của từng người, lên hay xuống thì theo dấu của chữ.
-  const VOICES = { linh: 262, vy: 236, me: 214, di: 222, co: 204, khang: 142, quan: 158, bac: 108, school: 186, khach: 134, khach2: 192, khach3: 122, khach4: 244, habibo: 136, tam: 208, bay: 116, sau: 184, mai: 252, tu: 198, hung: 150, loc: 126, chay: 162, ut: 320, ti: 300 };
+  const VOICES = { linh: 262, vy: 236, me: 214, di: 222, co: 204, khang: 142, quan: 158, bac: 108, school: 186, khach: 134, khach2: 192, khach3: 122, khach4: 244, habibo: 136, sau: 184, mai: 252, tu: 198, hung: 150, chay: 162 };
   // Dấu: [cao độ lúc đầu, lúc cuối]
   const TONES = { "\u0301": [1, 1.3], "\u0300": [0.92, 0.78], "\u0309": [0.94, 0.84], "\u0303": [0.95, 1.24], "\u0323": [0.9, 0.7] };
   // Miệng mở kiểu nào thì vang ở ba khúc nào [hz]. ă, â, ê, ô, ơ, ư đọc khác a, e, o, u nên có hàng riêng
@@ -719,12 +719,12 @@ const Sound = (() => {
     const calm = { binh: 1, am: 0.8, cang: 0.35, im: 0.4 }[mood]; // lúc căng thì cả xóm như lùi ra xa
     const hiding = rain ? 0.25 : 1; // mưa thì chim với dế trốn hết
     return {
-      city: calm * (night ? 0.45 : 1) * ({ pho: 1.7, vuon: 1.1, kenh: 0.6 }[place] ?? 1),
+      city: calm * (night ? 0.45 : 1) * ({ pho: 1.7, kenh: 0.6 }[place] ?? 1),
       water: place === "kenh" ? calm : 0,
       birds: calm * hiding * ({ sang: 1, chieu: 0.3 }[time] ?? 0),
       crickets: calm * hiding * (night ? 1 : time === "toi" ? 0.5 : 0),
       rain: rain ? calm : 0,
-      cafe: { quan: 1, cho: 0.9, tiem: 0.35 }[place] ? { quan: 1, cho: 0.9, tiem: 0.35 }[place] * calm * (night ? 0.4 : 1) : 0,
+      cafe: { quan: 1, tiem: 0.35 }[place] ? { quan: 1, tiem: 0.35 }[place] * calm * (night ? 0.4 : 1) : 0,
       fan: (place === "phong" || place === "tiem") && time !== "tat" ? calm : 0, // cúp điện thì quạt đứng
     };
   }

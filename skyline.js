@@ -1,8 +1,8 @@
 // Phông nền quanh khu phố: nhà cao tầng phía xa, dãy nhà sau công viên, và hai cái hầm chui ở hai đầu phố.
 // Toàn đồ không đi tới được, nên dùng khối hộp thường (12 tam giác) thay cho khối bo góc, và không đổ bóng.
 
-const HAM = { tay: -36, dong: 74, long: 26 }; // miệng hầm ở đâu, hầm sâu bao nhiêu
-const TAU = { x: 77, dai: 46 }; // đường tàu chạy dọc theo z
+const HAM = { tay: -36, dong: 41.5, long: 26 }; // miệng hầm ở đâu, hầm sâu bao nhiêu
+const TAU = { x: 44.5, dai: 46 }; // đường tàu chạy dọc theo z
 
 function buildSkyline(scene, { kit, sign, H, lampAt }) {
   const { M, R, dye, paint, makeBatch } = Scenery;
@@ -115,16 +115,16 @@ function buildSkyline(scene, { kit, sign, H, lampAt }) {
     }
   }
   function south() {
-    line(7, 72, 80.6, NORTH), line(58.5, 78, 28.6, EAST_);
+    line(7, 41, 80.6, NORTH);
     flats(-34, 96, NORTH, 16, 11, 8, "#e3c9a0", "#b8563f", 1), old(-10, 90, NORTH, 26, 5, "#e6cf96", 2), glassy(12, 104, NORTH, 14, 12, 13, "#6d8796", 3);
-    flats(32, 98, NORTH, 17, 11, 9, "#d9e0dc", "#3f8f82", 4), site(52, 104, NORTH, 15, 11, 9), flats(72, 100, NORTH, 16, 11, 11, "#ecd2c0", "#c2643f", 5), flats(94, 106, NORTH, 15, 11, 8, "#cfd9e4", "#4a6fa5", 6);
+    flats(32, 98, NORTH, 17, 11, 9, "#d9e0dc", "#3f8f82", 4), site(60, 104, NORTH, 15, 11, 9), flats(72, 100, NORTH, 16, 11, 11, "#ecd2c0", "#c2643f", 5), flats(94, 106, NORTH, 15, 11, 8, "#cfd9e4", "#4a6fa5", 6);
   }
   function east() {
-    flats(104, 78, WEST_, 17, 11, 9, "#efe0b8", "#c28a2e", 3), glassy(110, 58, WEST_, 15, 12, 14, "#7b8a94", 2, "KHÁCH SẠN NGỦ NGON"), flats(103, 30, WEST_, 18, 11, 10, "#dfe6e2", "#4f8f7a", 8), old(98, 8, WEST_, 20, 5, "#d9b98f", 1), flats(106, -44, WEST_, 15, 11, 9, "#e8cdbd", "#a8554a", 2);
+    flats(72, 78, WEST_, 17, 11, 9, "#efe0b8", "#c28a2e", 3), glassy(78, 58, WEST_, 15, 12, 14, "#7b8a94", 2, "KHÁCH SẠN NGỦ NGON"), flats(71, 30, WEST_, 18, 11, 10, "#dfe6e2", "#4f8f7a", 8), old(66, 8, WEST_, 20, 5, "#d9b98f", 1), flats(74, -44, WEST_, 15, 11, 9, "#e8cdbd", "#a8554a", 2);
   }
   function north() {
     [[-62, 10, "#e6d3a8", "#b5633f"], [-22, 8, "#cfdcd8", "#3d8a86"], [22, 11, "#ead0c2", "#bf5f48"], [62, 9, "#d6dfe8", "#5273a8"]].forEach(([x, f, a, b], i) => flats(x, -56 - (i % 2) * 6, SOUTH, 16, 11, f, a, b, i + 2));
-    glassy(-42, -64, SOUTH, 14, 12, 14, "#8b979e", 1), old(1, -52, SOUTH, 22, 6, "#e2c78e", 3), glassy(42, -66, SOUTH, 13, 12, 16, "#5f7f8e", 4), site(84, -60, SOUTH, 14, 11, 8);
+    glassy(-42, -64, SOUTH, 14, 12, 14, "#8b979e", 1), old(1, -52, SOUTH, 22, 6, "#e2c78e", 3), glassy(32, -70, SOUTH, 13, 12, 16, "#5f7f8e", 4), site(84, -66, SOUTH, 14, 11, 8);
   }
   function west() {
     flats(-92, 22, EAST_, 17, 11, 11, "#e9d8b0", "#b8643f", 2), glassy(-98, 46, EAST_, 14, 12, 14, "#72899a", 5), flats(-92, 72, EAST_, 17, 11, 9, "#d5e0dc", "#3f8a80", 7), old(-78, 2, EAST_, 18, 5, "#dcc08c", 2);
@@ -283,8 +283,6 @@ function buildSkyline(scene, { kit, sign, H, lampAt }) {
     sign([["CẦU ĐƯỜNG TÀU 417", 1.2], ["Ngồi trên cao, vẫy tay giùm", 0.7]], x - 0.12, 6.75, ROAD, 5.6, 1.1, WEST_, { bg: "#7a2a22", fg: "#ffe9b8" });
     sign([["4,5 m", 1]], x - 0.38, 5.85, ROAD, 1.4, 0.44, WEST_, { bg: "#eab63a", fg: "#25272a", lit: false });
     closing(PHO.x1, 1, [["HẾT LỀ ĐI BỘ", 1.1], ["Phía trước là hầm xe chạy", 0.7]]);
-    // Cây trồng dọc chân cầu, đứng trong công viên nhìn qua tường là thấy
-    for (let z = 58; z < 84; z += 4.4) { const r = R(1.7, 1.3), px = 70.4 + R(0.8, -0.8); rod(M.voCay, [px, 0, z], [px, 2.6, z], 0.13, 6), ball(dye("matte", "#4f7a3a"), px, 3.6, z, r * 0.75, 0.8), leaves(M.la, px, 3.7, z, r, r * 0.8, r, 60, 0.7); }
   }
 
   // Tàu chợ: một đầu máy, ba toa, lâu lâu chạy ngang một lần

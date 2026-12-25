@@ -193,7 +193,7 @@ const CONTENT = {
 
   // Chuyện trong xóm: nói chơi, đồ vật để xem, ca làm ở quán
   xom: {
-    names: { bac: "Bác chủ trọ", co: "Cô bánh mì", school: "Phòng đào tạo", khach: "Anh Phúc", khach2: "Bạn Hòa", khach3: "Anh Lâm", khach4: "Chị Trúc", me: "Mẹ", habibo: "Habibo", tam: "Cô Tám rau", bay: "Chú Bảy cá", sau: "Bà Sáu áo quần", mai: "Chị Mai hoa", tu: "Dì Tư chè", hung: "Anh Hưng bánh tráng", loc: "Chú Lộc giày dép", chay: "Anh Dũng chạy bộ", ut: "Bé Na", ti: "Cu Tí" },
+    names: { bac: "Bác chủ trọ", co: "Cô bánh mì", school: "Phòng đào tạo", khach: "Anh Phúc", khach2: "Bạn Hòa", khach3: "Anh Lâm", khach4: "Chị Trúc", me: "Mẹ", habibo: "Habibo", sau: "Bà Sáu áo quần", mai: "Chị Mai hoa", tu: "Dì Tư chè", hung: "Anh Hưng bánh tráng", chay: "Anh Dũng chạy bộ" },
     // Đứng ở đâu, dùng cho dòng chỉ việc trên màn hình
     where: { khang: "trong phòng trọ", vy: "ở quán cà phê", quan: "ở trường bên kia đường", linh: "ở bàn trà đá", bac: "trước nhà trọ" },
 

@@ -238,18 +238,18 @@ const World = (() => {
     stage = step;
   }
 
-  const inStore = (x, z) => x > TIEM.x0 && x < TIEM.x1 && z > TIEM.z0 && z < TIEM.z1, inMarket = (x, z) => x > CHO.x0 && x < CHO.x1 && z > 2 && z < 38;
+  const inStore = (x, z) => x > TIEM.x0 && x < TIEM.x1 && z > TIEM.z0 && z < TIEM.z1;
   // Bóng nắng chỉ tính được một vùng quanh bạn, nên vùng đó phải đi theo. Nhích từng nấc 3 mét để viền bóng không run
   const nap = (v, low, high) => Math.max(low, Math.min(high, Math.round(v / 3) * 3));
   function follow() {
-    const { x, z } = camera.position, at = sun.target.position, tx = nap(x, -15, mode === "walk" ? 54 : 15), tz = mode === "walk" ? nap(z, 3, 69) : 21;
+    const { x, z } = camera.position, at = sun.target.position, tx = nap(x, -15, mode === "walk" ? 27 : 15), tz = mode === "walk" ? nap(z, 3, 60) : 21;
     if (tx !== at.x || tz !== at.z) {
       at.set(tx, 0, tz);
       sun.position.copy(state.dir).normalize().multiplyScalar(50).add(at);
       renderer.shadowMap.needsUpdate = true;
     }
     const lamp = lamps.find((l) => l.roam).light.position;
-    const at2 = inStore(x, z) ? [48, 2.8, 35] : inMarket(x, z) ? [33, 3.4, z] : z > 20 ? [Math.max(-20, Math.min(60, x)), 5.6, Math.max(44.5, Math.min(74, z))] : [Math.max(-16, Math.min(37, x)), 4, -2.2];
+    const at2 = inStore(x, z) ? [19.6, 2.8, 35] : z > 20 ? [Math.max(-20, Math.min(28, x)), 5.6, Math.max(44.5, Math.min(62, z))] : [Math.max(-7, Math.min(13, x)), 4, -2.2];
     lamp.set(...at2);
   }
 
@@ -266,7 +266,7 @@ const World = (() => {
     lamps.forEach((l, i) => {
       const flicker = lampOn[i] > 0.05 && lampOn[i] < 0.95 ? 0.5 + 0.5 * Math.sin(t * 60 + i) : 1;
       lampOn[i] += ((stage >= l.off ? 0 : 1) - lampOn[i]) * Math.min(1, dt * 2.6);
-      l.light.intensity = l.power * (l.roam && inMarket(me.x, me.z) ? Math.max(0.6, state.lamp) : state[l.kind]) * lampOn[i] * flicker; // chợ có bạt che nên ban ngày cũng bật đèn
+      l.light.intensity = l.power * state[l.kind] * lampOn[i] * flicker;
     });
     sky.uniforms.time.value = t;
     if (!moving && !drying && stage < 0) return;
@@ -348,18 +348,13 @@ const World = (() => {
   person("cau", 1.6, -4.15, Math.PI, { sit: true });
   person("sv", -20, 50.1, WEST, {}).patrol = [[-22.5, 50.1], [-14.6, 50.1]];
   person("sv2", -8.2, 54, 0, {}).patrol = [[-8.2, 53.6], [-7, 64.6]];
-  // Khu phía đông: người bán ở chợ, Habibo đứng quầy 11/7, và người chơi trong công viên
-  person("tam", 29.45, 29.8, EAST, { doing: "wipe" });
-  person("bay", 29.45, 18.9, EAST, { doing: "chop", prop: hold(1, (m) => (m.box(M.inox, 0, -0.2, 0.03, 0.012, 0.16, 0.09), m.box(M.goToi, 0, -0.06, 0.03, 0.02, 0.09, 0.03))) });
-  person("mai", 29.45, 12.9, EAST);
-  person("sau", 35.82, 29.6, WEST, { doing: "folder" });
-  person("tu", 36.55, 23.9, WEST, { doing: "stir", prop: hold(1, (m) => m.rod(M.inox, [0, 0, 0], [0, -0.22, 0.06], 0.008)) });
-  person("loc", 36.55, 19.6, WEST);
-  person("hung", 36.55, 13.4, WEST, { doing: "stir", prop: hold(1, (m) => m.rod(M.goSang, [0, 0, 0], [0, -0.26, 0.04], 0.01)) });
-  person("habibo", 44.02, 35.9, EAST, { doing: "thumb" });
-  Object.assign(person("chay", 40, 60.2, EAST), { running: true, stepRate: 10.5, patrol: [[53.1, 60.2], [53.1, 73.8], [36.6, 73.8], [36.6, 60.2]] });
-  Object.assign(person("ti", 54, 71.6, 0, { doing: "play" }), { running: true, stepRate: 12, patrol: [[54, 71.6], [60.6, 71.9]] });
-  person("ut", 57.6, 60.4, 0, { sit: true, doing: "swing" });
+  // Người bán ở bốn sạp, Habibo đứng quầy 11/7, và một người chạy bộ dọc bờ kênh
+  person("sau", 22.6, 51.2, Math.PI, { doing: "folder" });
+  person("hung", -2.5, 51.2, Math.PI, { doing: "stir", prop: hold(1, (m) => m.rod(M.goSang, [0, 0, 0], [0, -0.26, 0.04], 0.01)) });
+  person("tu", -5.6, 1.45, Math.PI, { doing: "stir", prop: hold(1, (m) => m.rod(M.inox, [0, 0, 0], [0, -0.22, 0.06], 0.008)) });
+  person("mai", 5.9, 1.45, Math.PI);
+  person("habibo", 15.62, 35.9, EAST, { doing: "thumb" });
+  Object.assign(person("chay", -7.4, -2.8, EAST), { running: true, stepRate: 10.5, patrol: [[-7.4, -2.8], [14, -2.8]] });
   person("me", 0, 28, 0, { sit: true }, false);
   person("di", 0, 28, 0, { sit: true }, false);
   // Xe bánh mì của cô hàng rong
@@ -427,8 +422,8 @@ const World = (() => {
       if (p.mark) p.mark.visible = ids.includes(id);
     }
   }
-  // Khuya thì chợ nghỉ, con nít đi ngủ. Còn Habibo trực đêm
-  const isUp = (id) => now !== "khuya" || !["tam", "bay", "mai", "sau", "tu", "loc", "hung", "chay", "ti", "ut"].includes(id);
+  // Khuya thì mấy sạp nghỉ. Còn Habibo trực đêm
+  const isUp = (id) => now !== "khuya" || !["mai", "sau", "tu", "hung", "chay"].includes(id);
   // Mỗi tuần mọi người thay bộ khác, lệch nhau cho khỏi đổi đồng loạt
   function wardrobe(week) {
     Object.keys(cast).forEach((id, i) => LOOKS[id].outfits && People.dress(cast[id], Math.floor((week + i) / 2) % (LOOKS[id].outfits.length + 1)));
@@ -459,7 +454,7 @@ const World = (() => {
   const dog = Object.assign(Dog.make(scene), { follow: 0, task: null, plan: "ngoi", rest: 6, missed: 30, speed: 0, spin: 0, stroke: 0, up: false, down: false, begging: false });
   // Tìm đường cho Abi: chia nền xóm thành ô 0,2 m, rồi loang từ đích ra từng vòng như nước đổ.
   // Mỗi ô nhớ mình cách đích mấy bước, nên Abi cứ bước sang ô có số nhỏ hơn là tới nơi.
-  const CELL = 0.2, COLS = 454, ROWS = 444, WESTMOST = -25.6, NORTHMOST = -10;
+  const CELL = 0.2, COLS = 292, ROWS = 390, WESTMOST = -25.6, NORTHMOST = -10;
   const cellOf = (x, z) => Math.max(0, Math.min(ROWS - 1, Math.round((z - NORTHMOST) / CELL))) * COLS + Math.max(0, Math.min(COLS - 1, Math.round((x - WESTMOST) / CELL)));
   const spotOf = (c) => [WESTMOST + (c % COLS) * CELL, NORTHMOST + Math.floor(c / COLS) * CELL];
   const SIDES = [1, -1, COLS, -COLS];
@@ -577,7 +572,7 @@ const World = (() => {
     // Lâu ngày không gặp thì chạy ra đón
     dog.missed = walking && away < 3 ? 0 : dog.missed + dt;
     const free = !dog.task && !dog.trick && !gags.chase && !playing;
-    if (free && walking && active() && dog.missed > 25 && away < 7 && (Math.abs(me.x) < HEDGE || me.z > 38 || me.z < 2 || inMarket(me.x, me.z))) dog.task = { x: me.x, z: me.z, stop: 1.15, me: true, done: greet };
+    if (free && walking && active() && dog.missed > 25 && away < 7 && (Math.abs(me.x) < HEDGE || me.z > 38 || me.z < 2)) dog.task = { x: me.x, z: me.z, stop: 1.15, me: true, done: greet };
     if (dog.task?.me) Object.assign(dog.task, { x: me.x, z: me.z });
 
     // Bóng với dép trước, rồi tới chỗ được sai đi, sau cùng mới tới bạn
@@ -726,13 +721,12 @@ const World = (() => {
     for (const b of solids) if (b.max.y > top && b.max.y <= Math.min(me.y + 0.2, CLIMB) && x + 0.12 > b.min.x && x - 0.12 < b.max.x && z + 0.12 > b.min.z && z - 0.12 < b.max.z) top = b.max.y;
     return top;
   }
-  // ---------- Trò chơi ngồi lên được: xích đu, cầu trượt, võng ----------
+  // ---------- Nằm võng ----------
   const TOWN = alley.street.town.out;
   function ride(kind, seat = 0) {
     if (me.ride || me.fall || mode !== "walk") return;
     sit(false);
-    Object.assign(me, { ride: { kind, seat, t: 0 }, fixed: true, yaw: kind === "vong" ? 0 : Math.PI, pitch: 0, vx: 0, vz: 0, y: 0, vy: 0, lift: 0 });
-    if (kind === "xichdu") TOWN.moving.swings[0].push = 0.3;
+    Object.assign(me, { ride: { kind, seat, t: 0 }, fixed: true, yaw: 0, pitch: 0, vx: 0, vz: 0, y: 0, vy: 0, lift: 0 });
   }
   function getOff([x, z]) {
     Object.assign(me, { ride: null, fixed: false, x, z, eye: 1.52, sway: 0 });
@@ -740,25 +734,10 @@ const World = (() => {
   function rideOn(dt) {
     const r = me.ride, k = input.keys, ahead = k.has("KeyW") || k.has("ArrowUp") || input.stick[1] < -0.3, back = k.has("KeyS") || k.has("ArrowDown") || input.stick[1] > 0.6;
     r.t += dt;
-    if (r.kind === "xichdu") {
-      const s = TOWN.moving.swings[0], a = s.g.rotation.x;
-      s.push = Math.max(0.12, Math.min(0.85, s.push + (ahead ? dt * 0.2 : 0)));
-      Object.assign(me, { x: s.x, z: s.z - Math.sin(a) * 1.9, eye: 2.5 - Math.cos(a) * 1.98 + 0.74, sway: -a * 0.55 });
-      if (back && r.t > 0.5) getOff([s.x, s.z + 1.6]);
-      return;
-    }
-    if (r.kind === "vong") {
-      // Nằm ngửa trên võng, đầu quay về phía quán. W hoặc S là nhún cho võng đưa
-      const s = TOWN.moving.hammocks[r.seat], a = s.g.rotation.z;
-      s.push = Math.max(0.07, Math.min(0.5, s.push + (ahead || back ? dt * 0.16 : 0)));
-      Object.assign(me, { x: s.x + Math.sin(a) * 0.55, z: s.z + 0.62, eye: 1.42 - Math.cos(a) * 0.52, sway: a * 0.8 });
-      return;
-    }
-    // Cầu trượt: leo thang, ngồi xuống, rồi tuột
-    const [x, z] = [60.6, 64.2], step = (a, b) => Math.max(0, Math.min(1, (r.t - a) / (b - a))), up = step(0, 1.6), down = step(2.1, 3.1) ** 2;
-    if (!r.said && r.t > 2.1) (r.said = true), Sound.play("slip");
-    Object.assign(me, { x, z: z - 2.75 + up * 1.65 + step(1.6, 2.1) * 0.4 + down * 3.1, eye: 1.52 + up * 1.75 - step(1.6, 2.1) * 0.75 - down * 1.5, sway: 0 });
-    if (r.t > 3.25) getOff([x, z + 3.2]);
+    // Nằm ngửa trên võng, đầu quay về phía quán. W hoặc S là nhún cho võng đưa
+    const s = TOWN.moving.hammocks[r.seat], a = s.g.rotation.z;
+    s.push = Math.max(0.07, Math.min(0.5, s.push + (ahead || back ? dt * 0.16 : 0)));
+    Object.assign(me, { x: s.x + Math.sin(a) * 0.55, z: s.z + 0.62, eye: 1.42 - Math.cos(a) * 0.52, sway: a * 0.8 });
   }
   // Bị xe quệt: văng nhẹ một vòng cung vào lề gần nhất rồi ngồi bệt xuống. Chỉ thấy sao, không mất gì hết
   function bumped(c) {
@@ -778,7 +757,6 @@ const World = (() => {
     if (t === 1) (me.knock = null), (me.air = 0);
   }
   function jump() {
-    if (me.ride?.kind === "xichdu") return getOff([TOWN.moving.swings[0].x, 62]);
     if (me.ride?.kind === "vong") {
       const { x, z } = TOWN.moving.hammocks[me.ride.seat];
       return getOff([[x - 0.9, z - 0.9], [x + 0.9, z - 0.9], [x, z - 1.9], [x, z + 1.9]].find(([a, b]) => !blocked(a, b)) ?? [x, z - 2.2]);
@@ -1045,7 +1023,7 @@ const World = (() => {
       if (p.patrol && !p.goal) { const [x, z] = p.patrol[(p.leg = ((p.leg ?? 0) + 1) % p.patrol.length)]; p.goal = { x, z, done() {} }; }
       if (p.goal) stride(p, dt);
       // Người ở khu khác thì khỏi vẽ, khỏi cử động
-      p.hips.visible = Math.hypot(p.g.position.x - camera.position.x, p.g.position.z - camera.position.z) < (mode === "walk" && !inMarket(me.x, me.z) && me.z > 3 && me.z < 36 && Math.abs(p.g.position.x) > 8 ? 9 : 48);
+      p.hips.visible = Math.hypot(p.g.position.x - camera.position.x, p.g.position.z - camera.position.z) < (mode === "walk" && me.z > 3 && me.z < 36 && Math.abs(p.g.position.x) > 8 ? 9 : 48);
       if (!isUp(id)) p.hips.visible = false;
       if (p.hips.visible) People.animate(p, t, calm, mode === "walk" ? camera.position : null);
       if (p.mark?.visible) (p.mark.position.y = (p.sit ? 1.62 : 1.92) + Math.sin(t * 2.4) * 0.04), (p.mark.rotation.y = t * 1.8);
@@ -1054,16 +1032,11 @@ const World = (() => {
     gags.stars(camera, t);
     moveDog(calm, t);
     alley.street.update(calm, t, mode === "walk" ? [[me.x, me.z, true], [dog.g.position.x, dog.g.position.z, false]] : []);
-    {
-      // Bé Na ngồi trên xích đu thứ hai, đu tới đâu người theo tới đó
-      const s = TOWN.moving.swings[1], a = s.g.rotation.x, { g } = cast.ut;
-      g.position.set(s.x, 2.17 - Math.cos(a) * 1.97, s.z - Math.sin(a) * 1.97), (g.rotation.x = a);
-    }
     const far = mode === "walk" && ((me.z > 38 && (me.x < PHO.x0 + 0.7 || me.x > PHO.x1 - 0.7)) || (me.z < 2 && (me.x < KENH.x0 + 0.6 || me.x > KENH.x1 - 0.6)));
     if (far && !atEdge) onGag("edge");
     atEdge = far;
 
-    const here = mode !== "walk" ? "title" : inStore(me.x, me.z) ? "tiem" : inMarket(me.x, me.z) ? "cho" : me.z > 51.8 && me.x > 31 ? "vuon" : me.z > 38 ? "pho" : me.z < 2 ? "kenh" : me.x < -HEDGE && me.z > 17 && me.z < 23 ? "phong" : me.x > HEDGE && me.z > 8 && me.z < 15 ? "quan" : "hem";
+    const here = mode !== "walk" ? "title" : inStore(me.x, me.z) ? "tiem" : me.z > 38 ? "pho" : me.z < 2 ? "kenh" : me.x < -HEDGE && me.z > 17 && me.z < 23 ? "phong" : me.x > HEDGE && me.z > 8 && me.z < 15 ? "quan" : "hem";
     if (here !== place) onPlace((place = here));
     // Tính bóng theo giây chứ không theo khung hình, để màn 144 Hz không phải làm gấp đôi màn 60 Hz
     if (t - lastShadow > (touch ? 0.1 : 0.033) && sun.intensity > 0.6) (lastShadow = t), (renderer.shadowMap.needsUpdate = true);

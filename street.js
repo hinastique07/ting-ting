@@ -1,12 +1,12 @@
 // Ngoài con hẻm: phố ở đầu hẻm (z từ 38 tới 52), trường đại học bên kia đường, và bờ kênh phía sau xóm (z dưới 2).
-// Khu phía đông (chợ, công viên, tiệm 11/7) nằm bên town.js.
+// Tiệm 11/7 với mấy sạp hàng nằm bên town.js.
 // Dùng lại đồ nghề của alley.js: kit là chỗ gom khối, sign là bảng hiệu, tree là cây...
 
-const PHO = { x0: -25, x1: 64, z0: 38.2, road: 44.5, z1: 51.6 }; // phố đi được từ x0 tới x1
-const KENH = { x0: -20, x1: 40.6, rail: -5 }; // bờ kè đi được từ lan can tới sau lưng xóm
+const PHO = { x0: -25, x1: 31.5, z0: 38.2, road: 44.5, z1: 51.6 }; // phố đi được từ x0 tới x1
+const KENH = { x0: -8.9, x1: 15, rail: -5 }; // bờ kè đi được từ lan can tới sau lưng xóm
 const TRUONG = { x: -9, z: 51.6, back: 67, west: -21, east: 3 }; // x là giữa cổng trường
 
-const VACH = [-5, 33]; // hai chỗ có vạch qua đường
+const VACH = [-5, 19.4]; // hai chỗ có vạch qua đường
 
 function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
   const { paint, R, M, WINDOWS, dye, makeBatch } = Scenery;
@@ -91,8 +91,7 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
     shop(-20, -14.4, near, 1, 2, M.xanh, { k: 4, ground: "mo", inside: S.tho, win: "gach", roof: "ton", awn: "ton", kind: "bat", name: { name: "SỬA KHÓA", sub: "Làm chìa lấy liền", tel: "Gọi là tới", icon: "🔑", bg: "#eab63a", fg: "#23262a", hot: "#b8323a", look: "bangke", list: ["Mở khóa nhà", "Mở khóa xe", "Khóa miệng: không nhận"] } });
     shop(-25.4, -20, near, 1, 3, M.hong, { k: 5, ground: "mo", inside: S.bep, win: "chop", win2: "khung", roof: "ngoi", awn: "bat", kind: "bong", name: { name: "HỦ TIẾU DÌ SÁU", sub: "Nước lèo hầm từ 4 giờ sáng", icon: "🍜", bg: "#b8242c", fg: "#fff3cf", hot: "#e08a2c", look: "dai" } });
     shop(8.6, 14.2, near, 1, 2, dye("plaster", "#e8c7d8", 3), { k: 7, ground: "kinh", win: "tron", roof: "bang", awn: "bat", trim: M.trang, side: -1, name: { name: "Trà Sữa Mèo Lười", sub: "Trân châu nấu mỗi sáng", icon: "🧋", bg: "#f6dbe7", fg: "#7a3b63", hot: "#c06a9b", look: "tron" } });
-    shop(14.2, 20, near, 1, 4, M.kem, { k: 8, ground: "kinh", win: "lam", roof: "bang", awn: "be", trim: M.inox, name: { name: "NHÀ THUỐC AN TÂM", sub: "Mở 7 giờ tới 22 giờ", icon: "💊", bg: "#ffffff", fg: "#1c7a4a", hot: "#1c9a5a", look: "soc" }, side: 1 });
-    shop(20, 25.2, near, 1, 2, dye("plaster", "#d8a47a", 3), { k: 11, ground: "mo", inside: S.bep, win: "khung", roof: "dauhoi", awn: "ton", kind: "bat", name: { name: "BÚN BÒ O THẢO", sub: "Có giò, có chả", icon: "🍲", bg: "#d9571f", fg: "#fff3cf", hot: "#8a1f22", look: "bangke", list: ["Tô thường 35K", "Tô đặc biệt 50K", "Thêm bún: khỏi trả"] } });
+    shop(24.6, 31, near, 1, 3, dye("plaster", "#e3b04b", 3), { k: 16, ground: "kinh", win: "vom", roof: "phap", awn: "bat", trim: M.go, name: { name: "BÁNH NGỌT GÓC PHỐ", sub: "Bánh su kem, bông lan", icon: "🧁", bg: "#fff1e0", fg: "#a3492f", hot: "#e58fb0", look: "tron" } });
     // Bên kia đường, cạnh trường
     shop(TRUONG.east, 9, far, -1, 3, M.lam, { k: 9, ground: "kinh", win: "kinh", roof: "tum", awn: "be", name: { name: "PHOTO MINH TÂM", sub: "In màu, đóng cuốn, scan", tel: "300đ/tờ", icon: "🖨️", bg: "#f7f3e6", fg: "#1f4f96", hot: "#d8453f", look: "bangke", list: ["In đen trắng", "In màu", "Đóng cuốn"] } });
     shop(9, 14.8, far, -1, 3, M.vang, { k: 10, ground: "mo", inside: S.bep, win: "chop", win2: "bancong", roof: "ngoi", awn: "bat", kind: "bong", side: -1, name: { name: "CƠM TẤM ĐÊM", sub: "Sườn, bì, chả, trứng ốp la", icon: "🍛", bg: "#2f6b3a", fg: "#fff3cf", hot: "#e0a02c", look: "dai" } });
@@ -113,7 +112,7 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
     for (const s of [-1, 1]) box(M.sat, 9 + s * 1.1, 0, 50.62, 0.06, 0.42, 0.36);
     wall(9, 0, 50.72, 2.9, 0.48, 0.55);
     wall(9, 0.5, 50.95, 2.9, 1.7, 0.1);
-    sign([["TRẠM 417", 1.2], ["Tuyến: Hẻm, Chợ, Công viên", 0.8]], 9, 2.82, 50.0, 2.4, 0.42, NORTH, { bg: "#1f4f96", fg: "#ffffff" });
+    sign([["TRẠM 417", 1.2], ["Tuyến: Hẻm, Trường, rồi quay lại Hẻm", 0.8]], 9, 2.82, 50.0, 2.4, 0.42, NORTH, { bg: "#1f4f96", fg: "#ffffff" });
 
     // Xe hủ tiếu gõ, bàn ghế trên lề
     const cart = [18.4, 49.9];
@@ -129,22 +128,22 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
     wall(cart[0], 0, cart[1], 1.7, 1.95, 0.9);
     sign([["HỦ TIẾU GÕ", 1]], cart[0], 0.63, cart[1] - 0.365, 1.3, 0.3, NORTH, { bg: "#ffd98a", fg: "#8a1f22", lit: false, frame: false });
     lampAt.push([cart[0], 1.85, cart[1], 1.1, 4]);
-    for (const x of [15.2, 21.6]) {
+    for (const x of [15.2]) {
       box(M.inox, x, 0.45, 50.1, 0.62, 0.035, 0.62);
       for (const a of [-0.24, 0.24]) for (const b of [-0.24, 0.24]) rod(M.inox, [x + a, 0, 50.1 + b], [x + a, 0.45, 50.1 + b], 0.014);
       wall(x, 0, 50.1, 0.6, 0.48, 0.6);
-      for (const [a, b] of [[-0.62, 0], [0.62, 0], [0, 0.62]]) stool(x + a, 50.1 + b, x > 20 ? M.do : M.xanhNhua);
+      for (const [a, b] of [[-0.62, 0], [0.62, 0], [0, 0.62]]) stool(x + a, 50.1 + b, a ? M.do : M.xanhNhua);
     }
 
     shadeTree(-14, 40.1, 3.6, 1.5);
     shadeTree(14, 40.1, 3.4, 1.45);
     shadeTree(13, 48.75, 3.5, 1.5, true);
-    shadeTree(-2.6, 48.75, 3.7, 1.6);
+    shadeTree(5.6, 48.75, 3.7, 1.6);
     shadeTree(-18, 48.75, 3.5, 1.6, true);
-    shadeTree(27.5, 40.1, 3.4, 1.4), shadeTree(41, 40.1, 3.5, 1.5, true), shadeTree(56, 40.1, 3.6, 1.6);
-    shadeTree(29.4, 48.75, 3.5, 1.5), shadeTree(39, 48.75, 3.7, 1.6), shadeTree(47, 48.75, 3.5, 1.6, true), shadeTree(55, 48.75, 3.6, 1.6), shadeTree(62, 48.75, 3.5, 1.5);
-    for (const [x, z, over] of [[-19.5, 40.7, 0.9], [-7.4, 40.7, 0.9], [7.4, 40.7, 0.9], [19.5, 40.7, 0.9], [30.4, 40.7, 0.9], [41.9, 40.7, 0.9], [60, 40.7, 0.9], [42.6, 48.3, -0.9], [55.6, 48.3, -0.9]]) streetLamp(x, z, over);
-    const poles = [-24, 3.1, 23.4, 43.5, 63.2];
+    shadeTree(27.5, 40.1, 3.4, 1.4), shadeTree(36, 40.1, 3.5, 1.5, true);
+    shadeTree(29.4, 48.75, 3.5, 1.5), shadeTree(37, 48.75, 3.7, 1.6);
+    for (const [x, z, over] of [[-19.5, 40.7, 0.9], [-7.4, 40.7, 0.9], [7.4, 40.7, 0.9], [21.6, 40.95, 0.9], [30.4, 40.7, 0.9]]) streetLamp(x, z, over);
+    const poles = [-24, 3.1, 25.2, 39.5];
     for (const x of poles) pole(x, 48.45);
     const line = [];
     for (const y of [6.62, 7.22]) for (const s of [-0.55, 0.55]) {
@@ -357,14 +356,11 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
     shop(-20.6, -14.4, 2.2, -1, 4, M.lam, { k: 24, ground: "sat", win: "lam", win2: "gach", roof: "santhuong", awn: "be" });
     shop(8.6, 14.4, 2.2, -1, 4, dye("wallTile", "#8d6a5a", 0.7), { k: 25, ground: "mo", inside: S.cafe, win: "kinh", roof: "tum", awn: "kinh", name: { name: "Cà Phê Võng", sub: "Nằm bao lâu cũng được", icon: "☕", bg: "#3a2a22", fg: "#f7e3b5", hot: "#d9a441", look: "co" } });
     shop(14.4, 20.6, 2.2, -1, 2, M.hong, { k: 26, ground: "nha", win: "vom", roof: "dauhoi", awn: "khong" });
-    // Lan can, chừa một khúc cho cầu tàu
-    const { x0, x1 } = KENH, gap = [31.5, 34.5];
-    for (let x = x0; x <= x1; x += 2) if (x < gap[0] - 0.4 || x > gap[1] + 0.4) box(M.trangVoi, x, 0, rail, 0.2, 1.05, 0.2), ball(M.trangVoi, x, 1.12, rail, 0.1);
-    for (const x of gap) box(M.trangVoi, x, 0, rail, 0.26, 1.25, 0.26), ball(M.trangVoi, x, 1.34, rail, 0.13);
-    for (const [a, b] of [[x0, gap[0]], [gap[1], x1]]) {
-      for (const y of [0.3, 0.62, 0.94]) rod(M.xanhNhua, [a, y, rail], [b, y, rail], 0.03);
-      wall((a + b) / 2, 0, rail, b - a + 0.2, 1.2, 0.24);
-    }
+    // Lan can kéo dài qua khỏi hai bức tường, đứng trong nhìn ra khỏi thấy cụt
+    const { x0, x1 } = KENH, mid = (x0 + x1) / 2, long = x1 - x0 + 40;
+    for (let x = mid - long / 2; x <= mid + long / 2; x += 2) box(M.trangVoi, x, 0, rail, 0.2, 1.05, 0.2), ball(M.trangVoi, x, 1.12, rail, 0.1);
+    for (const y of [0.3, 0.62, 0.94]) rod(M.xanhNhua, [mid - long / 2, y, rail], [mid + long / 2, y, rail], 0.03);
+    wall(mid, 0, rail, x1 - x0 + 0.2, 1.2, 0.24);
     for (const [x, s] of [[x0, -1], [x1, 1]]) {
       wall(x + s, 0, rail, 2, 1.2, 0.24);
       box(M.kem, x + s * 0.3, 0, -1.4, 0.24, 2.2, 7.4, { solid: true });
@@ -372,7 +368,7 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
     }
     sign([["KHÚC NÀY ĐANG NGỦ TRƯA", 1], ["mời quay lại", 0.7]], x0 - 0.17, 1.5, 0.75, 2.1, 0.5, PI / 2, { bg: "#2f6b52", fg: "#ffffff", lit: false, frame: false });
     sign([["NƯỚC SÂU", 1], ["Trẻ em đi cùng người lớn", 0.7]], x1 + 0.17, 1.5, 0.75, 2.1, 0.5, -PI / 2, { bg: "#c32f35", fg: "#fff2c4", lit: false, frame: false });
-    for (const x of [-13, -6, 6, 13, 21.5, 29.5, 37.5]) {
+    for (const x of [-13, -6.2, 6.9, 13, 21.5]) {
       tube(M.sat, x, 0, rail + 0.6, 0.035, 0.06, 2.9, { sides: 10 });
       ball(M.den1, x, 3.02, rail + 0.6, 0.15);
       wall(x, 0, rail + 0.6, 0.2, 2.8, 0.2);
@@ -380,11 +376,9 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
     }
     bench(-3.6, rail + 1.1);
     bench(9.5, rail + 1.1);
-    bench(-10, rail + 1.1);
     shadeTree(-16.5, -2.6, 3.5, 1.8, true);
     shadeTree(16.5, -2.6, 3.4, 1.7);
     shadeTree(25.5, -2.4, 3.6, 1.8, true);
-    bench(22.8, rail + 1.1), bench(38.6, rail + 1.1);
     palm(-11.6, -3.4, 6.2, -0.1);
     wall(-11.6, 0, -3.4, 0.4, 3, 0.4);
     palm(3.6, -3.7, 5.4, 0.12);
@@ -611,16 +605,16 @@ function buildStreet(scene, { kit, sign, tree, stool, motorbike, plant, H }) {
   kit.flush();
   kenh();
   kit.flush();
-  // Khu phía đông: đường chợ, công viên, tiệm 11/7
-  const town = buildTown(scene, { kit, sign, tree, stool, plant, motorbike, H, shop, bench, shadeTree, streetLamp, lampAt, boat, palm, bobbing });
+  // Tiệm 11/7, mấy sạp hàng, bồ câu
+  const town = buildTown(scene, { kit, sign, stool, motorbike, H, lampAt });
   const props = buildProps(scene, { kit, sign, plant, stool, H, boat, shadeTree, bench, bobbing, town, lampAt });
-  row(HAM.tay, -25.4, 38.7, 1), row(64.8, HAM.dong, 38.7, 1), row(HAM.tay, -27, 51.6, -1), row(64.8, HAM.dong, 51.6, -1);
+  row(HAM.tay, -25.4, 38.7, 1), row(31, HAM.dong, 38.7, 1), row(HAM.tay, -27, 51.6, -1), row(31, HAM.dong, 51.6, -1);
   kit.flush(false);
   row(-59.6, -20.6, 2.2, -1);
-  row(41.6, HAM.dong, 2.2, -1);
+  row(20.6, HAM.dong, 2.2, -1);
   box(M.beTong, 14, -2.4, KENH.rail - 24.4, 190, 2.6, 0.5);
   box(dye("matte", "#7d9a58"), 14, -0.1, KENH.rail - 28, 190, 0.2, 7);
-  row(-65, HAM.dong, KENH.rail - 27.5, 1), row(81, 98, KENH.rail - 27.5, 1);
+  row(-65, HAM.dong, KENH.rail - 27.5, 1), row(HAM.dong + 7, 90, KENH.rail - 27.5, 1);
   for (let i = 0; i < 12; i++) palm(-44 + i * 11 + R(2, -2), KENH.rail - 25.4, R(7, 5), R(0.12, -0.12));
   kit.flush(false);
   const skyline = buildSkyline(scene, { kit, sign, H, lampAt });

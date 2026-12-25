@@ -104,31 +104,15 @@ const LOOKS = {
     skin: "#dcae86", hair: "#1e1b1c", shirt: "#e9ecef", pants: "#2c3d66", bg: "#dcd8c4", style: "messy", fat: 0.9, backpack: "#d9713a", feet: "#d9402f",
     face: { w: 0.95, h: 1.02, jaw: 0.24, eye: { shape: "tron", s: 1, gap: 36, y: 138, tilt: -0.04 }, brow: { w: 7, long: 15, arch: 7, tilt: -0.14 }, nose: ["dai", 0.9], mouth: { kind: "rang", w: 19, braces: true }, marks: ["mun"] },
   },
-  // Người ở khu mới
+  // Người bán quanh xóm
   habibo: {
     skin: "#dcae85", hair: "#2a272b", shirt: "#8d2630", pants: "#2c2f36", bg: "#bfe0c8", style: "buzz", tall: 1.01, fat: 1.12, belly: 0.012, top: "vest", vest: "#1f8a5b", vestBars: ["#e8792b", "#f3f1ea", "#cf2f36"], badge: "HABIBO", thumbUp: true, feet: "#2b2d30",
     face: { w: 1.08, h: 0.98, jaw: 0.09, cheek: 0.75, eye: { shape: "hanh", s: 0.92, gap: 38, y: 137, tilt: 0.02, iris: "#2a1c17" }, brow: { w: 10, long: 20, arch: 2.5, tilt: 0.04, y: -27 }, nose: ["bet", 1.12], mouth: { kind: "mim", w: 23, curve: 17, y: 195, lip: "#b8655a", full: 0.7 }, marks: [] },
     outfits: [{ shirt: "#2b4f7d" }, { shirt: "#e6e0d2", pants: "#4d5a3c" }],
   },
-  ut: {
-    skin: "#eebf97", hair: "#2c1d18", shirt: "#f0b93a", pants: "#d8453f", bg: "#ffe2a8", style: "haibim", lash: true, kid: true, tall: 0.68, top: "tee", shorts: true, cloth: { kind: "dots", a: "#ffffff" }, feet: "#e58fb0",
-    face: { w: 1.06, h: 0.93, jaw: 0.2, cheek: 1.2, eye: { shape: "tron", s: 1.24, gap: 40, y: 146, iris: "#5b3520", lid: true }, brow: { w: 4.5, long: 13, arch: 6, tilt: -0.08 }, nose: ["nho", 0.85], mouth: { kind: "rang", w: 17, gapTooth: true, lip: "#cf5d55" }, marks: ["mahong"] },
-  },
-  ti: {
-    skin: "#d9a375", hair: "#1c1719", shirt: "#2f78c4", pants: "#3b4a63", bg: "#bfe3f3", style: "short", kid: true, tall: 0.72, shorts: true, top: "tee", cloth: { kind: "print", text: "KHỦNG LONG", ink: "#fff3b0" }, feet: "#48a35b", hat: "luoitrai", capColor: "#d8453f",
-    face: { w: 1.03, h: 0.95, jaw: 0.16, cheek: 0.9, eye: { shape: "tron", s: 1.12, gap: 39, y: 145 }, brow: { w: 6.5, long: 13, arch: 6, tilt: 0.12 }, nose: ["nut", 0.9], mouth: { kind: "rang", w: 20, lip: "#b8564e" }, marks: ["bangca"] },
-  },
   sau: {
     skin: "#cb966c", hair: "#d8d5ce", shirt: "#6f8fb8", pants: "#7d7f86", bg: "#cddcec", style: "bun", age: true, lash: true, tall: 0.92, fat: 1.02, long: true, top: "baba", feet: "#f1efe8",
     face: { w: 0.98, h: 0.98, jaw: 0.22, cheek: 0.3, eye: { shape: "cuoi", s: 0.88, gap: 36, tilt: -0.16 }, brow: { w: 3.5, long: 15, arch: 6, tilt: -0.16, color: "#cfcbc2" }, nose: ["nut", 1], mouth: { kind: "cuoi", w: 16, lip: "#a85a50" }, marks: ["trannhan", "chanchim", "nepmui", "domoi"] },
-  },
-  tam: {
-    skin: "#c98f63", hair: "#241d1c", shirt: "#5fa08f", pants: "#3a3236", bg: "#bfe0cf", style: "curly", age: true, lash: true, fat: 1.18, belly: 0.03, top: "tee", apron: "#d8a23a", hat: "nonla", feet: "dep",
-    face: { w: 1.07, h: 0.96, jaw: 0.05, cheek: 0.8, eye: { shape: "tron", s: 0.88, gap: 39, tilt: 0.1 }, brow: { w: 6.5, long: 17, arch: 9, tilt: 0.16 }, nose: ["bet", 1.15], mouth: { kind: "rang", w: 24, lip: "#b34a42" }, marks: ["nepmui", "noturuoi:92:196", "chaynang"] },
-  },
-  bay: {
-    skin: "#b57f56", hair: "#3a3230", shirt: "#d9d4c4", pants: "#33424a", bg: "#c4d3da", style: "hoi", age: true, fat: 1.14, belly: 0.05, top: "tee", sleeveless: true, apron: "#2c5f8a", feet: "#2f5a48",
-    face: { w: 1.1, h: 0.99, jaw: 0.02, cheek: 0.5, eye: { shape: "ti", s: 1, gap: 40, tilt: 0.06 }, brow: { w: 11, long: 20, arch: 3, tilt: 0.12 }, nose: ["bet", 1.45], mouth: { kind: "lech", w: 20 }, marks: ["riamep", "rau3ngay", "nepmui"] },
   },
   chay: {
     skin: "#c99068", hair: "#1d1a1c", shirt: "#e8583a", pants: "#25272a", bg: "#f2c8b4", style: "undercut", shorts: true, tall: 1.08, fat: 1.02, top: "tee", sleeveless: true, headband: "#f3f1ea", feet: "#f0b93a",
@@ -145,10 +129,6 @@ const LOOKS = {
   hung: {
     skin: "#c08a60", hair: "#17151a", shirt: "#25272a", pants: "#4d5a6a", bg: "#f6d29a", style: "messy", tall: 1.05, fat: 0.94, top: "tee", cloth: { kind: "print", text: "GIÒN", ink: "#ffd23f" }, apron: "#b8242c", headband: "#d8453f", feet: "#f3f1ea",
     face: { w: 0.95, h: 1.06, jaw: 0.12, eye: { shape: "mi", s: 1, gap: 37, tilt: 0.14 }, brow: { w: 9, long: 19, arch: 5, tilt: 0.18 }, nose: ["khoam", 1.05], mouth: { kind: "lech", w: 24, tooth: true }, marks: ["raucam", "bangca"] },
-  },
-  loc: {
-    skin: "#caa07a", hair: "#7d7a78", shirt: "#c9b48a", pants: "#5a4a3c", bg: "#bfdedb", style: "hoi", age: true, glasses: true, tall: 0.96, fat: 0.88, top: "polo", cloth: { kind: "stripes", a: "#7a9aa0" }, feet: "dep",
-    face: { w: 0.9, h: 1.08, jaw: 0.2, cheek: 0.1, eye: { shape: "ti", s: 0.95, gap: 35, tilt: -0.1 }, brow: { w: 8, long: 16, arch: 7, tilt: -0.1, color: "#8f8b86" }, nose: ["dai", 1.2], mouth: { kind: "mim", w: 18, curve: 8 }, marks: ["riamep", "trannhan", "nepmui"] },
   },
   la: { skin: "#3b4f49", hair: "#22332e", shirt: "#22332e", pants: "#22332e", bg: "#8fa39b", style: "short", blank: true },
 };

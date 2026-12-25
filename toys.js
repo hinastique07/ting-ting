@@ -1,4 +1,4 @@
-// Những thứ bấm được ngoài phố, chợ, công viên và tiệm 11/7: trò chơi, đồ mua được, và người bán hàng.
+// Những thứ bấm được ngoài phố, bờ kênh và trong tiệm 11/7: trò chơi, đồ mua được, và người bán hàng.
 // Hình dạng nằm bên town.js. File này lo lúc bấm vào thì chuyện gì xảy ra.
 
 const Toys = (() => {
@@ -44,16 +44,11 @@ const Toys = (() => {
       lines: ["Chào mừng tới 11/7! Mình là Habibo. Cần gì cứ hỏi, mình chỉ tận kệ.", "Bánh bao mới hấp xong đó. Nước mát thì ở dãy tủ phía sau.", "Bạn nhớ xem hạn sử dụng trên bao bì nha, chỗ nào mua cũng vậy.", "Tiệm mở 11 tiếng, bán 7 ngày. Tên tiệm từ đó mà ra, không phải gõ nhầm đâu.", "Sáng mình đi giao hàng, trưa vô đứng quầy. Cái nón bảo hiểm để sẵn đây cho tiện.", "Cửa tự động đó. Bạn đi chậm chút là nó mở kịp."],
       buys: ["banhbao", "mi", "nuoc"], extra: ["thumbUp", "Giơ ngón cái với Habibo"], bye: "Cảm ơn Habibo",
     },
-    tam: { lines: ["Rau hái hồi sáng, còn dính sương nè con.", "Con ở phòng trọ thì mua rau muống, luộc hay xào gì cũng được.", "Mấy cái cân điện tử nhìn số cho kỹ. Cô bán đúng ký, mà con cứ nhìn, tập cho quen.", "Cà chua đỏ bên trái, ớt cay bên phải. Đừng lộn, bữa trước Khang lộn rồi."], bye: "Dạ, con cảm ơn cô" },
-    bay: { lines: ["Cá lóc mới về, còn quẫy đùng đùng.", "Coi cá thì coi mắt nó. Mắt trong là cá tươi.", "Hai cái hồ kia là cá kiểng, chú nuôi chứ không bán. Con nào cũng có tên hết.", "Con đứng xích ra chút, con này hay quẫy nước lắm."], bye: "Dạ, con coi cá chút thôi" },
     sau: { lines: ["Áo thun, áo sơ mi, đồ bộ, có đủ hết. Đồ cho chó cũng có luôn.", "Con Abi mặc đồ ra dáng lắm. Bà may theo số đo của nó đó.", "Vải này giặt không phai đâu con. Phơi trong mát là bền."], wears: true, bye: "Dạ, con coi thêm đã" },
     mai: { lines: ["Hoa hôm nay có cúc, hồng với cẩm chướng. Em thích màu nào?", "Cắt xéo cuống rồi thay nước mỗi ngày thì hoa tươi được cả tuần.", "Mua tặng ai hay tặng mình cũng gói đẹp như nhau nha."], buys: ["hoa"], bye: "Hoa đẹp quá, em cảm ơn chị" },
     tu: { lines: ["Ngồi xuống đi con, ăn ly chè cho mát.", "Đậu dì nấu từ khuya, bở mà không nát.", "Ăn xong để ly đó dì dọn, khỏi mắc công."], buys: ["che"], bye: "Dạ, để con quay lại sau" },
     hung: { lines: ["Bánh tráng nướng đây! Đứng xa lò chút nha, than nóng lắm.", "Bí quyết là xoay đều tay. Xoay lệch thì nó thành cái nón.", "Ăn cay được không? Không cay thì mình khỏi bỏ ớt."], buys: ["banhtrang"], bye: "Thơm quá, lát mình ghé" },
-    loc: { lines: ["Giày dép đủ đôi, đủ số. Con đi thử thoải mái.", "Kệ cuối toàn chiếc phải. Người ta mất chiếc trái thì ghé chú mua lẻ, xóm con ghé đông lắm.", "Đi học thì lấy đôi có quai hậu, chạy khỏi tuột."], bye: "Dạ, con cảm ơn chú" },
     chay: { lines: ["Mình chạy năm vòng rồi. Vòng đầu tính là khởi động.", "Chạy chung không? Chậm cũng được, miễn đều.", "Uống nước từng ngụm nhỏ thôi, đừng tu một hơi."], bye: "Bạn chạy tiếp đi, cố lên" },
-    ut: { lines: ["Em đu cao tới trời luôn á!", "Anh chị đẩy em đi! Mà nhẹ thôi nha.", "Con chó đó tên Abi đúng không? Nó cho em sờ tai rồi."], extra: ["pushKid", "Đẩy xích đu cho bé"], bye: "Bám chắc nha" },
-    ti: { lines: ["Em là khủng long! Khủng long chạy nhanh lắm!", "Qua đường phải nhìn bên trái, bên phải, rồi bên trái nữa. Cô giáo em dạy đó.", "Em có ba cái răng sữa trong hộp. Nha sĩ khen em luôn."], bye: "Chào khủng long" },
   };
   const WEARS = [["khan", "Khăn đỏ cho Abi", 25000], ["nonla", "Nón lá cho Abi", 30000], ["kinh", "Kính mát cho Abi", 35000]];
 
@@ -70,16 +65,8 @@ const Toys = (() => {
   // ---------- Đồ vật ----------
 
   const LINES = {
-    dua: ["Bộp bộp. Tiếng trầm, dưa chín rồi.", "Cộp cộp. Tiếng đanh, trái này còn non.", "Vỗ đều tay thì thành bài trống. Trái dưa có vẻ thích."],
-    ca: ["Con cam bơi theo ngón tay mình. Con xám thì không quan tâm.", "Hai con cá nhìn nhau. Mình nhìn hai con cá. Hai bên cùng chớp mắt, trừ hai con cá.", "Hồ có gắn bảng tên từng con. Con cam tên Quýt."],
-    chongchong: ["Phù! Mấy cái chong chóng quay tít.", "Thổi mạnh quá, hơi chóng mặt. Chong chóng thì không sao."],
-    chuongxe: ["Kính coong! Cả chợ quay lại nhìn.", "Kính coong. Tiếng chuông hiền ghê."],
+    chuongxe: ["Kính coong! Cả phố quay lại nhìn.", "Kính coong. Tiếng chuông hiền ghê."],
     choca: ["Mấy con cá ùa tới giành vụn bánh mì.", "Con cá to nhất lúc nào cũng tới sau cùng. Vậy mà ăn nhiều nhất.", "Rắc từ từ thôi, cho con nhỏ ăn với."],
-    uoc: ["Tõm! Mình ước cả nhà khỏe mạnh.", "Tõm! Mình ước qua môn. Đồng xu chìm hơi nhanh.", "Tõm! Mình ước cho Abi. Nó đang ước ổ bánh mì."],
-    bapbenh: ["Một mình thì bập bênh chỉ có bập.", "Nhún cái nữa là lên. Lên rồi lại xuống."],
-    ngua: ["Lò xo kêu cót két. Ngựa này không cần ăn cỏ.", "Lắc lư, lắc lư. Con ngựa tím nhanh hơn con ngựa xanh một chút."],
-    ruatay: ["Rửa đủ hai mươi giây, kể cả kẽ ngón tay. Sạch bong.", "Nước mát. Khóa vòi lại cho khỏi phí."],
-    co: ["Bên đỏ đi thêm hai nước là thắng. Mình nghĩ vậy.", "Quân mã đứng chỗ hiểm quá. Người đi nước này chắc đang đắc ý."],
     bocau: ["Bầy bồ câu bay vù lên, lượn một vòng rồi đáp xuống chỗ khác."],
     tumat: ["Hơi lạnh phả ra. Đứng đây thêm chút nữa được không ta.", "Sữa, trà, nước trái cây xếp ngay hàng thẳng lối. Habibo sắp theo màu cầu vồng.", "Coi hạn sử dụng: còn sáu tháng. Yên tâm."],
     mi: ["Hình trên bao có tôm, thịt, trứng. Dòng chữ nhỏ ghi: hình chỉ để minh họa.", "Bao này ghi vị sườn hầm sáu tiếng. Nấu ba phút.", "Thành phần: bột mì, muối, và một gói dầu hay bị bỏ quên."],
@@ -95,11 +82,7 @@ const Toys = (() => {
   };
   const SOUNDS = { dua: "dua", ca: "pour", chongchong: "whoosh", chuongxe: "belling", choca: "pour", bapbenh: "boing", ngua: "squeak", ruatay: "pour", tumat: "whoosh", trong: "trong", thungrac: "clack", hopthu: "clack", trada: "pour", sach: "paper", bao: "paper", meo: "meo", bocau: "flap", mi: "clack", co: "clack" };
   const DOES = {
-    chongchong: () => (town.wind = 1),
     choca: () => (town.fed = 7),
-    bapbenh: () => (town.side = -(town.side ?? 1)),
-    ngua: () => (town.rock = 1),
-    ruatay: () => (town.tap = 3),
     bocau: () => (town.scare = true),
   };
   let gripping = false;
@@ -110,15 +93,9 @@ const Toys = (() => {
         World.ride("vong", +kind.slice(5)), Fun.count("choi"), Sound.play("squeak");
         return say(next("vong", [isTouch ? "Kéo cần lái để đưa võng, bấm Nhảy để ngồi dậy." : "Giữ W để đưa võng. Bấm phím cách để ngồi dậy.", "Cót két, cót két. Trời xanh ghê.", "Nằm xuống là quên mất định đi đâu."]));
       }
-      if (kind === "xichdu" || kind === "cautruot") return World.ride(kind), Fun.count("choi"), kind === "xichdu" && !run.fun.biet && ((run.fun.biet = true), say(isTouch ? "Kéo cần lái lên để đu cao hơn, bấm Nhảy để xuống." : "Giữ W để đu cao hơn. Bấm phím cách để xuống."));
       if (kind === "kem" || kind === "daxay") { const text = buy(kind); return text && say(text); }
       if (kind === "maynuoc") { const text = buy("lon"); return text && (setTimeout(() => Sound.play("clack"), 350), say(text)); }
       if (kind === "gapthu") return actions.claw();
-      if (kind === "uoc") {
-        if (!pay(1000, "Đồng xu ước")) return say(broke);
-        setTimeout(() => Sound.play("pour"), 350);
-        return say(next(kind, LINES.uoc));
-      }
       DOES[kind]?.();
       if (SOUNDS[kind]) Sound.play(SOUNDS[kind]);
       say(next(kind, LINES[kind]));
@@ -153,12 +130,6 @@ const Toys = (() => {
       World.cast.habibo.doing = "thumb";
       Sound.play("tingshort");
       chat("habibo", next("ngoncai", ["Ngón cái đối ngón cái. Bữa nay chắc bán đắt hàng.", "Chuẩn luôn! Habibo giơ lại một cái, thẳng tắp.", "Giơ hoài mỏi tay mà vui. Khách nào cũng cười."]));
-    },
-    pushKid() {
-      endTalk();
-      town.moving.swings[1].push = 0.75;
-      Sound.play("whoosh");
-      Fun.murmur("Cao quá! Cao nữa đi!", "ut");
     },
     // Mua một lần, sau đó mặc hay cởi tùy ý
     wearAbi(id) {

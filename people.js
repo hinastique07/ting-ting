@@ -649,7 +649,6 @@ const People = (() => {
     // Đầu
     const head = joint(chest, 0, 0.575, 0.006);
     const skull = joint(head, 0, 0.135 * headH, 0);
-    if (look.kid) skull.scale.setScalar(1.28), (skull.position.y = 0.165);
     const faceMat = rim(new THREE.MeshLambertMaterial());
     const drawn = {};
     // Gương mặt nào cần tới mới vẽ: rest, shut (nhắm mắt), talk (há miệng), oh (giật mình)
@@ -743,7 +742,6 @@ const People = (() => {
     chop: (t) => ({ lean: 0.12, aL: [-0.6, -0.16], fL: -1.05, aR: [-0.62, -0.05], fR: -1.1 - Math.max(0, Math.sin(t * 7)) * 0.4, nod: 0.32 }),
     // Đùa giỡn: nhún nhún, hai tay vung lên
     play: (t) => { const b = Math.abs(Math.sin(t * 4.2)); return { hip: 0.76 + b * 0.1, tL: -0.3 * (1 - b), tR: -0.3 * (1 - b), kL: 0.6 * (1 - b), kR: 0.6 * (1 - b), aL: [-0.3, 0.7 + b * 0.8], aR: [-0.3, 0.7 + b * 0.8], fL: -0.5, fR: -0.5 }; },
-    swing: (t) => ({ ...SEAT, tL: -1.45, tR: -1.45, kL: 0.95, kR: 0.95, aL: [-0.7, 0.24], aR: [-0.7, 0.24], fL: -1.7, fR: -1.7 }),
   };
 
   function animate(p, t, dt, eye) {

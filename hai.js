@@ -318,7 +318,7 @@ const HAI = {
     { id: "ban_10", name: "Số 10 Của Hẻm", text: "Ghi mười bàn. Linh đòi treo áo của bạn lên dây phơi, vĩnh viễn. Bạn có đúng hai cái áo.", when: "ban_10" },
     { id: "xe_1", name: "Trái, Phải, Rồi Trái", text: "Bị xe quệt một cái té lăn vô lề. Từ nay qua đường nhìn đủ ba lần.", when: "xe_1" },
     { id: "gau_1", name: "Tay Gắp Vàng", text: "Gắp được thú bông. Tính ra mỗi con bằng ba tô hủ tiếu, mà vui hơn.", when: "gau_1" },
-    { id: "an_8", name: "Nhà Phê Bình Ẩm Thực", text: "Ăn thử tám món từ chợ tới công viên. Nhận xét chung: ngon.", when: "an_8" },
+    { id: "an_8", name: "Nhà Phê Bình Ẩm Thực", text: "Ăn thử tám món quanh xóm. Nhận xét chung: ngon.", when: "an_8" },
     { id: "ma_cu", name: "Người Nhớ Mật Mã Cũ", text: "Lên lên xuống xuống trái phải trái phải. Con gà tưởng bạn là mẹ nó.", when: "ma_cu" },
   ],
 
