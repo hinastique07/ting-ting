@@ -1763,6 +1763,8 @@ const EN = {
   "Ví không đủ {}, bấm xác nhận là chuyển hết số đang có.": "Your wallet doesn't have {}, confirming sends everything you have.",
   "Hồ sơ đóng sau {}": "This file will close in {}",
   "Ờ hén, ông/bà nói cũng đúng. Có gì tui hỏi lại người ta coi": "Huh, fair point. I'll go back and ask them some questions",
+  "Lấy {}": "Take the {}",
+  "Chuyển cho {}": "Sent to {}",
   "Rung": "Vibration",
   "Ngôn ngữ": "Language",
   "Xem gương": "Look in the mirror",

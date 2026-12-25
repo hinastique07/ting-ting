@@ -115,7 +115,7 @@ const UI = ["index.html", "game.js", "apps.js", "play.js", "guide.js", "fun.js",
 const SCENE = ["town.js", "props.js", "alley.js", "world.js"];
 const read = (file) => fs.readFileSync(path.join(__dirname, file), "utf8").replaceAll("\r\n", "\n");
 function codeStrings(file, captions) {
-  let src = read(file);
+  let src = read(file).replace(/ " \+ [\w.[\]]+/g, ' {}"'); // "Lấy " + x.name cũng là một chỗ trống
   if (file === "index.html") return pieces(src.replace(/<!--[^]*?-->|<script[^]*?<\/script>|<head>[^]*?<\/head>/g, ""));
   if (SCENE.includes(file)) return [...src.matchAll(/(?:\bthing\(|\blabel: )(["`][^]*?["`]),/g)].flatMap((m) => literals(m[1])).flatMap(pieces);
   // Ảnh trong tin nhắn: chỉ lấy những ảnh mà ván nhanh gửi
