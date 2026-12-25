@@ -25,7 +25,7 @@ const Guide = (() => {
 
   const moved = (s) => Math.hypot(World.me.x - s.x, World.me.z - s.z);
   const opened = () => phoneIsOn() && !!screenEl.querySelector(".app, .home");
-  const touched = (d) => { const c = run.game.cases[d.id]; return c.outcome || c.accepted || c.proofAsked || c.postponed || c.checked?.length; };
+  const touched = (d) => { const c = run.game.cases[d.id]; return c.outcome || c.accepted || c.proofAsked || c.postponed || c.asked || c.checked?.length; };
   // skip: chuyện đã qua rồi thì khỏi dạy. hold: chưa tới lúc thì đợi. later: chỉ hiện sau đêm đầu tiên. last: hiện chừng đó giây rồi tự cất
   const STEPS = [
     { name: "Nhìn quanh phòng", art: isTouch ? SWIPE : mouse("move"), text: () => (isTouch ? "Vuốt nửa phải màn hình." : document.pointerLockElement ? "Rê chuột qua lại." : "Bấm vào màn hình một cái, rồi rê chuột."), done: (s) => s.turn > 0.6 },

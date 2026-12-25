@@ -1,7 +1,8 @@
 // 12 lời nhờ của game: 4 khuôn, mỗi khuôn 3 lần nhắn.
 //
 // Mỗi lời nhờ có ba bản: THẬT, GIẢ DỄ, GIẢ KHÓ. Tin mở đầu (open) giống hệt nhau ở cả ba bản.
-// later, proof: [thật, giả dễ, giả khó]
+// later, proof, why (hỏi có chuyện gì): [thật, giả dễ, giả khó]. call: hỏi có nghe máy được không, thiếu thì lấy câu chung trong content.js
+// note: giải thích tên tài khoản. oddNote: cũng vậy, nhưng khi tên trên thông báo giả là tên lạ
 // checks: hỏi ai thì được trả lời gì. solid = câu trả lời đủ để biết sự thật.
 //         hard = câu trả lời riêng cho bản giả khó (không có thì dùng fake).
 // kind: "impostor" là sai người, "victim" là đúng người nhưng họ cũng đang bị lừa.
@@ -18,6 +19,12 @@ const TEMPLATES = {
         from: "linh", person: "linh", kind: "impostor",
         open: ["Ê", "Đang kẹt quá, cho tao mượn 1 triệu rưỡi được không, thứ 6 tao trả"],
         to: { ok: "PHAM NGOC ANH", odd: "TRAN VAN HUNG" },
+        why: [
+          "Tao lỡ làm hư đồ của người ta, giờ phải đền. Quê muốn chết, bữa nào gặp tao kể",
+          "Chuyện riêng thôi bạn, chuyển đi rồi mình kể sau",
+          "Tao xài lố tiền phòng, má tao biết là tao chết. Đừng kể ai nha",
+        ],
+        note: "Nhỏ bạn cùng lớp đó",
         later: [
           "Ừ. Mà mày chuyển thẳng cho nhỏ bạn cùng lớp giúp tao nha, đừng hỏi, tao đang quê muốn chết",
           "Bạn chuyển giúp mình luôn nha, mình cần gấp lắm",
@@ -50,6 +57,12 @@ const TEMPLATES = {
         from: "di", person: "di", kind: "impostor",
         open: ["Con ơi 🌹", "Dì đang cần gấp 1 triệu rưỡi, con cho dì mượn đỡ, cuối tuần sau dì gửi lại nha con"],
         to: { ok: "NGUYEN THI THAO", odd: "CONG TY TNHH AN PHU" },
+        why: [
+          "Tủ lạnh ngoài tiệm nó hư con ơi, thợ sửa xong là đòi tiền liền. Dì quê với chị Hai nên mới nhắn con 🌹",
+          "Bạn hỏi nhiều quá, mình cần xoay vốn thôi",
+          "Dì kẹt tiền hàng con ơi, người ta đòi gấp quá. Cuối tuần sau dì gửi lại liền 🌹",
+        ],
+        note: "Tài khoản dì đó con",
         later: [
           "Ừ con coi rồi trả lời dì sớm nha, người ta đứng chờ ngoài cửa nè",
           "Bạn chuyển liền giúp mình nha, chậm là không kịp",
@@ -79,8 +92,14 @@ const TEMPLATES = {
       },
       {
         from: "vy", person: "vy", kind: "impostor",
-        open: ["Em ơi, chị cần 1 triệu rưỡi mua đồ gấp cho chỗ làm. Em ứng giúp chị, cuối tuần chị trả cùng lương."],
+        open: ["Em ơi, chị cần 1 triệu rưỡi mua đồ gấp cho chỗ làm. Em ứng giúp chị, cuối tuần chị trả lại."],
         to: { ok: "CUA HANG MINH TAM", odd: "LUONG VAN PHUC" },
+        why: [
+          "Ly vỡ gần hết sau hôm đông khách. Chị phải mua bộ mới trong hôm nay.",
+          "Mua đồ cho công ty thôi bạn ơi, hỏi chi nhiều 😅",
+          "Đồ dùng cho quầy. Lát họp xong chị gửi danh sách.",
+        ],
+        note: "Cửa hàng chị hay mua đồ.",
         repayIn: 1,
         later: [
           "Ừ em. Chị đang họp nên không nghe máy được.",
@@ -124,6 +143,13 @@ const TEMPLATES = {
         from: "di", person: "me", kind: "impostor", unknown: true,
         open: ["Con ơi dì Thảo nè, máy dì hết pin nên mượn máy người ta", "Mẹ con té xe đang ở viện, chuyển dì 2 triệu rưỡi đóng viện phí nha"],
         to: { ok: "NGUYEN THI THAO", odd: "VO MINH KHOA" },
+        why: [
+          "Mẹ con đi chợ về trượt bánh xe, trầy tay với sưng chân. Dì đang đứng ngay quầy đóng tiền nè",
+          "Xe tông nặng lắm, chuyển liền đi, hỏi hoài",
+          "Té ngay ngã tư đó con, bác sĩ biểu chụp phim. Dì rối quá, nói không rành",
+        ],
+        note: "Tài khoản dì đó con, dì nhớ số thuộc lòng",
+        call: ["Máy này của người ta, gọi vô là người ta nghe đó con. Dì sắp phải trả rồi", "Đừng có gọi, máy sắp hết pin", "Máy người ta cho mượn nhắn tin thôi, gọi tốn tiền người ta con ơi"],
         later: [
           "Lẹ giùm dì nha con, người ta cho dì mượn máy có chút xíu thôi",
           "Đừng gọi lại số này. Mẹ mày đang chờ mổ, chuyển lẹ đi",
@@ -166,6 +192,12 @@ const TEMPLATES = {
         from: "me", person: "me", kind: "impostor",
         open: ["Con oi", "Chieu nay me can dong tien thuoc 2 trieu ruoi, con chuyen giup me nha"],
         to: { ok: "NHA THUOC TAM DUC", odd: "DANG QUOC BAO" },
+        why: [
+          "Me dau bao tu may bua nay nen di kham. Bac si cho nhieu thuoc qua con",
+          "Mẹ mua thuốc bổ, con chuyển nhanh nhé",
+          "Me kham tong quat thoi, bac si ke nhieu thuoc. Con dung lo",
+        ],
+        note: "Nha thuoc dau cho do con",
         later: [
           "U con coi di. Me ngoi cho lay thuoc, on qua",
           "Bạn chuyển nhanh giúp mẹ nhé, mẹ đang cần",
@@ -198,6 +230,12 @@ const TEMPLATES = {
         from: "di", person: "di", kind: "impostor",
         open: ["Con ơi dượng con mổ ruột thừa, dì đang ở bệnh viện", "Dì còn thiếu 2 triệu rưỡi, con phụ dì với"],
         to: { ok: "NGUYEN THI THAO", odd: "HOANG GIA LINH" },
+        why: [
+          "Dượng đau bụng từ tối qua, vô đây bác sĩ nói ruột thừa, phải mổ liền. Dì chạy không kịp xoay",
+          "Đau ruột đó bạn, mổ gấp, chuyển nhanh giúp mình",
+          "Dượng ôm bụng từ hồi khuya, vô tới nơi là người ta đẩy đi mổ. Dì run quá con ơi",
+        ],
+        note: "Tài khoản dì đó con",
         later: [
           "Con hỏi mẹ cũng được, mà mẹ con đang đi chợ chắc không nghe máy đâu",
           "Bạn ơi bác sĩ hối rồi, chuyển liền giúp nha",
@@ -240,6 +278,13 @@ const TEMPLATES = {
         from: "quan", person: "quan", kind: "victim",
         open: ["1. Phòng đào tạo báo lớp mình còn thiếu lệ phí 1 triệu.\n2. Bạn chuyển trước 17 giờ hôm nay giúp mình nhé."],
         to: { ok: "LE MINH QUAN", odd: "PHAN THI MY DUYEN" },
+        why: [
+          "Đây là lệ phí học kỳ, phòng đào tạo nhờ lớp trưởng gom. Mình có danh sách ai đã nộp.",
+          "Mình cũng không rõ lắm. Thông báo chỉ ghi là lệ phí bổ sung.",
+          "Thông báo ghi là lệ phí hồ sơ sinh viên năm nhất. Mình nhận được trong nhóm cán bộ lớp sáng nay.",
+        ],
+        note: "Tài khoản của mình, mình gom rồi nộp một lần.",
+        oddNote: "Trên thông báo ghi vậy, chắc là người của phòng. Mình cũng chưa gặp.",
         later: [
           "Bạn xem sớm nhé, mình đang gom cho cả lớp. Còn thiếu bốn bạn.",
           "Mình chỉ chuyển tiếp thông báo thôi. Trên đó ghi trễ là bị cấm thi.",
@@ -273,6 +318,12 @@ const TEMPLATES = {
         from: "quan", person: "quan", kind: "impostor",
         open: ["1. Khoa mở đợt thi chứng chỉ tiếng Anh đầu ra.\n2. Lệ phí 1 triệu, chốt danh sách 17 giờ hôm nay.\n3. Bạn chuyển để mình đăng ký chung cho lớp nhé."],
         to: { ok: "LE MINH QUAN", odd: "NGUYEN HUU TAI" },
+        why: [
+          "Chứng chỉ này ra trường mới cần, nhưng đăng ký theo lớp thì đỡ phải xếp hàng.",
+          "thi thui b, hỏi chi nhìu",
+          "Đây là chứng chỉ đầu ra. Đợt này khoa chỉ nhận đăng ký theo lớp.",
+        ],
+        note: "Tài khoản của mình bạn nhé.",
         later: [
           "Không gấp quá đâu, nhưng qua 17 giờ là mình không thêm tên được nữa.",
           "nhanh nha b ơi còn 2 suất thui",
@@ -306,6 +357,13 @@ const TEMPLATES = {
         from: "khang", person: "khang", kind: "victim",
         open: ["Ê phòng mình phải đóng phí quản lý với làm tạm trú cả năm, 1 triệu một người", "Tui gom nộp trước 17 giờ nay nha"],
         to: { ok: "TRAN DUY KHANG", odd: "PHUONG 7 THU PHI" },
+        why: [
+          "Thì phí quản lý với giấy tạm trú đó, bác chủ dán giấy ngoài cổng á. Tui gom giùm bác cho lẹ",
+          "Phường gọi tui nói vậy á, nghe ghê lắm nên tui đóng luôn",
+          "Có giấy báo gửi tới luôn á, ghi đúng số phòng mình. Chắc phường làm đợt mới",
+        ],
+        note: "Tài khoản tui á, tui gom",
+        oddNote: "Người ta đọc cho tui ghi vậy á. Nhìn cũng giống tên cơ quan mà kkk",
         later: [
           "Lẹ lẹ nha, tui ứng phần tui rồi á kkk",
           "Người ta nói trễ là phạt gấp đôi đó, ghê hông",
@@ -348,6 +406,12 @@ const TEMPLATES = {
         from: "khang", person: "khang", kind: "victim",
         open: ["Chỗ bạn tui cần người nhập liệu ở nhà, 100k một buổi, tui giới thiệu ông/bà nha"],
         to: { ok: "LE QUOC DAT", odd: "LE QUOC DAT" },
+        why: [
+          "Nhập đơn hàng á, ngồi gõ hai tiếng là xong. Bạn tui làm quản lý bên đó",
+          "Thì bấm bấm mấy cái đơn thôi, tui cũng hông rõ nữa kkk",
+          "Nhập liệu cho công ty, có hợp đồng luôn á. Người ta nhắn trong nhóm chớ tui chưa gặp mặt",
+        ],
+        note: "Anh quản lý bên đó á",
         trialReply: "Buổi đầu xong rồi đó, 100k về ví luôn kkk",
         deposit: "Ê, giờ cọc 1 triệu rưỡi là mở khóa gói lương cao á. Tui cọc rồi, mai rút lại được liền",
         later: [
@@ -382,6 +446,12 @@ const TEMPLATES = {
         from: "linh", person: "linh", kind: "victim",
         open: ["Ê", "Có chỗ tuyển người đánh giá sản phẩm online nè, 100k một buổi, tao giới thiệu mày nha"],
         to: { ok: "MAI THI HONG", odd: "MAI THI HONG" },
+        why: [
+          "Tiệm trà mướn người uống thử rồi viết nhận xét. Tao uống hai tuần nay, mất ngủ luôn",
+          "Bấm năm sao rồi chụp hình gửi lên app là có tiền, dễ ẹc",
+          "Đánh giá sản phẩm trên trang của người ta á. Tao chưa gặp ai ngoài đời, toàn nhắn qua nhóm",
+        ],
+        note: "Chị quản lý bên đó, tao biết có cái tên",
         trialReply: "Thấy chưa, 100k vô liền nha mày",
         deposit: "Ê giờ nạp 1 triệu rưỡi là lên hạng, mỗi buổi 400k luôn. Tao nạp rồi nè, lẹ đi mày",
         later: [
@@ -416,6 +486,12 @@ const TEMPLATES = {
         from: "vy", person: "vy", kind: "impostor",
         open: ["Em, chỗ quen của chị cần người trực tin nhắn buổi tối, 100 nghìn một buổi. Chị giới thiệu em nhé."],
         to: { ok: "DO THANH TRUC", odd: "DO THANH TRUC" },
+        why: [
+          "Trả lời khách cho tiệm của người quen chị, từ 19 giờ tới 22 giờ.",
+          "Việc nhẹ thôi bạn, ngồi nhà cũng có tiền 😍",
+          "Trực tin nhắn buổi tối cho chỗ quen của chị. Chi tiết thì bên đó nói với em sau.",
+        ],
+        note: "Người quen của chị.",
         trialReply: "Tốt. Buổi đầu 100 nghìn đã trả em.",
         deposit: "Em làm tốt. Bên đó cần em cọc 1 triệu rưỡi giữ tài khoản làm việc, nghỉ thì hoàn lại.",
         later: [

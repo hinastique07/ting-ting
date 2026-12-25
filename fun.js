@@ -229,7 +229,7 @@ const Fun = (() => {
       run.feed.unshift([p.who, p.text, p.comments]);
     } else run.news.push(["settings", note.app, note.text, "home", ""]);
     if (g.week % 4 === 2) {
-      run.chats.nhom = (run.chats.nhom ?? []).slice(-24);
+      run.chats.nhom = (run.chats.nhom ?? []).slice(-60);
       for (const { who, text } of HAI.group[Math.floor(g.week / 4) % HAI.group.length]) say("nhom", "other", text, CONTENT.people[who]?.name ?? CONTENT.xom.names[who] ?? who);
       if (!run.unread.includes("nhom")) run.unread.push("nhom");
     }

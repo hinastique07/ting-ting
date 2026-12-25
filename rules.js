@@ -53,6 +53,7 @@ function baseGame(mode, seed) {
     owed: [], loans: [], newLoans: [], lent: [], prepaid: 0,
     traps: [], falls: 0, lastTrap: null, plan: [], cases: {}, tx: [],
     keeps: [], oddDone: 0, // người đã tặng kỷ vật, và tuần gần nhất đã xử lý vật lạ
+    greeted: {}, // tuần gần nhất bạn nhắn hỏi thăm từng người
   };
 }
 
@@ -126,6 +127,7 @@ function buildCase(slot, templates, content) {
   }
 
   const isThem = slot.real || v.kind === "victim";
+  const call = v.call?.[which] ?? (isThem ? voice.call[slot.offline ? 1 : 0] : odd ? content.easyCall : voice.call[2]);
   return {
     id: slot.id, tpl: slot.tpl, from: v.from, person: v.person, real: slot.real, kind: v.kind, unknown: !!v.unknown,
     ask: t.ask, help: t.help, billed: !!t.billed, repayIn: v.repayIn ?? t.repayIn ?? 0,
@@ -135,6 +137,11 @@ function buildCase(slot, templates, content) {
     later: v.later[which] + (slot.urged ? ". " + voice.urge : ""),
     proof: v.proof[which],
     secret: isThem ? voice.secret.reply : odd ? content.easySecret : voice.secret.dodge,
+    why: v.why[which], call,
+    account: odd && !isThem ? content.easyAcc : (odd && v.oddNote) || v.note,
+    // Hỏi lại chuyện có trong tin cũ: kẻ chiếm được tài khoản thì đọc tin cũ mà trả lời, kẻ nhắn từ số lạ thì chịu
+    recall: isThem ? "right" : odd ? "wrong" : v.unknown ? "vague" : "right",
+    honest: isThem ? voice.honest : v.refused,
     checks, face, post: v.post[slot.real ? 0 : 1], warnReply: v.warn, paid: v.paid, refused: v.refused,
     news: v.news[slot.real ? "real" : "fake"], clues: v.clues[slot.real ? "real" : "fake"],
   };
@@ -173,7 +180,8 @@ function addPoints(s, person, n) {
 
 // ---------- Hành động với một lời nhờ ----------
 
-function help(s, d) {
+// share: giúp mấy phần. Giúp một nửa thì mất một nửa rủi ro, và cũng chỉ được một nửa tình cảm
+function help(s, d, share = 1) {
   const c = s.cases[d.id];
   if (c.outcome) return;
   if (d.trial && !c.accepted) {
@@ -188,11 +196,11 @@ function help(s, d) {
     return;
   }
   if (s.money === 0) return;
-  c.paid = Math.min(s.money, d.ask); // không đủ thì chuyển hết số đang có
+  c.paid = Math.min(s.money, d.ask * share); // không đủ thì chuyển hết số đang có
   move(s, -c.paid, "Chuyển cho " + d.receiver);
   c.outcome = "helped";
   if (d.real) {
-    addPoints(s, d.person, 15);
+    addPoints(s, d.person, Math.round(15 * share));
     if (d.billed) s.prepaid += c.paid;
     else s.owed.push({ week: s.week + d.repayIn + (d.from === "linh" ? s.traits.linh : 0), amount: c.paid, person: d.person });
   } else {
@@ -202,11 +210,13 @@ function help(s, d) {
   }
 }
 
-function refuse(s, d) {
+// Cùng là từ chối, nhưng nói thật lý do thì người ta đỡ buồn hơn, còn nói cụt ngủn thì đau hơn
+const REFUSALS = { plain: 40, honest: 28, cold: 50 };
+function refuse(s, d, tone = "plain") {
   const c = s.cases[d.id];
   if (c.outcome) return;
   c.outcome = "refused";
-  if (d.real) addPoints(s, d.person, -40);
+  if (d.real) addPoints(s, d.person, -REFUSALS[tone]);
   else s.falls = 0;
 }
 
@@ -258,6 +268,14 @@ function meet(s, person) {
   s.slots -= 1;
   s.met.push(person);
   if (!s.keeps.includes(person)) s.keeps.push(person); // lần đầu gặp thì được tặng kỷ vật
+  return true;
+}
+
+// Nhắn hỏi thăm: mỗi người mỗi tuần chỉ tính một lần, nên không thay được việc gặp nhau
+function greet(s, person, n = 1) {
+  if (s.greeted[person] === s.week || s.gone.includes(person)) return false;
+  s.greeted[person] = s.week;
+  addPoints(s, person, n);
   return true;
 }
 
@@ -456,7 +474,7 @@ function ending(s) {
 
 if (typeof module !== "undefined") {
   module.exports = {
-    RULES, PEOPLE_IDS, ODD_RULES, makeRandom, shuffle, newQuickGame, newLongGame, fillGame, buildCase, arrivals, openCase, isWaiting, help, refuse, postpone,
+    RULES, PEOPLE_IDS, ODD_RULES, makeRandom, shuffle, newQuickGame, newLongGame, fillGame, buildCase, arrivals, openCase, isWaiting, help, refuse, REFUSALS, greet, postpone,
     check, answerOf, hasAsked, canWork, work, canWarn, warn, takeTip, meet, nextToMeet, learn, isRainy, oddOf, oddNow, handleOdd, peelSticker, planShift, moneyIn, judgeCup, tipFor, shiftAdvice,
     shiftsLeft, endWeek, endMonth, monthDue, lenders, borrow, payMonth, whoCalls, lostPeople, ending, total,
   };

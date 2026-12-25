@@ -3,6 +3,7 @@ const assert = require("node:assert");
 const content = require("./content.js");
 const templates = require("./cases.js");
 const r = require("./rules.js");
+const { HISTORY, OLD_GROUP, digHistory } = require("./history.js");
 
 function start(s, slot) {
   const d = r.buildCase(slot, templates, content);
@@ -51,12 +52,57 @@ for (const [tpl, t] of Object.entries(templates)) {
       const d = r.buildCase({ id: "x", tpl, v: i, real, hard, offline, urged: true }, templates, content);
       const name = `${tpl} ${i} ${real ? "thật" : "giả"} ${hard ? "khó" : "dễ"}`;
       assert.ok(Object.values(d.checks).some((c) => c.solid), name + ": phải có cách xác minh");
-      for (const text of [...d.open, d.later, d.secret, d.receiver, d.warnReply, d.paid, d.refused, ...d.news, ...d.clues, ...d.post]) assert.ok(text, name + ": thiếu chữ");
+      for (const text of [...d.open, d.later, d.secret, d.receiver, d.warnReply, d.paid, d.refused, ...d.news, ...d.clues, ...d.post, d.why, d.call, d.account, d.honest]) assert.ok(text, name + ": thiếu chữ");
+      // Hỏi lại chuyện cũ: người thật và kẻ đọc trộm được tin cũ thì nói đúng, kẻ giả vụng thì nói sai, số lạ thì né
+      assert.equal(d.recall, real || v.kind === "victim" ? "right" : !hard ? "wrong" : v.unknown ? "vague" : "right", name);
       assert.ok(typeof d.proof === "string" || (d.proof.image && d.proof.caption), name + ": thiếu bằng chứng");
       if (d.trial) assert.ok(d.trialReply && d.deposit, name);
       for (const [who, c] of Object.entries(d.checks)) assert.ok(c.reply && (who === "portal" || content.people[who] || content.places[who]), name + " " + who);
     }
   });
+}
+
+// ---------- Tin nhắn cũ ----------
+{
+  const secrets = /muối mè|muoi me|bánh tráng|nồi cơm cháy|cháy nồi|trễ 15|đi nhầm hẻm|điểm danh hộ|200 nghìn/i; // chuyện chỉ hai người biết thì không được để lộ trong tin cũ
+  for (const [who, h] of Object.entries({ ...HISTORY, nhom: OLD_GROUP })) {
+    for (const x of [...h.core, ...h.pool]) {
+      assert.ok(x.at && x.day && x.chat, who);
+      assert.ok(!secrets.test(x.chat + x.ask + x.right), `${who}: ${x.day} lộ chuyện riêng`);
+      if (x.ask) assert.ok(x.right && x.wrong && x.right !== x.wrong, who + ": " + x.ask);
+    }
+    assert.ok(h.chitchat.length >= 5 && h.chitchat.every(([a, b]) => a && b), who);
+  }
+  const names = JSON.stringify(digHistory({}, r.makeRandom(1)).chats);
+  for (const name of ["LE MINH QUAN", "TRAN DUY KHANG", "NGUYEN THI THAO", "Tam Duc", "Minh Tâm"]) assert.ok(names.includes(name), name + " phải có trong tin cũ để so");
+  const seen = new Set();
+  for (let seed = 1; seed <= 300; seed++) for (const trait of [0, 1]) {
+    const traits = Object.fromEntries(r.PEOPLE_IDS.map((p) => [p, trait]));
+    const { chats, recall } = digHistory(traits, r.makeRandom(seed));
+    for (const p of r.PEOPLE_IDS) {
+      assert.ok(chats[p].length >= 12 && recall[p].length >= 2, `${p} mã ${seed}`);
+      assert.ok(chats[p].every((m) => m.text || (m.image && m.caption)), p);
+      assert.equal(chats[p][0].from, "day");
+    }
+    seen.add(JSON.stringify(chats));
+  }
+  assert.ok(seen.size > 500); // ván nào cũng khác
+  assert.deepEqual(digHistory({}, r.makeRandom(7)), digHistory({}, r.makeRandom(7)));
+}
+
+// Nói thật lý do thì đỡ mất lòng, giúp một nửa thì được một nửa, hỏi thăm mỗi tuần tính một lần
+{
+  const slot = { id: "a", tpl: "muon", v: 0, real: true, hard: true };
+  const after = (fn) => { const s = r.newQuickGame(), d = start(s, slot); fn(s, d); return s; };
+  assert.deepEqual(["honest", "plain", "cold"].map((tone) => after((s, d) => r.refuse(s, d, tone)).points.linh), [32, 20, 10]);
+  const half = after((s, d) => r.help(s, d, 0.5));
+  assert.equal(half.money, 250000);
+  assert.equal(half.owed[0].amount, 750000);
+  assert.equal(half.points.linh, 68);
+  const s = r.newLongGame(1, templates), was = s.points.vy;
+  assert.ok(r.greet(s, "vy"));
+  assert.equal(r.greet(s, "vy"), false);
+  assert.equal(s.points.vy, was + 1);
 }
 
 // ---------- Ván 9 tháng: thử 2.000 mã ván ----------

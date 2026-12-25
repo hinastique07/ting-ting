@@ -16,6 +16,7 @@ const ICONS = {
   portal: ["M12 3l11 5.500-11 5.500L1 8.500zM5.500 12.500L12 15.800l6.500-3.300V17c-3 3.300-10 3.300-13 0z", ""],
   notes: ["M5 2h14a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z", "M8 7h8M8 11h8M8 15h5"],
   settings: ["M10 2h4l.6 2.700 2 1.100 2.600-.9 2 3.400-2 1.900v2.400l2 1.900-2 3.400-2.600-.9-2 1.100L14 21h-4l-.6-2.700-2-1.100-2.600.9-2-3.400 2-1.900v-2.400l-2-1.900 2-3.400 2.600.9 2-1.100zM12 8.500a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600z", ""],
+  search: ["M10.500 2.500a8 8 0 1 0 4.900 14.300l4.700 4.700 2-2-4.700-4.700A8 8 0 0 0 10.500 2.500zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10z", ""],
   picture: ["M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M4 17l5-5 4 4 3-3 4 4M16 9h.01"],
 };
 const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${ICONS[name][0]}"/><path class="cutout" d="${ICONS[name][1]}"/></svg>`;
@@ -89,10 +90,21 @@ const waiting = () => run.seen.filter((d) => isWaiting(run.game, d));
 const askable = () => run.seen.filter((d) => !run.game.cases[d.id].outcome); // gồm cả việc đang chờ tuần sau
 const threadName = (key) => people[key]?.name ?? (key === "nhom" ? "Hẻm 417" : "Số lạ");
 
+// Tuần nào nhắn thì ghi tên tuần đó một lần, để kéo lên biết tin nào cũ tin nào mới
 function say(key, from, text, who = "") {
-  (run.chats[key] ??= []).push({ from, who, ...(typeof text === "string" ? { text } : text) });
+  const list = (run.chats[key] ??= []), { week, mode } = run.game;
+  if (run.days[key] !== week) {
+    run.days[key] = week;
+    list.push({ from: "day", text: mode === "long" ? weekName(run.game) : "Tuần này" });
+  }
+  list.push({ from, who, ...(typeof text === "string" ? { text } : text) });
   if (from === "them" && !run.unread.includes(key)) run.unread.push(key);
 }
+
+// Bạn xưng gì, gọi người ta là gì. Nhờ vậy một câu mẫu dùng được cho cả sáu người
+const SELF = { me: "con", di: "con", linh: "tao", vy: "em" }, CALL = { me: "mẹ", di: "dì", linh: "mày", vy: "chị", quan: "Quân", khang: "Khang" };
+const big = (s) => s[0].toUpperCase() + s.slice(1);
+const mine = (d, text) => text.replaceAll("{tôi}", SELF[d.from] ?? "mình").replaceAll("{bạn}", CALL[d.from]).replaceAll("{Bạn}", big(CALL[d.from]));
 
 // ---------- 1. Tin nhắn ----------
 
@@ -114,66 +126,128 @@ function messagesApp() {
 }
 
 // Dòng ghi chú về tiền hiện thành biên lai nhỏ: tiền vào có đồng xu, tiền ra có dấu đã chuyển
-function bubble(m) {
+// Tin của người khác bấm vào thì ghim, để dành xem lại trong Ghi chú
+function bubble(m, key, i) {
+  if (m.from === "day") return `<p class="msg day">${m.text}</p>`;
   const money = m.from === "note" && (/^Ting ting/.test(m.text) ? "in" : /^Bạn đã chuyển/.test(m.text) ? "out" : "");
   if (money) return `<div class="msg note receipt ${money}">${money === "in" ? coin("land") : icon("bank")}<span>${m.text}</span></div>`;
   if (m.image) return `<div class="msg ${m.from} photo">${Photos.draw(m)}<span><b>${m.image}</b>${m.caption}</span></div>`;
-  return `<div class="msg ${m.from}">${m.who ? `<b>${m.who}</b>` : ""}${m.text}</div>`;
+  const body = `${m.who ? `<b>${m.who}</b>` : ""}${m.text}`;
+  if (m.from !== "them" && m.from !== "other") return `<div class="msg ${m.from}">${body}</div>`;
+  const pinned = isPinned(key, m.text);
+  return `<button class="msg ${m.from} ${pinned ? "pinned" : ""}" data-act="pin" data-arg="${key}:${i}" aria-pressed="${pinned}" title="${pinned ? "Bỏ ghim" : "Ghim vào Ghi chú"}">${body}</button>`;
+}
+const isPinned = (key, text) => run.pins.some((p) => p.key === key && p.text === text);
+
+// Tìm trong tin cũ. Bỏ hết dấu rồi mới so, vì mẹ toàn nhắn không dấu
+const noTone = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+function logHtml(key) {
+  const all = run.chats[key] ?? [], isTyping = typing === key, words = noTone(desk.find ?? "").trim();
+  if (!words) return all.slice(0, isTyping ? -1 : undefined).map((m, i) => bubble(m, key, i)).join("") + (isTyping ? `<div class="msg them dots" aria-label="Đang nhắn"><i></i><i></i><i></i></div>` : "");
+  let day = null;
+  const hits = all.flatMap((m, i) => {
+    if (m.from === "day") return (day = m), [];
+    if (!noTone(`${m.who ?? ""} ${m.text ?? m.image + " " + m.caption}${m.from === "note" ? " tiền" : ""}`).includes(words)) return [];
+    const out = [...(day ? [bubble(day)] : []), bubble(m, key, i)];
+    day = null;
+    return out;
+  });
+  return hits.join("") || `<p class="msg note">Không có tin nào có chữ đó.</p>`;
 }
 
-function threadApp(key) {
-  const g = run.game;
-  run.unread = run.unread.filter((k) => k !== key);
-  const all = run.chats[key] ?? [];
-  const isTyping = typing === key;
-  const log = (isTyping ? all.slice(0, -1) : all).map(bubble).join("") + (isTyping ? `<div class="msg them dots" aria-label="Đang nhắn"><i></i><i></i><i></i></div>` : "");
+// Khung chat đang mở tới đâu. tab: hỏi thêm hay kiểm chứng. find: đang tìm chữ gì (null là không tìm). refusing: đang chọn cách từ chối
+let desk = { key: "", tab: "hoi", find: null, refusing: false };
 
-  const mine = run.seen.filter((d) => threadOf(d) === key);
-  const d = mine.find((x) => isWaiting(g, x));
-  const warnable = mine.find((x) => canWarn(g, x));
-  const prank = Fun.trollNow(key); // đang câu giờ kẻ lừa
-  let panel = "";
-  if (prank) {
-    panel = Fun.trollPanel(prank);
-  } else if (d) {
-    const c = g.cases[d.id];
-    const trial = d.trial && !c.accepted;
-    const broke = !trial && g.money === 0;
-    const secretUsed = g.secretsUsed.includes(d.from);
-    panel = `<div class="chips">
-        ${c.postponed ? "" : button("postpone", "Để mình xem đã", d.id, "chip")}
-        ${c.proofAsked ? "" : button("proof", "Xin bằng chứng", d.id, "chip")}
-        ${secretUsed ? "" : button("secret", "Hỏi chuyện riêng", d.id, "chip")}
-        ${button("phoneAbout", "Gọi hỏi ai đó", d.id, "chip")}
-      </div>
-      ${Fun.canTroll(d) ? button("troll", "Câu giờ hắn chút rồi chặn", d.id, "wide") : ""}
-      ${button("refuse", "Từ chối", d.id)}
-      ${button("help", broke ? "Ví hết tiền" : trial ? "Nhận việc" : d.help, d.id, "main", broke)}`;
-  } else if (run.daily[key]) {
-    panel = button("daily", run.daily[key].say, key, "wide");
+// Hỏi ngay trong khung chat, không tốn buổi. Câu nào hỏi rồi thì cất đi
+const QUESTIONS = { why: ["Có chuyện gì vậy?", "Có chuyện gì vậy {bạn}?"], account: ["Chuyển vô đâu?", "Chuyển vô tài khoản nào vậy {bạn}?"], call: ["Nghe máy được không?", "Nghe máy chút được không {bạn}?"] };
+// Hai chuyện cũ để hỏi lại, mỗi vụ một cặp khác nhau
+function oldStories(d) {
+  const list = run.recall[d.from] ?? [], start = d.id.charCodeAt(d.id.length - 1);
+  return list.length ? [...new Set([start, start + 1].map((n) => n % list.length))] : [];
+}
+
+function casePanel(d, key) {
+  const g = run.game, c = g.cases[d.id], asked = c.asked ?? [];
+  const trial = d.trial && !c.accepted, broke = !trial && g.money === 0;
+  const chip = (act, label, arg = d.id, cls = "") => button(act, label, arg, "chip " + cls);
+  if (desk.refusing) {
+    return `<p class="small wide">Từ chối sao đây?</p>
+      ${button("refuse", "Nói thật là mình sợ tin giả", d.id + ":honest", "wide")}
+      ${button("refuse", "Xin lỗi, lần này mình không giúp được", d.id + ":plain", "wide")}
+      ${button("refuse", "Không. Đừng hỏi nữa", d.id + ":cold", "wide")}
+      ${button("refusing", "Khoan, để nghĩ lại", "", "wide")}`;
   }
-  if (warnable) panel += button("warn", `Báo tin cho ${people[warnable.person].name}, mất một buổi`, warnable.id, "wide");
-  if (!panel) panel = `<p class="small wide">Không có gì cần trả lời.</p>`;
+  const tab = (id, label) => `<button class="tab" role="tab" aria-selected="${desk.tab === id}" data-act="tab" data-arg="${id}">${label}</button>`;
+  const chips = desk.tab === "hoi"
+    ? [
+        ...Object.entries(QUESTIONS).map(([id, [label]]) => (d[id] && !asked.includes(id) && !(id === "account" && trial) ? chip("ask", label, `${d.id}:${id}`) : "")),
+        c.proofAsked ? "" : chip("proof", "Xin bằng chứng"),
+        c.postponed ? "" : chip("postpone", "Để mình xem đã"),
+      ]
+    : [
+        ...(d.recall ? oldStories(d) : []).map((n) => (asked.includes("cu" + n) ? "" : chip("recall", run.recall[d.from][n].ask, `${d.id}:${n}`, "wide"))),
+        g.secretsUsed.includes(d.from) ? "" : chip("secret", "Hỏi chuyện riêng"),
+        chip("phoneAbout", "Gọi hỏi ai đó"),
+        chip("oldChat", `Đọc lại tin cũ của ${people[d.from].name}`, d.from, "wide"),
+      ];
+  return `<div class="tabs" role="tablist">${tab("hoi", "Hỏi thêm")}${tab("soi", "Kiểm chứng")}</div>
+    <div class="chips">${chips.join("") || `<p class="small wide">Hỏi hết rồi. Giờ tới lượt bạn quyết.</p>`}</div>
+    ${Fun.canTroll(d) ? button("troll", "Câu giờ hắn chút rồi chặn", d.id, "wide") : ""}
+    ${button("refusing", "Từ chối", "1")}
+    ${button("help", broke ? "Ví hết tiền" : trial ? "Nhận việc" : d.help, d.id, "main", broke)}`;
+}
 
-  const role = people[key]?.role ?? (key === "nhom" ? "Nhóm của xóm, bác chủ trọ gõ chữ hoa" : "Chưa có trong danh bạ");
+// Không ai nhờ gì thì mình chủ động hỏi thăm. Mỗi tuần ba câu mở lời khác nhau
+function idlePanel(key) {
+  if (run.game.gone.includes(key)) return `<p class="small wide">${people[key].name} không nhận tin của bạn nữa.</p>`;
+  const daily = run.daily[key];
+  if (daily) return [[daily.say], ...(daily.more ?? [])].map(([text], i) => button("daily", text, `${key}:${i}`, "wide")).join("");
+  const lines = (key === "nhom" ? OLD_GROUP : HISTORY[key])?.chitchat ?? [], { week, seed } = run.game;
+  const used = run.chatted[key]?.week === week ? run.chatted[key].said : [];
+  const picks = shuffle(lines.map((_, i) => i), makeRandom(seed * 7 + week * 13)).slice(0, 3).filter((i) => !used.includes(i));
+  return picks.map((i) => button("chat", lines[i][0], `${key}:${i}`, "wide")).join("") || `<p class="small wide">${lines.length ? "Tuần này nói đủ chuyện rồi." : "Không có gì cần trả lời."}</p>`;
+}
+
+// stay: vẽ lại mà giữ nguyên chỗ đang đọc
+function threadApp(key, stay = false) {
+  const g = run.game;
+  if (desk.key !== key) desk = { key, tab: "hoi", find: null, refusing: false };
+  run.unread = run.unread.filter((k) => k !== key);
+  const at = stay && screenEl.querySelector(".log")?.scrollTop;
+  const list = run.seen.filter((d) => threadOf(d) === key);
+  const d = list.find((x) => isWaiting(g, x));
+  const warnable = list.find((x) => canWarn(g, x));
+  const prank = Fun.trollNow(key); // đang câu giờ kẻ lừa
+  let panel;
+  if (desk.find !== null) {
+    panel = `<div class="find wide"><input id="find" type="search" value="${desk.find.replaceAll('"', "&quot;")}" aria-label="Tìm trong tin cũ" placeholder="Gõ chữ cần tìm, không dấu cũng được" autocomplete="off"></div>
+      <div class="chips three">${["tiền", "chuyển", "gọi"].map((w) => button("find", w, w, "chip")).join("")}</div>
+      ${button("find", "Tìm xong", "", "wide")}`;
+  } else {
+    panel = prank ? Fun.trollPanel(prank) : d ? casePanel(d, key) : idlePanel(key);
+    if (warnable && !desk.refusing) panel += button("warn", `Báo tin cho ${people[warnable.person].name}, mất một buổi`, warnable.id, "wide");
+  }
+
+  const role = people[key]?.role ?? (key === "nhom" ? "Nhóm của xóm, bác chủ trọ gõ chữ hoa" : "Số lạ, chưa từng nhắn cho bạn");
   show(
     `<section class="app chat">
       <div class="head"><button class="back" data-act="messages" aria-label="Về danh sách tin">‹</button>${avatar(key)}
         <div class="grow"><h1 tabindex="-1">${threadName(key)}</h1><p class="small">${role}</p></div>
+        <button class="round" data-act="find" data-arg="${desk.find === null ? " " : ""}" aria-label="Tìm trong tin cũ" aria-pressed="${desk.find !== null}">${icon("search")}</button>
         ${people[key] ? `<button class="round" data-act="person" data-arg="${key}" aria-label="Xem danh bạ">${icon("contacts")}</button>` : ""}
       </div>
-      <div class="log" role="log">${log}</div>
+      <div class="log" role="log">${logHtml(key)}</div>
       <div class="panel">${panel}</div>
     </section>`
   );
   view = { act: "thread", arg: key };
   const box = screenEl.querySelector(".log");
-  box.scrollTop = box.scrollHeight;
+  box.scrollTop = stay ? at : box.scrollHeight;
 }
 
 // Người kia gõ một lúc rồi mới trả lời
-function replyIn(key, text) {
-  say(key, "them", text);
+function replyIn(key, text, who = "") {
+  say(key, who ? "other" : "them", text, who);
   typing = key;
   threadApp(key);
   clearTimeout(replyIn.timer);
@@ -239,13 +313,15 @@ function bankApp() {
 function transferApp(d) {
   const g = run.game;
   const amount = Math.min(g.money, d.ask);
+  const half = d.ask / 2, canHalve = !d.billed && !d.trial && g.money >= half; // lệ phí với tiền cọc thì không ai nhận một nửa
   app(
     "Chuyển tiền",
     `<div class="slip"><p>Số tiền chuyển</p><p class="big">${vnd(amount)}</p>
        <ul class="rows"><li><span>Người nhận</span><b>${d.receiver}</b></li><li><span>Theo lời nhờ của</span><span>${threadName(threadOf(d))}</span></li>
        <li><span>Số dư hiện có</span><span>${vnd(g.money)}</span></li><li class="sum"><span>Còn lại sau khi chuyển</span><span>${vnd(g.money - amount)}</span></li></ul></div>
      ${amount < d.ask ? `<p>Bạn không đủ ${vnd(d.ask)} nên sẽ chuyển hết số đang có.</p>` : ""}
-     <p class="small">Tiền đã chuyển thì không tự lấy lại được.</p>
+     <p class="small">Tên này có quen không? Tiền đã chuyển thì không tự lấy lại được.</p>
+     ${canHalve ? button("pay", `Chỉ giúp một nửa, ${vnd(half)}`, d.id + ":half") : ""}
      <div class="two">${button("thread", "Khoan đã", threadOf(d))}${button("pay", "Xác nhận chuyển", d.id, "main")}</div>`,
     { back: "thread", arg: threadOf(d), cls: "bank" }
   );
@@ -309,9 +385,12 @@ function notesApp() {
   const facts = PEOPLE_IDS.map((p) => `<li><b>${people[p].name}.</b> ${people[p].fact}</li>`).join("");
   app(
     "Ghi chú",
-    `<h2>Chuyện chỉ hai người biết</h2><ul class="rows plain">${facts}</ul>
+    `${run.pins.length ? `<h2>Tin đã ghim</h2><ul class="rows plain pins">${run.pins.map((p, i) => `<li><span><b>${threadName(p.key)}.</b> ${p.text}</span><button data-act="unpin" data-arg="${i}">Bỏ</button></li>`).join("")}</ul>` : ""}
+     <h2>Chuyện chỉ hai người biết</h2><ul class="rows plain">${facts}</ul>
      <h2>Nhớ khi có người nhờ</h2>
      <ul class="rows plain"><li>Có đúng người không? Chuyện có thật không? Hai câu này khác nhau.</li>
+       <li>Kẻ lấy được tài khoản thì đọc được hết tin cũ. Trả lời đúng chuyện cũ chưa chắc là người thật.</li>
+       <li>Bấm vào một tin để ghim nó vào đây.</li>
        <li>Mỗi người chỉ hỏi chuyện riêng được một lần.</li>
        <li>Gọi hỏi ai đó mất một buổi, tức là bớt một ca làm.</li>
        <li>Từ chối nhầm người cần thật thì có thể mất họ.</li></ul>

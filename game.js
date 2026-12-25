@@ -62,10 +62,14 @@ const vibrate = () => settings.vibrate && navigator.vibrate?.([400, 200, 400]);
 // ---------- Bắt đầu ván ----------
 
 function newRun(game) {
+  // Ván 9 tháng thì cùng mã ra cùng tin cũ. Ván nhanh lần nào cũng khác
+  const { chats, recall } = digHistory(game.traits, game.mode === "long" ? makeRandom(game.seed + 31) : Math.random);
   return {
     game,
     seen: [], // mọi lời nhờ đã tới
-    chats: {}, unread: [], daily: {}, feed: [...CONTENT.posts.slice(0, 2)], portal: [],
+    chats, recall, // tin nhắn, và những chuyện cũ hỏi lại được
+    days: {}, pins: [], chatted: {}, // tuần nào đã ghi ngày trong khung chat, tin đã ghim, tuần này đã hỏi thăm câu nào
+    unread: [], daily: {}, feed: [...CONTENT.posts.slice(0, 2)], portal: [],
     news: [], myNotes: "", momReady: false, momCount: 0, dailyCount: 0, postCount: 2,
     mood: {}, lastLine: {}, // chuyện mới xảy ra với từng người, và câu họ vừa nói
     awards: [], fun: {}, gags: [], // danh hiệu trong ván này, các bộ đếm trò lầy, trò đùa đã nói (xem fun.js)
@@ -77,7 +81,10 @@ function newRun(game) {
 // Đọc ván đã lưu. Ván từ bản cũ thiếu gì thì lấy giá trị ban đầu.
 function loadRun(saved) {
   const game = fillGame(saved.game);
-  return { ...newRun(game), started: true, ...saved, game, scene: false };
+  const fresh = newRun(game), old = { ...fresh, started: true, ...saved, game, scene: false };
+  // Ván lưu từ hồi chưa có tin cũ: đặt tin cũ lên trước những gì đã nhắn
+  if (!saved.recall) for (const key in fresh.chats) old.chats[key] = [...fresh.chats[key], ...(saved.chats[key] ?? [])];
+  return old;
 }
 
 const monthOf = (week) => Math.ceil(week / 4);
@@ -169,7 +176,7 @@ function dailyMessage() {
   const m = CONTENT.daily[order[run.dailyCount++ % order.length]];
   if (run.game.gone.includes(m.from)) return;
   m.text.forEach((t) => say(m.from, "them", t));
-  run.daily[m.from] = { say: m.say, back: m.back };
+  run.daily[m.from] = { say: m.say, back: m.back, more: m.more };
 }
 
 // Báo trên màn hình khóa: mẹ gọi, tin mới, chuyện xảy ra tuần trước
@@ -507,7 +514,12 @@ function fileScreen() {
 
 // ---------- Mọi nút bấm ----------
 
-const withCase = (fn) => (id) => fn(caseById(id), threadOf(caseById(id)));
+// Nút trong khung chat gửi "mã vụ" hoặc "mã vụ:chi tiết"
+const withCase = (fn) => (arg) => {
+  const [id, extra] = arg.split(":"), d = caseById(id);
+  return fn(d, threadOf(d), extra);
+};
+const markAsked = (d, what) => (run.game.cases[d.id].asked ??= []).push(what);
 
 const actions = {
   ...Fun.actions,
@@ -530,7 +542,38 @@ const actions = {
     homeScreen();
   },
   messages: messagesApp,
-  thread: threadApp,
+  thread: (key) => threadApp(key),
+  tab(id) {
+    desk.tab = id;
+    threadApp(desk.key, true);
+  },
+  refusing(on) {
+    desk.refusing = !!on;
+    threadApp(desk.key, true);
+  },
+  // Kính lúp gửi dấu cách để mở ô tìm, chuỗi rỗng để đóng
+  find(words) {
+    desk.find = words === "" ? null : words.trim();
+    threadApp(desk.key);
+    screenEl.querySelector("#find")?.focus();
+  },
+  oldChat(who) {
+    threadApp(who);
+    desk.find = "";
+    threadApp(who);
+    screenEl.querySelector(".log").scrollTop = 0;
+  },
+  pin(arg) {
+    const cut = arg.lastIndexOf(":"), key = arg.slice(0, cut), { text } = run.chats[key][arg.slice(cut + 1)];
+    if (isPinned(key, text)) run.pins = run.pins.filter((p) => p.key !== key || p.text !== text);
+    else run.pins = [...run.pins, { key, text }].slice(-20);
+    threadApp(key, true);
+    toast(isPinned(key, text) ? "Đã ghim vào Ghi chú." : "Đã bỏ ghim.");
+  },
+  unpin(i) {
+    run.pins.splice(i, 1);
+    notesApp();
+  },
   phone: () => phoneApp(),
   phoneAbout: phoneApp,
   bank: bankApp,
@@ -658,31 +701,48 @@ const actions = {
   help: withCase((d, key) => {
     if (!d.trial || run.game.cases[d.id].accepted) return transferApp(d);
     help(run.game, d);
-    say(key, "me", "Ok, cho mình thử một buổi");
+    say(key, "me", mine(d, "Ok, cho {tôi} thử một buổi"));
     say(key, "note", `Ting ting! Tài khoản nhận được ${vnd(d.trial)}`);
     tingTing();
     replyIn(key, d.trialReply + (isWaiting(run.game, d) ? ". " + d.deposit : ""));
   }),
-  pay: withCase((d, key) => {
-    help(run.game, d);
+  pay: withCase((d, key, half) => {
+    if (half) say(key, "me", mine(d, "Lần này {tôi} lo được một nửa thôi nha {bạn}"));
+    help(run.game, d, half ? 0.5 : 1);
     say(key, "note", `Bạn đã chuyển ${vnd(run.game.cases[d.id].paid)} cho ${d.receiver}`);
     replyIn(key, d.paid);
   }),
-  refuse: withCase((d, key) => {
-    refuse(run.game, d);
+  refuse: withCase((d, key, tone = "plain") => {
+    refuse(run.game, d, tone);
+    desk.refusing = false;
     if (d.real) Fun.count("nghioan");
-    say(key, "me", "Xin lỗi, lần này mình không giúp được");
+    say(key, "me", mine(d, {
+      plain: "Xin lỗi {bạn}, lần này {tôi} không giúp được",
+      honest: "Nói thật là dạo này nhiều tin giả quá, {tôi} sợ nên chưa dám chuyển. {Bạn} đừng buồn nha",
+      cold: "Không. {Bạn} đừng hỏi nữa",
+    }[tone]));
     tellGone();
-    replyIn(key, d.refused);
+    replyIn(key, (tone === "honest" && d.honest) || d.refused);
+  }),
+  ask: withCase((d, key, what) => {
+    markAsked(d, what);
+    say(key, "me", mine(d, QUESTIONS[what][1]));
+    replyIn(key, what === "account" ? `${d.receiver}\n${d.account}` : d[what]);
+  }),
+  recall: withCase((d, key, n) => {
+    markAsked(d, "cu" + n);
+    const story = run.recall[d.from][n];
+    say(key, "me", story.ask);
+    replyIn(key, story[d.recall] ?? CONTENT.vagueOld);
   }),
   postpone: withCase((d, key) => {
     postpone(run.game, d);
-    say(key, "me", "Để mình xem rồi nhắn lại sau");
+    say(key, "me", mine(d, "Để {tôi} xem rồi nhắn lại sau nha {bạn}"));
     replyIn(key, d.later);
   }),
   proof: withCase((d, key) => {
     run.game.cases[d.id].proofAsked = true;
-    say(key, "me", "Có hình hay giấy tờ gì cho mình xem với");
+    say(key, "me", mine(d, "Có hình hay giấy tờ gì cho {tôi} xem với {bạn}"));
     replyIn(key, d.proof);
   }),
   secret: withCase((d, key) => {
@@ -697,11 +757,22 @@ const actions = {
     say(key, "other", d.warnReply, people[d.person].name + ", qua điện thoại");
     threadApp(key);
   }),
-  daily(key) {
-    const { say: mine, back } = run.daily[key];
+  daily(arg) {
+    const [key, i] = arg.split(":"), { say: first, back, more = [] } = run.daily[key];
+    const [text, answer, points] = [[first, back, 2], ...more][i ?? 0];
     delete run.daily[key];
-    say(key, "me", mine);
-    replyIn(key, back);
+    if (points) greet(run.game, key, points);
+    say(key, "me", text);
+    replyIn(key, answer);
+  },
+  chat(arg) {
+    const [key, i] = arg.split(":"), { week } = run.game;
+    const [text, answer, who] = (key === "nhom" ? OLD_GROUP : HISTORY[key]).chitchat[i];
+    if (run.chatted[key]?.week !== week) run.chatted[key] = { week, said: [] };
+    run.chatted[key].said.push(Number(i));
+    if (people[key]) greet(run.game, key);
+    say(key, "me", text);
+    replyIn(key, answer, who);
   },
 
   // Gọi hỏi chuyện
@@ -1013,6 +1084,11 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "speed") {
     settings.speed = Number(e.target.value);
     return store.set("ting-ting-cai-dat", settings);
+  }
+  if (e.target.id === "find") {
+    desk.find = e.target.value;
+    screenEl.querySelector(".log").innerHTML = logHtml(desk.key);
+    return;
   }
   if (e.target.id !== "my-notes") return;
   run.myNotes = e.target.value;
