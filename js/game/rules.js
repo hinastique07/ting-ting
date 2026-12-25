@@ -62,6 +62,7 @@ function baseGame(mode, seed) {
     greeted: {}, // tuần gần nhất bạn nhắn hỏi thăm từng người
     classes: RULES.classesPerWeek, // tuần này còn mấy buổi học chưa đi
     absent: 0, marks: 0, retake: 0, // tháng này đã cúp mấy buổi, được mấy điểm cộng, tiền học lại phải đóng
+    story: {}, away: [], // các chuyện riêng đang tới đâu (xem js/content/story.js), và ai đã đi xa
     diary: [], // tuần này đã làm gì, theo thứ tự: hoc, lam, hoi, bao, gap
   };
 }
@@ -136,9 +137,11 @@ function buildCase(slot, templates, content) {
   }
 
   const isThem = slot.real || v.kind === "victim";
+  // Hai câu hỏi ra bốn ô: đúng người chưa, chuyện có thật không. Kẻ giả danh cũng có khi mượn một chuyện có thật.
+  const truth = slot.real ? "giup" : isThem ? "cuu" : slot.hard && Object.values(v.checks).some((c) => c.hard) ? "muon" : "gia";
   const call = v.call?.[which] ?? (isThem ? voice.call[slot.offline ? 1 : 0] : odd ? content.easyCall : voice.call[2]);
   return {
-    id: slot.id, tpl: slot.tpl, from: v.from, person: v.person, real: slot.real, kind: v.kind, unknown: !!v.unknown,
+    id: slot.id, tpl: slot.tpl, from: v.from, person: v.person, real: slot.real, truth, kind: v.kind, unknown: !!v.unknown,
     ask: t.ask, help: t.help, billed: !!t.billed, repayIn: v.repayIn ?? t.repayIn ?? 0,
     trial: t.trial ?? 0, trialReply: v.trialReply, deposit: v.deposit,
     postponeCost: slot.real ? t.postponeCost ?? 0 : 0,
@@ -227,6 +230,20 @@ function refuse(s, d, tone = "plain") {
   c.outcome = "refused";
   if (d.real) addPoints(s, d.person, -REFUSALS[tone]);
   else s.falls = 0;
+}
+
+// Bạn nghĩ vụ này rơi vào ô nào. Đổi ý bao nhiêu lần cũng được, tới khi trả lời xong thì chốt
+function guess(s, d, cell) {
+  const c = s.cases[d.id];
+  if (!c.outcome) c.guess = c.guess === cell ? null : cell;
+}
+// Nơi hỏi là biết chắc mà bạn chưa hỏi. Dùng để chỉ lại ở cuối ván
+function missedCheck(s, d) {
+  const { checked, known } = s.cases[d.id];
+  if (known) return null;
+  if (d.face?.solid) return { who: d.face.who, reply: d.face.reply, inPerson: true };
+  const who = Object.keys(d.checks).find((w) => d.checks[w].solid && !checked.includes(w));
+  return who ? { who, reply: d.checks[who].reply, inPerson: false } : null;
 }
 
 function postpone(s, d) {
@@ -516,6 +533,60 @@ function payMonth(s) {
   return true;
 }
 
+// ---------- Chuyện riêng của từng người ----------
+
+// Tuần này có chuyện nào bắt đầu không. Luật sư rởm tới sau khi bạn vừa mất tiền
+function newArcs(s, arcs) {
+  if (s.mode !== "long" || s.week >= RULES.climaxWeek) return [];
+  return Object.keys(arcs).filter((id) => {
+    const { who, week } = arcs[id];
+    if (s.story[id] || s.gone.includes(who)) return false;
+    return week ? s.week === week : s.traps.length > 0;
+  });
+}
+function openArc(s, id, arcs) {
+  s.story[id] = { at: "start", end: null, last: arcs[id].week ? arcs[id].last : s.week + arcs[id].last };
+}
+const openArcs = (s) => Object.keys(s.story).filter((id) => s.story[id].at && !s.story[id].end);
+
+// Những câu nói được lúc này. Đủ thân thì Khang nghe một mình bạn, chưa đủ thân thì phải nhờ thêm người
+function arcChoices(s, id, arcs) {
+  const { who, nodes } = arcs[id];
+  const close = (s.points[who] ?? 0) >= RULES.trust;
+  return nodes[s.story[id].at].filter(({ when }) => !when || (when === "close") === close);
+}
+const canPick = (s, { slots = 0, pay = 0 }) => s.slots >= slots && s.money >= pay;
+
+function pickArc(s, id, i, arcs) {
+  const c = arcChoices(s, id, arcs)[i], { who } = arcs[id];
+  if (!c || s.story[id].end || !canPick(s, c)) return null;
+  for (let n = 0; n < (c.slots ?? 0); n++) spend(s, "gap");
+  if (c.pay) move(s, -c.pay, c.memo);
+  if (c.pts && s.points[who] !== undefined) addPoints(s, who, c.pts);
+  if (c.to) s.story[id].at = c.to;
+  if (c.end) endArc(s, id, c.end, arcs);
+  return c;
+}
+function endArc(s, id, end, arcs) {
+  const { who, ends } = arcs[id], { pts = 0, away, trap } = ends[end];
+  s.story[id].end = end;
+  if (pts) addPoints(s, who, pts);
+  if (trap) {
+    s.traps.push(id);
+    s.lastTrap = id;
+  }
+  if (away && !s.gone.includes(who)) {
+    s.away.push(who);
+    s.gone.push(who); // đi xa thì cũng như mất liên lạc: không giúp, không gõ cửa được
+  }
+}
+// Để quá lâu không nói gì thì chuyện tự kết thúc. Trả về những chuyện vừa khép lại
+function lateArcs(s, arcs) {
+  const late = openArcs(s).filter((id) => s.week > s.story[id].last);
+  for (const id of late) endArc(s, id, arcs[id].late, arcs);
+  return late;
+}
+
 // ---------- Cao trào và kết cục ----------
 
 // Mẹ gọi nếu mẹ còn đủ thân. Không thì người thân nhất còn lại.
@@ -535,7 +606,7 @@ function ending(s) {
 
 if (typeof module !== "undefined") {
   module.exports = {
-    RULES, PEOPLE_IDS, ODD_RULES, makeRandom, shuffle, newQuickGame, newLongGame, fillGame, buildCase, arrivals, openCase, isWaiting, help, refuse, REFUSALS, greet, postpone,
+    RULES, PEOPLE_IDS, ODD_RULES, makeRandom, shuffle, newQuickGame, newLongGame, fillGame, buildCase, arrivals, openCase, isWaiting, help, refuse, guess, missedCheck, newArcs, openArc, openArcs, arcChoices, canPick, pickArc, endArc, lateArcs, REFUSALS, greet, postpone,
     stepOf, timeOf, attend, skipClass, check, answerOf, hasAsked, canWork, work, canWarn, warn, takeTip, meet, nextToMeet, learn, isRainy, oddOf, oddNow, handleOdd, peelSticker, planShift, moneyIn, judgeCup, tipFor, shiftAdvice,
     shiftsLeft, payWages, canAdvance, advance, endWeek, endMonth, monthDue, lenders, borrow, payMonth, whoCalls, lostPeople, ending, total,
   };

@@ -115,7 +115,8 @@ const threadOf = (d) => (d.unknown ? d.id : d.from);
 const caseById = (id) => run.seen.find((d) => d.id === id);
 const waiting = () => run.seen.filter((d) => isWaiting(run.game, d));
 const askable = () => run.seen.filter((d) => !run.game.cases[d.id].outcome); // gồm cả việc đang chờ tuần sau
-const threadName = (key) => people[key]?.name ?? (key === "nhom" ? "Hẻm 417" : "Số lạ");
+const threadName = (key) => people[key]?.name ?? STORY.threadOf[key] ?? (key === "nhom" ? "Hẻm 417" : "Số lạ");
+const goneText = (p) => (run.game.away.includes(p) ? "Đã đi xa, máy tắt" : "Đã cắt liên lạc");
 
 // Tuần nào nhắn thì ghi tên tuần đó một lần, để kéo lên biết tin nào cũ tin nào mới
 function say(key, from, text, who = "") {
@@ -183,7 +184,7 @@ function logHtml(key) {
   return hits.join("") || `<p class="msg note">Không có tin nào có chữ đó.</p>`;
 }
 
-// Khung chat đang mở tới đâu. tab: hỏi thêm hay kiểm chứng. find: đang tìm chữ gì (null là không tìm). refusing: đang chọn cách từ chối
+// Khung chat đang mở tới đâu. tab: hỏi thêm, kiểm chứng, hay kết luận (bảng bốn ô). find: đang tìm chữ gì (null là không tìm). refusing: đang chọn cách từ chối
 let desk = { key: "", tab: "hoi", find: null, refusing: false };
 
 // Hỏi ngay trong khung chat, không tốn buổi. Câu nào hỏi rồi thì cất đi
@@ -206,7 +207,7 @@ function casePanel(d, key) {
       ${button("refusing", "Khoan, để nghĩ lại", "", "wide")}`;
   }
   const tab = (id, label) => `<button class="tab" role="tab" aria-selected="${desk.tab === id}" data-act="tab" data-arg="${id}">${label}</button>`;
-  const chips = desk.tab === "hoi"
+  const chips = desk.tab === "ket" ? [] : desk.tab === "hoi"
     ? [
         ...Object.entries(QUESTIONS).map(([id, [label]]) => (d[id] && !asked.includes(id) && !(id === "account" && trial) ? chip("ask", label, `${d.id}:${id}`) : "")),
         c.proofAsked ? "" : chip("proof", "Xin bằng chứng"),
@@ -218,16 +219,16 @@ function casePanel(d, key) {
         chip("phoneAbout", "Gọi hỏi ai đó"),
         chip("oldChat", `Đọc lại tin cũ của ${people[d.from].name}`, d.from, "wide"),
       ];
-  return `<div class="tabs" role="tablist">${tab("hoi", "Hỏi thêm")}${tab("soi", "Kiểm chứng")}</div>
-    <div class="chips">${chips.join("") || `<p class="small wide">Hỏi hết rồi. Giờ tới lượt bạn quyết.</p>`}</div>
-    ${Fun.canTroll(d) ? button("troll", "Câu giờ hắn chút rồi chặn", d.id, "wide") : ""}
+  return `<div class="tabs" role="tablist">${tab("hoi", "Hỏi thêm")}${tab("soi", "Kiểm chứng")}${tab("ket", "Kết luận")}</div>
+    ${desk.tab === "ket" ? "" : `<div class="chips">${chips.join("") || `<p class="small wide">Hỏi hết rồi. Qua ô Kết luận rồi quyết.</p>`}</div>`}
+    ${desk.tab !== "ket" && Fun.canTroll(d) ? button("troll", "Câu giờ hắn chút rồi chặn", d.id, "wide") : ""}
     ${button("refusing", "Từ chối", "1")}
     ${button("help", broke ? "Ví hết tiền" : trial ? "Nhận việc" : d.help, d.id, "main", broke)}`;
 }
 
 // Không ai nhờ gì thì mình chủ động hỏi thăm. Mỗi tuần ba câu mở lời khác nhau
 function idlePanel(key) {
-  if (run.game.gone.includes(key)) return `<p class="wide">${people[key].name} không nhận tin của bạn nữa.</p>`;
+  if (run.game.gone.includes(key)) return `<p class="wide">${people[key].name} ${run.game.away.includes(key) ? "tắt máy rồi" : "không nhận tin của bạn nữa"}.</p>`;
   const daily = run.daily[key];
   if (daily) return [[daily.say], ...(daily.more ?? [])].map(([text], i) => button("daily", text, `${key}:${i}`, "wide")).join("");
   const lines = (key === "nhom" ? OLD_GROUP : HISTORY[key])?.chitchat ?? [], { week, seed } = run.game;
@@ -252,11 +253,12 @@ function threadApp(key, stay = false) {
       <div class="chips three">${["tiền", "chuyển", "gọi"].map((w) => button("find", w, Lang.t(w), "chip")).join("")}</div>
       ${button("find", "Tìm xong", "", "wide")}`;
   } else {
-    panel = prank ? Fun.trollPanel(prank) : d ? casePanel(d, key) : idlePanel(key);
-    if (warnable && !desk.refusing) panel += button("warn", `Báo tin cho ${people[warnable.person].name}, mất một buổi`, warnable.id, "wide");
+    panel = prank ? Fun.trollPanel(prank) : d ? casePanel(d, key) : Story.panel(key) || idlePanel(key);
+    if (warnable && !desk.refusing && !(d && desk.tab === "ket")) panel += button("warn", `Báo tin cho ${people[warnable.person].name}, mất một buổi`, warnable.id, "wide");
   }
 
   // Nằm trong khung tin chứ không nằm trong khung nút, để màn thấp không bị đẩy mất nút
+  const board = d && desk.tab === "ket" && desk.find === null && !desk.refusing && !prank; // bảng bốn ô thay chỗ dòng tin nhắn
   const cost = d && desk.find === null && !(d.trial && !g.cases[d.id].accepted) ? `<p class="cost">${vnd(d.ask)} bằng ${inShifts(d.ask)}</p>` : "";
   const role = people[key]?.role ?? (key === "nhom" ? "Nhóm của xóm, bác chủ trọ gõ chữ hoa" : "Số lạ, chưa từng nhắn cho bạn");
   show(
@@ -266,13 +268,13 @@ function threadApp(key, stay = false) {
         <button class="round" data-act="find" data-arg="${desk.find === null ? " " : ""}" aria-label="Tìm trong tin cũ" aria-pressed="${desk.find !== null}">${icon("search")}</button>
         ${people[key] ? `<button class="round" data-act="person" data-arg="${key}" aria-label="Xem danh bạ">${icon("contacts")}</button>` : ""}
       </div>
-      <div class="log" role="log">${logHtml(key)}${cost}</div>
+      ${board ? `<div class="log board">${Story.board(d)}</div>` : `<div class="log" role="log">${logHtml(key)}${cost}</div>`}
       <div class="panel">${panel}</div>
     </section>`
   );
   view = { act: "thread", arg: key };
   const box = screenEl.querySelector(".log");
-  box.scrollTop = stay ? at : box.scrollHeight;
+  box.scrollTop = stay ? at : board ? 0 : box.scrollHeight;
 }
 
 // Người kia gõ một lúc rồi mới trả lời
@@ -296,7 +298,7 @@ function phoneApp(caseId = "") {
   const about = caseId && caseById(caseId);
   const row = (id, name, role) =>
     `<li><button class="row" data-act="dial" data-arg="${id}:${caseId}" ${run.game.gone.includes(id) ? "disabled" : ""}>${avatar(id)}
-      <span class="grow"><b>${name}</b><span class="cut">${run.game.gone.includes(id) ? "Đã cắt liên lạc" : role}</span></span><span class="round">${icon("phone")}</span></button></li>`;
+      <span class="grow"><b>${name}</b><span class="cut">${run.game.gone.includes(id) ? goneText(id) : role}</span></span><span class="round">${icon("phone")}</span></button></li>`;
   app(
     "Điện thoại",
     `${run.momReady ? `<div class="card call-card">${avatar("me")}<span class="grow"><b>Mẹ</b><br>Gọi lúc 9 giờ tối</span>${button("mom", "Nghe máy", "", "main")}</div>` : ""}
@@ -354,9 +356,9 @@ function transferApp(d) {
        <li><span>Số dư hiện có</span><span>${vnd(g.money)}</span></li><li class="sum"><span>Còn lại sau khi chuyển</span><span>${vnd(g.money - amount)}</span></li></ul></div>
      ${amount < d.ask ? `<p>Ví không đủ ${vnd(d.ask)}${amount ? ", bấm xác nhận là chuyển hết số đang có" : ""}.${early ? ` Tiền công chưa lãnh còn ${vnd(g.wages)}.` : ""}</p>` : ""}
      ${early ? button("pay", `Xin chị Vy ứng ${vnd(early)}, chuyển ${vnd(amount + early)}`, d.id + ":ung") : ""}
-     <p class="small">Tên này có quen không? Tiền đã chuyển thì không tự lấy lại được.</p>
+     <p class="think"><b>${Story.beforePay(d)}</b> Tiền đã chuyển thì không tự lấy lại được.</p>
      ${canHalve ? button("pay", `Chỉ giúp một nửa, ${vnd(half)}`, d.id + ":half") : ""}
-     <div class="two">${button("thread", "Khoan đã", threadOf(d))}${button("pay", "Xác nhận chuyển", d.id, "main", !amount)}</div>`,
+     <div class="two">${button("board", "Khoan đã", threadOf(d))}${button("pay", "Xác nhận chuyển", d.id, "main", !amount)}</div>`,
     { back: "thread", arg: threadOf(d), cls: "bank" }
   );
 }
@@ -371,7 +373,7 @@ function contactsApp() {
   const rows = PEOPLE_IDS.map((p) => {
     const gone = g.gone.includes(p);
     return `<li><button class="row" data-act="person" data-arg="${p}">${avatar(p)}
-      <span class="grow"><b>${people[p].name}</b><span class="cut">${gone ? "Đã cắt liên lạc" : closeness(g.points[p])}</span>${gone ? "" : meter(p)}</span>
+      <span class="grow"><b>${people[p].name}</b><span class="cut">${gone ? goneText(p) : closeness(g.points[p])}</span>${gone ? "" : meter(p)}</span>
       ${g.mode === "long" && !gone && g.met.includes(p) ? `<span class="tag calm">Đã gặp</span>` : ""}</button></li>`;
   }).join("");
   app("Danh bạ", `${g.mode === "long" ? `<p class="small">Ai cả tháng không gặp thì bớt thân. Với mẹ, chỉ cần nghe máy lúc 9 giờ tối. ${slotsText()}.</p>` : ""}<ul class="list">${rows}</ul>`, { cls: "contacts" });
@@ -384,7 +386,7 @@ function personApp(p) {
   const canMeet = g.mode === "long" && x.meet && !gone;
   app(
     x.name,
-    `<div class="profile">${avatar(p)}<p>${x.role}</p>${gone ? `<p><b>Đã cắt liên lạc với bạn.</b></p>` : `${meter(p)}<p class="small">${closeness(g.points[p])}, ${g.points[p]} trên 100</p>`}</div>
+    `<div class="profile">${avatar(p)}<p>${x.role}</p>${gone ? `<p><b>${goneText(p)}</b></p>` : `${meter(p)}<p class="small">${closeness(g.points[p])}, ${g.points[p]} trên 100</p>`}</div>
      <div class="two">${button("thread", "Nhắn tin", p)}${button("dial", "Gọi hỏi chuyện", p + ":", "", gone)}</div>
      ${canMeet ? button("meet", g.met.includes(p) ? "Tháng này đã gặp" : "Hẹn gặp, mất một buổi", p, "main", g.met.includes(p) || g.slots === 0) : ""}
      <ul class="rows plain"><li>${x.traits[g.traits[p]]}</li><li>${x.habit}</li><li>Chuyện chỉ hai người biết: ${x.fact}</li></ul>`,

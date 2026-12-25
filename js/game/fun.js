@@ -461,6 +461,8 @@ const Fun = (() => {
     const g = run.game;
     const falls = run.seen.filter((d) => !d.real && g.cases[d.id].paid).length;
     if (falls >= 3) award("bi_lua_3", true);
+    if (run.ending === "asked") award("hoi_nguoc", true);
+    if (Story.readRight() >= 3) award("doc_vi", true);
     const judged = run.seen.filter((d) => g.cases[d.id].outcome);
     if (kind === "quick" && judged.length && judged.every((d) => (g.cases[d.id].outcome === "helped") === d.real)) award("dung_ca_ba", true);
     if (!falls && !early() && run.ending !== "lost" && g.mode === "long") award("khong_bi_lua", true);

@@ -10,7 +10,15 @@ Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn ngh
 
 **Play:** https://hinastique07.github.io/a-lo/ (pick **English** in the top right corner, then **Quick game**, about 5 minutes)
 
-À lố (roughly "Hellooo?", said when you pick up the phone) is a 3D web game about phone scams that target students in Vietnam. You live in a small rental alley, work café shifts, and get requests for help on your phone. Each one raises two questions: **is this really the person you know, and is the story true?** Read the old messages, ask something only the real person would know, call someone else to check, then decide.
+À lố (roughly "Hellooo?", said when you pick up the phone) is a 3D web game about phone scams that target students in Vietnam. You live in a small rental alley, work café shifts, and get requests for help on your phone. Each one raises two questions: **is this really the person you know, and is the story true?** Read the old messages, ask something only the real person would know, call someone else to check, put your answer on a four-box board, then decide.
+
+What to look for:
+
+- **The board.** Two questions make four kinds of request: a real friend in need, a friend who is being scammed too, a true story from a fake sender, or a full fake. Each needs a different response, and refusing someone who really needs help costs you too.
+- **The final call.** The scammer uses the trick you fell for earlier. Question him back until he hangs up, or simply hang up.
+- **The replay.** At the end you see each case again, with the one person who could have told you the truth.
+- **The before-and-after check.** Five messages before the game, five after. It scores two things apart: avoiding risky messages, and still trusting normal ones. Scores stay on your device.
+- **The family card.** Pick a secret question only your family can answer and send it to them.
 
 - The Quick game is fully in English. Going to class, the shops and the phone in the 9-month game are in English too. Its later messages, ads and scenes are still in Vietnamese, and so are the signs painted in the alley.
 - One scene has a fake police officer pressuring you to transfer money. It has a skip button.
@@ -23,15 +31,19 @@ Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn ngh
 - Một khu phố 3D đi lại được: con hẻm có phòng trọ, quán cà phê, quán trà đá; đầu hẻm là phố có xe chạy, tiệm 11/7, mười hai tiệm bước vào được, và trường đại học có sân, lớp học, thư viện, căn tin; cuối hẻm là bờ kênh. Có sáng, chiều, tối, khuya, có mưa.
 - 12 lời nhờ từ 6 người quen. Mỗi ván trộn lại chuyện nào thật, chuyện nào giả. Từ chối nhầm người cần thật cũng phải trả giá.
 - Khung chat có sẵn tin nhắn cũ của nhiều tháng trước, mỗi ván một khác. Kéo lên so giọng, so tên tài khoản, tìm chữ, ghim tin, rồi hỏi lại chuyện cũ xem người bên kia có nhớ không.
+- Bảng bốn ô để tự trả lời hai câu: có đúng người không, chuyện có thật không. Sắp chuyển tiền thì game nhắc lại điều chính bạn vừa nghĩ.
 - Đi hỏi người khác thì tốn một buổi, nên phải chọn hỏi ai. Vụ nào cũng có ít nhất một cách ra sự thật, kể cả đi gặp tận mặt.
 - Mỗi tuần ba buổi lên lớp: nghe giảng, trả lời thầy lấy điểm cộng, hoặc tua cho nhanh. Cúp học thì có thêm giờ rảnh, cúp quá hai buổi một tháng là đóng tiền học lại.
 - Ca đứng quầy: pha đúng món, nghe loa báo tiền rồi mới đưa ly. Mỗi ca mất bốn tiếng, tiền công ghi sổ, cuối tháng mới lãnh.
+- Linh, Khang và mẹ đều có chuyện khó nói. Hỏi han đúng lúc thì họ kể, lơ đi thì họ im. Mất tiền rồi thì coi chừng văn phòng "lấy lại tiền giúp".
+- Cuộc gọi cuối, hỏi ngược từng câu cho hắn cúp máy trước.
 - Kẻ lừa đảo nhớ chiêu bạn từng sập và dùng lại. Biết chắc hắn là giả rồi thì được câu giờ hắn cho vui.
 - Hơn 30 người trong xóm, mỗi người một gương mặt, một giọng nói. Ra phố mua được đồ ăn, và mua nón lá, kính mát, khăn đỏ cho Abi.
 - Đồ vật chơi được: võng, máy gắp thú, cho cá ăn, trống trường, sạp báo, tủ sách.
 - Thân thiện với trẻ em: băng qua đường ngoài vạch trắng thì có thể bị xe quệt, nhưng chỉ té kiểu hoạt hình, thấy sao bay rồi được nhắc nhìn hai bên.
-- Tám app trong điện thoại, chuông tự hát "à lố" (đổi được sang bài trong máy bạn), 36 tấm biển dán trong hẻm, 29 danh hiệu, một khung thành bằng gạch, một chiếc xe buýt đi lạc và một con chó tên Abi hay tha dép. Huýt sáo là nó chạy tới, đưa tay vuốt chỗ nào nó phản ứng chỗ đó. Thân rồi thì nó làm sáu trò, nhặt bóng, đi theo bạn và đánh hơi ra chỗ lạ trong hẻm.
-- Cuối game, bạn đọc hồ sơ hắn viết về bạn và xem lại những quyết định sai.
+- Tám app trong điện thoại, chuông tự hát "à lố" (đổi được sang bài trong máy bạn), 36 tấm biển dán trong hẻm, 31 danh hiệu, một khung thành bằng gạch, một chiếc xe buýt đi lạc và một con chó tên Abi hay tha dép. Huýt sáo là nó chạy tới, đưa tay vuốt chỗ nào nó phản ứng chỗ đó. Thân rồi thì nó làm sáu trò, nhặt bóng, đi theo bạn và đánh hơi ra chỗ lạ trong hẻm.
+- Cuối game, bạn đọc hồ sơ hắn viết về bạn, xem lại từng vụ và biết đáng lẽ nên hỏi ai.
+- Làm được tấm thẻ có câu hỏi riêng của nhà mình để gửi cho người thân. Có bài đo năm tin nhắn trước và sau khi chơi, điểm chỉ lưu trên máy.
 
 Game có cảnh giả danh công an và ép chuyển tiền. Đoạn đó có nút bỏ qua.
 
@@ -91,10 +103,12 @@ test/                   kiểm tra luật và độ cân bằng
 | | `history.js` | Tin nhắn cũ trong khung chat, và câu hỏi lại chuyện cũ |
 | | `content.js` | Nhân vật, tin nhắn hằng ngày, quán cà phê, cao trào, kết cục |
 | | `hai.js` | Phần lầy: biển trong hẻm, danh hiệu, thoại hài |
+| | `story.js` | Bảng bốn ô, câu hỏi ngược, chuyện của mẹ, Linh, Khang, tấm thẻ, bài đo |
 | | `en.js` | Bản tiếng Anh: từ điển Việt sang Anh, thay chữ ngay lúc hiện ra màn hình |
 | `js/game` | `rules.js` | Tiền, điểm quan hệ, buổi học, thời gian, trộn ván theo mã |
 | | `game.js` | Ván chơi, lưu ván, xử lý nút bấm |
 | | `apps.js`, `photos.js` | Tám app trong điện thoại, ảnh trong tin nhắn |
+| | `story.js` | Vẽ và chạy những phần đó |
 | | `play.js` | Nối thế giới 3D với điện thoại: đi lại, nói chuyện, dòng chữ trên màn hình |
 | | `lessons.js`, `shift.js` | Buổi học ở trường, ca đứng quầy |
 | | `guide.js` | Hướng dẫn từng bước cho người mới, bảng phím bấm |

@@ -6,6 +6,7 @@ const path = require("node:path");
 const CONTENT = require("../js/content/content.js");
 const HAI = require("../js/content/hai.js");
 const TEMPLATES = require("../js/content/cases.js");
+const STORY = require("../js/content/story.js");
 const { HISTORY, OLD_GROUP, digHistory } = require("../js/content/history.js");
 const r = require("../js/game/rules.js");
 
@@ -39,6 +40,7 @@ function quickData() {
   const { openings, ...climax } = C.climax;
   add(climax, openings.muon, openings.viec, openings.none);
   add(C.file.trap.muon, C.file.trap.viec, C.file.noTrap, C.file.climax, C.file.why.muon, C.file.why.viec, C.file.why.none, C.file.last);
+  add(STORY, C.file.trap.luatsu, C.file.why.luatsu, openings.luatsu); // chuyện riêng thì dịch trọn, kể cả phần chỉ có trong ván dài
   // Trong xóm: tuần đầu trời nắng, đang mùa nhập học, vật lạ luôn là "quatang"
   add(X.names, X.where, X.ponder, X.look, X.keeps.me);
   for (const { cool, any, sang, toi, khuya, nhaphoc, warm, warned } of Object.values(X.chat)) add([cool, any, sang, toi, khuya, nhaphoc, warm, warned].filter(Boolean));
@@ -110,7 +112,7 @@ function withoutLong(src) {
 // Một thẻ HTML hiện ra nhiều mẩu chữ rời: tách theo thẻ, và lấy thêm chữ trong aria-label, placeholder, title
 const pieces = (s) => [...s.matchAll(/(?:aria-label|placeholder|title)="([^"]*)"/g)].map((m) => m[1]).concat(s.split(/<[^>]*>/)).map(hole).filter(isVi);
 
-const UI = ["index.html", ...["game", "apps", "play", "guide", "fun", "shift", "lessons", "rules", "photos"].map((f) => `js/game/${f}.js`), ...["toys", "town", "props", "alley", "world", "campus", "rooms"].map((f) => `js/world/${f}.js`)];
+const UI = ["index.html", ...["game", "apps", "story", "play", "guide", "fun", "shift", "lessons", "rules", "photos"].map((f) => `js/game/${f}.js`), ...["toys", "town", "props", "alley", "world", "campus", "rooms"].map((f) => `js/world/${f}.js`)];
 // Chữ vẽ lên bảng hiệu 3D thì để nguyên tiếng Việt, nên mấy file dựng cảnh chỉ lấy chữ trên nút bấm
 const SCENE = ["town", "props", "alley", "world", "campus", "rooms"].map((f) => `js/world/${f}.js`);
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8").replaceAll("\r\n", "\n");

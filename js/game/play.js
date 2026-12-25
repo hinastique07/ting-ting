@@ -194,6 +194,7 @@ function talkTo(who) {
   const options = canAsk(who).map((d) => ["askFace", d.person === who ? "Hỏi thẳng về tin nhắn mình nhận được, mất một buổi" : `Hỏi chuyện của ${threadName(threadOf(d))}, mất một buổi`, `${who}:${d.id}`]);
   const warnable = toWarn(who);
   if (warnable) options.unshift(["warnFace", "Báo cho biết có người lừa, mất một buổi", warnable.id]);
+  if (Story.panel(who)) options.push(["talkArc", "Nói tiếp chuyện trong tin nhắn", who]);
   if (g.mode === "long" && people[who]?.meet && !g.met.includes(who)) options.push(["meetFace", "Rủ đi chơi, mất một buổi", who]);
   if (who === "vy" && canWork(g)) options.push(["askShift", "Xin đứng quầy một ca"]);
   if (g.slots === 0) options.length = 0;
@@ -247,6 +248,7 @@ function goalText() {
     if (who) return `Chuyện của ${name}: hỏi thử ${nameIn(who)} ${where[who]}, hoặc trả lời luôn trong điện thoại`;
     return g.slots ? `Chuyện của ${name}: mở điện thoại, gọi hỏi ai đó rồi trả lời` : `Hết buổi để đi hỏi rồi. Mở điện thoại trả lời ${name}, rồi về giường ngủ`;
   }
+  if (Story.goal()) return Story.goal() + how;
   if (run.momReady) return `Mẹ gọi. Mở điện thoại nghe máy${how}`;
   if (g.classes) return `Tuần này còn ${g.classes} buổi học. Qua trường, vô phòng A1 ngồi vào chỗ. Muốn lẹ thì mở điện thoại, vào Cổng trường`;
   if (g.slots === 0) return "Hết buổi rồi. Về phòng, tới giường ngủ qua tuần";

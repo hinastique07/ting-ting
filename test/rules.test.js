@@ -344,6 +344,65 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
   assert.equal(r.monthDue(r.fillGame(old)), cost);
 }
 
+// Bảng bốn ô: đúng người chưa, chuyện có thật không. Đổi ý được tới lúc trả lời xong
+{
+  const s = r.newQuickGame(), d = (id) => r.buildCase(s.plan.find((p) => p.id === id), templates, content);
+  assert.deepEqual(["q0", "q1", "q2"].map((id) => d(id).truth), ["gia", "giup", "cuu"]);
+  assert.equal(r.buildCase({ id: "x", tpl: "vien", v: 0, real: false, hard: true }, templates, content).truth, "muon");
+  const q = d("q0"), c = (r.openCase(s, q), s.cases.q0);
+  r.guess(s, q, "giup"), r.guess(s, q, "gia");
+  assert.equal(c.guess, "gia");
+  assert.equal(r.missedCheck(s, q).who, "linh"); // chưa hỏi ai: chỉ ra người hỏi một câu là biết
+  r.check(s, q, "linh");
+  assert.equal(r.missedCheck(s, q), null);
+  r.refuse(s, q), r.guess(s, q, "giup");
+  assert.equal(c.guess, "gia"); // trả lời xong thì chốt
+}
+
+// Chuyện riêng: khúc nào cũng nối được tới khúc sau, và có hồi kết
+{
+  const { arcs, backtalk, mom } = require("../js/content/story.js");
+  for (const [id, a] of Object.entries(arcs)) {
+    assert.ok(a.nodes.start && a.ends[a.late] && a.goal && a.open.length, id);
+    for (const c of Object.values(a.nodes).flat()) {
+      assert.ok(c.say && c.back.length && (!c.to || a.nodes[c.to]) && (!c.end || a.ends[c.end]) && (!c.pay || c.memo), id + ": " + c.say);
+    }
+    for (const e of Object.values(a.ends)) assert.ok(e.news, id);
+  }
+  assert.ok(backtalk.need <= backtalk.asks.length && mom.months.every((m) => m < 9));
+  const pick = (s, id, test) => r.pickArc(s, id, r.arcChoices(s, id, arcs).findIndex(test), arcs);
+
+  // Khang còn thân thì một mình bạn khuyên được, không còn thân thì phải nhờ Quân và mất hai buổi
+  for (const [points, slots] of [[70, 1], [50, 2]]) {
+    const s = r.newLongGame(3, templates);
+    s.points.khang = points, s.week = arcs.khang.week;
+    assert.deepEqual(r.newArcs(s, arcs), ["khang"]);
+    r.openArc(s, "khang", arcs);
+    assert.deepEqual(r.newArcs(s, arcs), []);
+    pick(s, "khang", (c) => c.to === "hoi"), pick(s, "khang", (c) => c.to === "lo");
+    const had = s.slots;
+    s.slots = 0;
+    assert.equal(pick(s, "khang", (c) => c.end === "cuu"), null); // hết buổi thì không khuyên được
+    s.slots = had;
+    assert.ok(pick(s, "khang", (c) => c.end === "cuu"));
+    assert.deepEqual([s.slots, s.story.khang.end, s.gone.includes("khang")], [had - slots, "cuu", false]);
+  }
+  // Bỏ mặc thì Khang đi xa: tính là vắng một người, nhưng không phải giận nhau
+  const s = r.newLongGame(3, templates);
+  s.week = arcs.khang.week, r.openArc(s, "khang", arcs), s.week = arcs.khang.last;
+  assert.deepEqual(r.lateArcs(s, arcs), []);
+  s.week += 1;
+  assert.deepEqual([r.lateArcs(s, arcs), s.gone, s.away], [["khang"], ["khang"], ["khang"]]);
+  // Luật sư rởm chỉ tới sau khi mất tiền, và trả phí cho hắn thì hắn đem ra dọa ở cao trào
+  assert.ok(!r.newArcs(s, arcs).includes("luatsu"));
+  s.traps.push("muon"), s.money = 600000;
+  assert.ok(r.newArcs(s, arcs).includes("luatsu"));
+  r.openArc(s, "luatsu", arcs), pick(s, "luatsu", (c) => c.pay);
+  assert.deepEqual([s.money, s.lastTrap, s.story.luatsu.end], [100000, "luatsu", "dinh"]);
+  assert.ok(content.climax.openings.luatsu && content.file.trap.luatsu && content.file.why.luatsu);
+  for (const end of ["truth", "power", "door", "asked", "lost", "skipped"]) assert.ok(content.climax.after[end] && content.file.climax[end] && content.gather.climax[end], end);
+}
+
 // Người trong hẻm có ít nhất 8 câu nói chơi
 for (const [who, lines] of Object.entries(content.xom.chat)) {
   if (who !== "school") assert.ok(Object.values(lines).flat().length >= 8, who);
