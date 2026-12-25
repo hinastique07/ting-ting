@@ -184,7 +184,7 @@ function smallTalk(who) {
   }
   const pool = points < 40
     ? lines.cool
-    : [lines.any, lines[TIME_OF[g.slots]], isRainy(g) && lines.rain, lines[seasonOf(g.week)], points >= 80 && lines.warm].flatMap((x) => x || []);
+    : [lines.any, lines[timeOf(g)], isRainy(g) && lines.rain, lines[seasonOf(g.week)], points >= 80 && lines.warm].flatMap((x) => x || []);
   const fresh = pool.filter((line) => line !== run.lastLine[who]);
   return (run.lastLine[who] = fresh[Math.floor(Math.random() * fresh.length)] ?? pool[0]);
 }
@@ -223,7 +223,6 @@ const shiftOver = (then) => fade("Bốn tiếng sau", then, Fun.loading());
 
 // ---------- Dòng chữ trên màn hình ----------
 
-const TIME_OF = ["khuya", "toi", "chieu", "sang"]; // còn 0, 1, 2, 3 buổi
 const TIME_NAME = { khuya: "Khuya", toi: "Tối", chieu: "Chiều", sang: "Sáng" };
 
 // Đêm đầu tiên: điện thoại trên bàn cứ reo cho tới khi có người nghe
@@ -249,6 +248,7 @@ function goalText() {
     return g.slots ? `Chuyện của ${name}: mở điện thoại, gọi hỏi ai đó rồi trả lời` : `Hết buổi để đi hỏi rồi. Mở điện thoại trả lời ${name}, rồi về giường ngủ`;
   }
   if (run.momReady) return `Mẹ gọi. Mở điện thoại nghe máy${how}`;
+  if (g.classes) return `Tuần này còn ${g.classes} buổi học. Qua trường, vô phòng A1 ngồi vào chỗ. Muốn lẹ thì mở điện thoại, vào Cổng trường`;
   if (g.slots === 0) return "Hết buổi rồi. Về phòng, tới giường ngủ qua tuần";
   const warnable = NEIGHBOURS.find((p) => people[p] && isAround(p) && toWarn(p));
   if (warnable) return `Có người lấy tên ${people[warnable].name} đi lừa. Tới ${where[warnable]} báo một tiếng`;
@@ -262,7 +262,7 @@ const nameIn = (who) => people[who]?.name ?? CONTENT.xom.names[who].toLowerCase(
 // Cao trào và kết cục tự chọn âm thanh riêng (run.scene).
 function setMood() {
   const g = run?.game;
-  Sound.scene({ time: World.time ?? (g ? TIME_OF[g.slots] : "chieu"), rain: !!g && isRainy(g), place: run ? place : "title", mood: "binh" });
+  Sound.scene({ time: World.time ?? (g ? timeOf(g) : "chieu"), rain: !!g && isRainy(g), place: run ? place : "title", mood: "binh" });
 }
 
 // Tiền vừa đổi thì con số chạy một nhịp, tiền vào thì có thêm đồng xu rơi
@@ -288,7 +288,7 @@ function syncWorld() {
   if (!run) return void (shownMoney = null);
   const g = run.game;
   if (!run.scene) {
-    const time = run.intro ? "khuya" : TIME_OF[g.slots];
+    const time = run.intro ? "khuya" : timeOf(g);
     if (World.time !== time) World.setTime(time);
     const away = run.seen.filter((d) => d.face && !g.cases[d.id].outcome).map((d) => d.face.who);
     for (const p of ["khang", "vy", "quan", "linh"]) World.cast[p].g.visible = !g.gone.includes(p) && !(p === "linh" && away.includes("linh"));
@@ -302,7 +302,7 @@ function syncWorld() {
   }
   const unread = run.unread.length + (run.momReady ? 1 : 0);
   document.getElementById("take").hidden = run.intro; // đêm đầu điện thoại còn nằm trên bàn
-  statusEl.innerHTML = `<b>${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</b><div class="when">${slotsBar()}<span>${run.intro ? "9 giờ tối" : Shift.on ? `${Shift.clock}, đang trong ca` : `${TIME_NAME[TIME_OF[g.slots]]}, còn ${g.slots} buổi`}</span></div><p class="cash"><b>${vnd(g.money)}</b></p>`;
+  statusEl.innerHTML = `<b>${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</b><div class="when">${slotsBar()}<span>${run.intro ? "9 giờ tối" : Shift.on ? `${Shift.clock}, đang trong ca` : `${TIME_NAME[timeOf(g)]} ${Lessons.day().toLowerCase()}`}</span></div><p class="cash"><b>${vnd(g.money)}</b></p>`;
   if (!phoneIsOn()) {
     countMoney(shownMoney, g.money);
     shownMoney = g.money;

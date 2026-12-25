@@ -310,6 +310,40 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
   assert.ok(s.tx.some((t) => t.who === "me" && t.amount === 1000000));
 }
 
+// Đi học: ba buổi mỗi tuần, tính riêng với buổi trống
+{
+  const s = r.newLongGame(5, templates), cost = r.monthDue(s);
+  assert.deepEqual([r.timeOf(s), r.stepOf(s)], ["sang", 0]);
+  assert.ok(r.attend(s, true) && s.slots === 3 && s.classes === 2 && s.marks === 1);
+  assert.deepEqual([r.timeOf(s), r.stepOf(s)], ["chieu", 1]);
+  assert.ok(r.skipClass(s) && s.slots === 4 && s.classes === 1 && s.absent === 1);
+  assert.equal(r.stepOf(s), 1); // cúp thì có thêm giờ chứ ngày không trôi
+  while (r.work(s));
+  r.attend(s);
+  assert.ok(!r.attend(s) && !r.skipClass(s));
+  assert.deepEqual([r.timeOf(s), r.stepOf(s), s.diary], ["khuya", 6, ["hoc", "lam", "lam", "lam", "lam", "hoc"]]);
+  r.endWeek(s);
+  assert.deepEqual([s.slots, s.classes, s.diary.length], [3, 3, 0]);
+  // Cúp hai buổi thì chưa sao, buổi thứ ba là đóng tiền học lại
+  r.skipClass(s), r.endMonth(s);
+  assert.equal(r.monthDue(s), cost);
+  s.classes = 3;
+  for (let i = 0; i < 3; i++) r.skipClass(s);
+  r.endMonth(s);
+  assert.equal(r.monthDue(s), cost + r.RULES.retakeFee);
+  s.money = 9e6, r.payMonth(s);
+  assert.equal(r.monthDue(s), cost);
+  // Chăm học thì có học bổng, tiền có ghi sổ
+  s.marks = 4;
+  const had = s.money;
+  r.endMonth(s);
+  assert.equal(s.money, had + r.RULES.scholarship);
+  // Ván lưu từ hồi chưa có lớp học
+  const { classes, diary, retake, absent, marks, ...old } = r.newLongGame(5, templates);
+  assert.equal(r.fillGame(old).classes, 3);
+  assert.equal(r.monthDue(r.fillGame(old)), cost);
+}
+
 // Người trong hẻm có ít nhất 8 câu nói chơi
 for (const [who, lines] of Object.entries(content.xom.chat)) {
   if (who !== "school") assert.ok(Object.values(lines).flat().length >= 8, who);

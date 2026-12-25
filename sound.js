@@ -514,7 +514,7 @@ const Sound = (() => {
 
   // Giọng kiểu thú nói: mỗi nhịp là một âm tiết thật cắt thật ngắn, đọc đều như máy may, rồi tua nhanh cho cao và tròn.
   // Không thu ai hết. Từng âm tiết được nặn ra từ hai thứ như người thật: dây thanh rung, và khoang miệng đổi dáng.
-  const VOICES = { linh: 262, vy: 236, me: 214, di: 222, co: 204, khang: 142, quan: 158, bac: 108, school: 186, khach: 134, khach2: 192, khach3: 122, khach4: 244, habibo: 136, sau: 184, mai: 252, tu: 198, hung: 150, chay: 162 };
+  const VOICES = { linh: 262, vy: 236, me: 214, di: 222, co: 204, khang: 142, quan: 158, bac: 108, school: 186, khach: 134, khach2: 192, khach3: 122, khach4: 244, habibo: 136, sau: 184, mai: 252, tu: 198, hung: 150, chay: 162, thay: 126, ti: 166, disau: 194, miu: 258, nga: 226, ongsach: 112, ba: 130 };
   // Dấu: [cao độ lúc đầu, lúc cuối]
   const TONES = { "\u0301": [1, 1.2], "\u0300": [0.94, 0.84], "\u0309": [0.95, 0.88], "\u0303": [0.96, 1.16], "\u0323": [0.92, 0.8] };
   // Miệng mở kiểu nào thì vang ở ba khúc nào [hz]

@@ -359,8 +359,6 @@ function buildProps(scene, { kit, sign, plant, stool, H, boat, shadeTree, bench,
     ball(M.cam, -19.6, 0.12, 62.1, 0.12), ball(M.trang, -13.4, 0.11, 63.4, 0.11);
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const a = i * 1.257 + (s > 0 ? 0.3 : 0.93), up = i === 5 ? 1 : 0.447, r = i === 5 ? 0 : 0.894; ball(M.than, -13.4 + Math.cos(a) * r * 0.083, 0.11 + s * up * 0.083, 63.4 + Math.sin(a) * r * 0.083, 0.034); } // mười hai miếng đen, xếp như trái bóng thật
     flags([-21, 5, 52.5], [3, 5, 64.8], 1.6, 40), flags([-21, 5, 64.8], [3, 5, 52.5], 1.6, 40);
-    // Cửa sổ hai đầu hồi dãy phòng học
-    for (const [x, s] of [[TRUONG.east, 1], [TRUONG.west, -1]]) for (let f = 0; f < 4; f++) for (const z of [TRUONG.back + 1.6, TRUONG.back + 4.4]) box(M.trang, x + s * 0.02, f * 3.2 + 0.85, z, 0.06, 1.6, 1.6), box(H.pane(f + z), x + s * 0.045, f * 3.2 + 0.93, z, 0.06, 1.44, 1.44);
     cat(-9, 0.48, 58.9, -1.2, "#8f8c88", "#5f5c5a", "con mèo xám của trường");
   }
   pho(), kit.flush();

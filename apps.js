@@ -16,6 +16,8 @@ const ICONS = {
   portal: ["M12 3l11 5.500-11 5.500L1 8.500zM5.500 12.500L12 15.800l6.500-3.300V17c-3 3.300-10 3.300-13 0z", ""],
   notes: ["M5 2h14a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z", "M8 7h8M8 11h8M8 15h5"],
   settings: ["M10 2h4l.6 2.700 2 1.100 2.600-.9 2 3.400-2 1.900v2.400l2 1.900-2 3.400-2.600-.9-2 1.100L14 21h-4l-.6-2.700-2-1.100-2.600.9-2-3.400 2-1.900v-2.400l-2-1.900 2-3.400 2.600.9 2-1.100zM12 8.500a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600z", ""],
+  cup: ["M4 8h12v6.500a4.500 4.500 0 0 1-4.500 4.500h-3A4.500 4.500 0 0 1 4 14.500zM16 9.500h1.500a3 3 0 0 1 0 6H16v-1.800h1.300a1.200 1.200 0 0 0 0-2.400H16zM3 20.500h14V22H3zM7 2.500h1.600V6H7zM11.400 2.500H13V6h-1.600z", ""],
+  free: ["M12 4.500a7.500 7.500 0 1 0 0 15 7.500 7.500 0 0 0 0-15zm0 2.200a5.300 5.300 0 1 1 0 10.600 5.300 5.300 0 0 1 0-10.600z", ""],
   search: ["M10.500 2.500a8 8 0 1 0 4.900 14.300l4.700 4.700 2-2-4.700-4.700A8 8 0 0 0 10.500 2.500zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10z", ""],
   picture: ["M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M4 17l5-5 4 4 3-3 4 4M16 9h.01"],
 };
@@ -37,27 +39,41 @@ const WORDMARK = `<svg class="wordmark" viewBox="28 -14 628 418" aria-hidden="tr
     <g transform="translate(152 340) rotate(-12) scale(1.12)"><g class="handset"><path class="under" d="${HANDSET}"/><path d="${HANDSET}"/><path class="seam" d="M-99 20H-43M43 20H99"/><path class="gleam" d="M-84 0C-78 -23 -46 -35 -8 -36"/></g></g>
   </svg>`;
 
-// Ba buổi trong tuần vẽ thành nắng sớm, nắng trưa, trăng. Buổi nào dùng rồi thì tắt.
-const PARTS = [
-  "M2.500 18.500h19M7 18.500a5 5 0 0 1 10 0M12 6.500v3M4.800 9.800l1.900 1.900M19.200 9.800l-1.900 1.900",
-  "M12 7.800a4.200 4.200 0 1 0 0 8.400 4.200 4.200 0 0 0 0-8.400zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400",
-  "M19.500 14.500A8.300 8.300 0 0 1 9.500 4.500a8.300 8.300 0 1 0 10 10z",
-];
+// Lịch trong tuần: ngày nào làm gì rồi, còn mấy buổi học, mấy buổi trống
+const DID = { hoc: ["portal", "Học"], lam: ["cup", "Làm"], hoi: ["phone", "Hỏi"], bao: ["messages", "Báo"], gap: ["contacts", "Gặp"], trong: ["free", "Trống"] };
 function slotsBar(captions = false) {
-  const g = run.game;
-  const used = RULES.slotsPerWeek - g.slots;
-  const items = PARTS.map((d, i) => {
-    const caption = i < used ? "Đã dùng" : "Trống";
-    return `<li class="${i < used ? "used" : i === used ? "now" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${captions ? caption : ""}</li>`;
+  const g = run.game, left = [...Array(g.classes).fill("hoc"), ...Array(g.slots).fill("trong")];
+  const items = [...g.diary.map((what) => [what, "done"]), ...left.map((what, i) => [what, i ? "" : "now"])].slice(0, 6).map(([what, when], i) => {
+    const [ic, name] = DID[what] ?? DID.trong;
+    return `<li class="${what} ${when}">${captions ? `<b>T${i + 2}</b>` : ""}${icon(ic)}${captions ? `<span>${name}</span>` : ""}</li>`;
   });
-  return `<ul class="slots" aria-label="${slotsText()}">${items.join("")}</ul>`;
+  return `<ul class="slots" aria-label="Còn ${g.classes} buổi học, ${g.slots} buổi trống">${items.join("")}</ul>`;
 }
 
-// Nói rõ buổi trống để làm gì, và cuối tuần còn dư thì sao
+// Nói rõ còn mấy buổi, và cuối tuần còn dư thì sao
 function slotsNote() {
-  const shifts = shiftsLeft(run.game);
-  if (!run.game.slots) return `<p class="small">Tuần này đã dùng hết buổi.</p>`;
-  return `<p class="small">Buổi trống để đi hỏi cho rõ. Cuối tuần còn dư thì ${shifts ? `đi làm ${shifts} ca` : "nghỉ ở nhà"}.</p>`;
+  const { classes, slots } = run.game, shifts = shiftsLeft(run.game);
+  if (!classes && !slots) return `<p class="small">Tuần này đã dùng hết buổi.</p>`;
+  const rest = [classes && `học nốt ${classes} buổi`, shifts && `đi làm ${shifts} ca`].filter(Boolean).join(", ");
+  return `<p class="small">Còn ${classes} buổi học, ${slots} buổi trống để đi hỏi hay đi làm.${rest ? ` Kết thúc tuần là tự ${rest}.` : ""}</p>`;
+}
+
+// Hình nền màn hình chính: dãy nhà ống đầu hẻm, trời theo giờ, và một con chó ngồi vỉa hè
+function wallpaper(time) {
+  const night = time === "toi" || time === "khuya", lit = night ? "#ffdf86" : "#dff1f4";
+  const HOUSES = [[-8, 74, 150, "#e8a33d", "#c4571c"], [66, 58, 208, "#4d9aa8", "#2c6f7c"], [124, 76, 128, "#d96a5b", "#a83f3a"], [200, 52, 184, "#e9d7a6", "#c4571c"], [252, 82, 144, "#5d8f5a", "#3b6b3d"], [334, 76, 194, "#c9788f", "#8f4560"]];
+  const houses = HOUSES.map(([x, w, h, wall, roof], n) => {
+    const top = 330 - h, rows = Math.floor((h - 34) / 42);
+    const windows = Array.from({ length: rows * 2 }, (_, k) => {
+      const wx = x + w * (k % 2 ? 0.58 : 0.16), wy = top + 22 + Math.floor(k / 2) * 42, on = !night || (k * 5 + n * 3) % 4 < 2;
+      return `<path d="M${wx} ${wy}h${w * 0.26}v22h-${w * 0.26}z" fill="${on ? lit : "#26304f"}"/><path d="M${wx - 2} ${wy + 23}h${w * 0.26 + 4}v3h-${w * 0.26 + 4}z" fill="${roof}"/>`;
+    }).join("");
+    const cap = n % 3 === 0 ? `<path d="M${x - 4} ${top}l${w / 2 + 4}-26 ${w / 2 + 4} 26z" fill="${roof}"/>` : n % 3 === 1 ? `<path d="M${x} ${top - 9}h${w}v10h-${w}z" fill="${roof}"/><path d="M${x + 10} ${top - 34}h22v25h-22zM${x + 13} ${top - 9}v-3M${x + 29} ${top - 9}v-3" fill="#b9c7cc"/>` : `<path d="M${x - 3} ${top - 6}h${w + 6}v8h-${w + 6}z" fill="${roof}"/><path d="M${x + w - 16} ${top - 6}v-26m-9 5h18m-15 7h12" stroke="#44525a" stroke-width="2.500" fill="none"/>`;
+    return `<path d="M${x} ${top}h${w}v${h}h-${w}z" fill="${wall}"/>${windows}${cap}`;
+  }).join("");
+  const sky = time === "khuya" ? `<circle cx="322" cy="44" r="19" fill="#fff3c4"/><circle cx="313" cy="38" r="17" fill="#1b2549"/>` : time === "toi" ? `<circle cx="92" cy="112" r="30" fill="#ffd27a"/>` : `<circle cx="${time === "sang" ? 70 : 330}" cy="${time === "sang" ? 92 : 40}" r="24" fill="#ffd34d"/><path d="M236 74a16 16 0 0 1 30-6 13 13 0 0 1 22 8 9 9 0 0 1-2 18h-46a11 11 0 0 1-4-20zM128 34a11 11 0 0 1 21-4 9 9 0 0 1 15 6 6 6 0 0 1-1 12h-32a8 8 0 0 1-3-14z" fill="#fff"/>`;
+  const abi = `<g transform="translate(258 304) scale(1.7)" fill="#1d1c20"><path d="M0 15c0-11 5-17 12-17s12 7 12 17z"/><path d="M4-6l1-9 6 4 7 0 5-4 1 9c0 7-4 10-10 10S4 1 4-6z"/><path d="M23 12c8 0 11-5 9-12" fill="none" stroke="#1d1c20" stroke-width="4" stroke-linecap="round"/><path d="M8-8h3m5 0h3" stroke="#c98a4a" stroke-width="2" stroke-linecap="round"/><path d="M11-1h5" stroke="#c98a4a" stroke-width="3" stroke-linecap="round"/></g>`;
+  return `<svg class="street" viewBox="0 0 400 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${sky}<g opacity="${night ? 0.8 : 1}">${houses}</g>${abi}<path d="M-5 92q105 36 205 8t210-4M-5 104q110 34 208 7t207 2" fill="none" stroke="#2d3a44" stroke-width="1.600" opacity=".65"/></svg>`;
 }
 
 const vnd = (n) => n.toLocaleString("vi-VN") + "đ";
@@ -390,6 +406,7 @@ function portalApp() {
     "Cổng trường",
     `<div class="crest"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l19 6v15c0 11-8 17-19 21C13 41 5 35 5 24V9z" fill="#f6c445"/><path d="M24 7l15 5v12c0 9-6 13-15 17-9-4-15-8-15-17V12z" fill="#0d4a7c"/><path d="M12 28q3-3 6 0t6 0 6 0 6 0M15 33q3-3 6 0t6 0 6 0M24 21c-3-3-7-3-10-2v-6c3-1 7-1 10 2 3-3 7-3 10-2v6c-3-1-7-1-10 2zm0-6v6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
        <p><b>Trường Đại học Ven Sông</b><br>Cổng thông tin sinh viên</p></div>
+     ${run.intro ? "" : Lessons.card()}
      ${d ? button("lookup", "Tra khoản thu đang được hỏi, mất một buổi", d.id, "main", run.game.slots === 0) : ""}
      <h2>Thông báo</h2><ul class="rows plain">${news}</ul>`,
     { cls: "portal" }

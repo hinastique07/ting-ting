@@ -115,7 +115,7 @@ function buildSkyline(scene, { kit, sign, H, lampAt }) {
     }
   }
   function south() {
-    line(7, 41, 80.6, NORTH);
+    line(15.4, 41, 80.6, NORTH);
     flats(-34, 96, NORTH, 16, 11, 8, "#e3c9a0", "#b8563f", 1), old(-10, 90, NORTH, 26, 5, "#e6cf96", 2), glassy(12, 104, NORTH, 14, 12, 13, "#6d8796", 3);
     flats(32, 98, NORTH, 17, 11, 9, "#d9e0dc", "#3f8f82", 4), site(60, 104, NORTH, 15, 11, 9), flats(72, 100, NORTH, 16, 11, 11, "#ecd2c0", "#c2643f", 5), flats(94, 106, NORTH, 15, 11, 8, "#cfd9e4", "#4a6fa5", 6);
   }

@@ -5,6 +5,11 @@ const RULES = {
   startMoney: 1000000,
   shiftPay: 625000,
   slotsPerWeek: 3,
+  classesPerWeek: 3, // số buổi phải lên lớp mỗi tuần, tính riêng với buổi trống
+  maxAbsent: 2, // cả tháng cúp quá số này là phải học lại
+  retakeFee: 900000,
+  goodMarks: 4, // không cúp buổi nào và đủ từng này điểm cộng thì có học bổng
+  scholarship: 300000,
   maxShifts: 8, // số ca làm tối đa mỗi tháng
   monthCost: 4600000,
   maxLoan: 2000000,
@@ -55,6 +60,9 @@ function baseGame(mode, seed) {
     traps: [], falls: 0, lastTrap: null, plan: [], cases: {}, tx: [],
     keeps: [], oddDone: 0, // người đã tặng kỷ vật, và tuần gần nhất đã xử lý vật lạ
     greeted: {}, // tuần gần nhất bạn nhắn hỏi thăm từng người
+    classes: RULES.classesPerWeek, // tuần này còn mấy buổi học chưa đi
+    absent: 0, marks: 0, retake: 0, // tháng này đã cúp mấy buổi, được mấy điểm cộng, tiền học lại phải đóng
+    diary: [], // tuần này đã làm gì, theo thứ tự: hoc, lam, hoi, bao, gap
   };
 }
 
@@ -228,6 +236,34 @@ function postpone(s, d) {
   if (d.postponeCost) addPoints(s, d.person, -d.postponeCost);
 }
 
+// ---------- Lịch trong tuần ----------
+
+// Mỗi tuần có sáu buổi, thứ hai tới thứ bảy: ba buổi học, ba buổi trống
+const stepOf = (s) => Math.max(0, Math.min(6, RULES.slotsPerWeek + RULES.classesPerWeek - s.slots - s.classes));
+const timeOf = (s) => (s.slots + s.classes === 0 ? "khuya" : ["sang", "chieu", "toi"][stepOf(s) % 3]);
+// Dùng một buổi trống
+function spend(s, what) {
+  s.slots -= 1;
+  s.diary.push(what);
+}
+
+// Đi học một buổi. right: trả lời đúng câu thầy hỏi thì được điểm cộng
+function attend(s, right = false) {
+  if (!s.classes) return false;
+  s.classes -= 1;
+  s.diary.push("hoc");
+  if (right) s.marks += 1;
+  return true;
+}
+// Cúp học: buổi học đó thành buổi trống, đổi lại một lần vắng
+function skipClass(s) {
+  if (!s.classes) return false;
+  s.classes -= 1;
+  s.slots += 1;
+  s.absent += 1;
+  return true;
+}
+
 // Câu trả lời của một người về vụ này. inPerson: hỏi tận mặt, không qua điện thoại
 const answerOf = (d, who, inPerson = false) => (inPerson && d.face?.who === who ? d.face : d.checks[who]);
 const checkKey = (d, who, inPerson) => (inPerson && d.face?.who === who ? who + " gặp mặt" : who);
@@ -237,7 +273,7 @@ const hasAsked = (s, d, who, inPerson = false) => s.cases[d.id].checked.includes
 function check(s, d, who, inPerson = false) {
   const c = s.cases[d.id];
   if (s.slots === 0 || hasAsked(s, d, who, inPerson)) return false;
-  s.slots -= 1;
+  spend(s, "hoi");
   c.checked.push(checkKey(d, who, inPerson));
   if (answerOf(d, who, inPerson)?.solid) c.known = true;
   return true;
@@ -250,7 +286,7 @@ function canWarn(s, d) {
 
 function warn(s, d) {
   if (!canWarn(s, d)) return;
-  s.slots -= 1;
+  spend(s, "bao");
   s.cases[d.id].warned = true;
   addPoints(s, d.person, 15);
   if (!s.warned.includes(d.person)) s.warned.push(d.person);
@@ -266,7 +302,7 @@ function takeTip(s, d) {
 
 function meet(s, person) {
   if (s.slots === 0 || s.met.includes(person) || s.gone.includes(person)) return false;
-  s.slots -= 1;
+  spend(s, "gap");
   s.met.push(person);
   if (!s.keeps.includes(person)) s.keeps.push(person); // lần đầu gặp thì được tặng kỷ vật
   return true;
@@ -401,7 +437,7 @@ const shiftAdvice = (mistakes) => ["fake", "short", "sticker", "hasty", "hurt", 
 const canWork = (s) => shiftsLeft(s) > 0;
 function work(s, lost = 0, tips = 0) {
   if (!canWork(s)) return false;
-  s.slots -= 1;
+  spend(s, "lam");
   s.worked += 1;
   s.wages += RULES.shiftPay - lost;
   if (tips) move(s, tips, "Tiền tip của khách");
@@ -428,7 +464,7 @@ function advance(s, need) {
   return amount;
 }
 
-// Qua tuần. Buổi nào còn dư thì đi làm. wage là lương vừa lãnh, tuần không có lương thì bằng 0.
+// Qua tuần. Buổi nào còn dư thì đi làm, buổi học chưa đi thì đi cho đủ. wage là lương vừa lãnh, tuần không có lương thì bằng 0.
 function endWeek(s) {
   const shifts = shiftsLeft(s);
   s.wages += shifts * RULES.shiftPay;
@@ -439,22 +475,27 @@ function endWeek(s) {
   s.worked += shifts;
   s.week += 1;
   s.slots = RULES.slotsPerWeek;
+  s.classes = RULES.classesPerWeek;
+  s.diary = [];
   // Lãnh lúc hết tháng. Ngay trước cao trào chị Vy trả sớm: kẻ lừa rất thích ngày người ta có lương.
   const payday = s.mode === "quick" || (s.week - 1) % 4 === 0 || s.week === RULES.climaxWeek;
   return { shifts, wage: payday ? payWages(s) : 0, repaid };
 }
 
-// Ai cả tháng không gặp thì xa dần
+// Ai cả tháng không gặp thì xa dần. Cúp học nhiều thì đóng tiền học lại, chăm thì có học bổng.
 function endMonth(s) {
   const drifted = PEOPLE_IDS.filter((p) => !s.gone.includes(p) && !s.met.includes(p));
   for (const p of drifted) addPoints(s, p, -8);
   s.met = [];
   s.worked = 0;
+  s.retake = s.absent > RULES.maxAbsent ? RULES.retakeFee : 0;
+  if (!s.absent && s.marks >= RULES.goodMarks) move(s, RULES.scholarship, "Học bổng chuyên cần");
+  s.absent = s.marks = 0;
   return drifted;
 }
 
 const total = (loans) => loans.reduce((sum, l) => sum + l.amount, 0);
-const monthDue = (s) => RULES.monthCost - s.prepaid + total(s.loans);
+const monthDue = (s) => RULES.monthCost + s.retake - s.prepaid + total(s.loans);
 const lenders = (s) => PEOPLE_IDS.filter((p) => s.points[p] >= RULES.trust && !s.lent.includes(p) && !s.gone.includes(p));
 
 function borrow(s, person) {
@@ -469,7 +510,7 @@ function borrow(s, person) {
 function payMonth(s) {
   if (s.money < monthDue(s)) return false;
   move(s, -monthDue(s), s.loans.length ? "Chi phí tháng và trả nợ" : "Chi phí tháng");
-  s.prepaid = 0;
+  s.prepaid = s.retake = 0;
   s.loans = s.newLoans;
   s.newLoans = [];
   return true;
@@ -495,7 +536,7 @@ function ending(s) {
 if (typeof module !== "undefined") {
   module.exports = {
     RULES, PEOPLE_IDS, ODD_RULES, makeRandom, shuffle, newQuickGame, newLongGame, fillGame, buildCase, arrivals, openCase, isWaiting, help, refuse, REFUSALS, greet, postpone,
-    check, answerOf, hasAsked, canWork, work, canWarn, warn, takeTip, meet, nextToMeet, learn, isRainy, oddOf, oddNow, handleOdd, peelSticker, planShift, moneyIn, judgeCup, tipFor, shiftAdvice,
+    stepOf, timeOf, attend, skipClass, check, answerOf, hasAsked, canWork, work, canWarn, warn, takeTip, meet, nextToMeet, learn, isRainy, oddOf, oddNow, handleOdd, peelSticker, planShift, moneyIn, judgeCup, tipFor, shiftAdvice,
     shiftsLeft, payWages, canAdvance, advance, endWeek, endMonth, monthDue, lenders, borrow, payMonth, whoCalls, lostPeople, ending, total,
   };
 }

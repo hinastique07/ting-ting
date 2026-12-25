@@ -177,9 +177,11 @@ const World = (() => {
     g.setAttribute("tip", new THREE.Float32BufferAttribute(tip, 1));
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
-      uniforms: { time: { value: 0 }, eye: { value: new THREE.Vector3() }, power: { value: 0 }, big: { value: 1 }, tone: { value: new THREE.Color("#dce9f5") }, ...uniforms },
+      uniforms: { time: { value: 0 }, eye: { value: new THREE.Vector3() }, power: { value: 0 }, big: { value: 1 }, rooms: { value: ROOMS.map((r) => new THREE.Vector4(r.x0, r.x1, r.z0, r.z1)) }, tone: { value: new THREE.Color("#dce9f5") }, ...uniforms },
       vertexShader: `attribute float tip; uniform float time, big; uniform vec3 eye; varying float show;
-        bool open(vec3 p) { return ((abs(p.x) < 2.3 || abs(p.x - 33.0) < 3.8) && p.z > 2.0 && p.z < 38.0) || p.z > 38.8 || p.z < 1.4; }
+        uniform vec4 rooms[${ROOMS.length}];
+        bool open(vec3 p) { for (int i = 0; i < ${ROOMS.length}; i++) if (p.x > rooms[i].x && p.x < rooms[i].y && p.z > rooms[i].z && p.z < rooms[i].w) return false;
+          return ((abs(p.x) < 2.3 || abs(p.x - 33.0) < 3.8) && p.z > 2.0 && p.z < 38.0) || p.z > 38.8 || p.z < 1.4; }
         void main() { vec3 p; show = 1.0; gl_PointSize = 1.0; ${vertex} }`,
       fragmentShader: `uniform float power; uniform vec3 tone; varying float show; void main() { ${fragment} }`,
     });
@@ -225,11 +227,13 @@ const World = (() => {
     stage = -1;
     from = state;
     glide = instantly ? 0.999 : 0;
+    alley.street.mood(now, rain);
   }
   function setRain(on) {
     if (rain === on) return;
     rain = on;
     glide = Math.min(glide, 0.98);
+    alley.street.mood(now, rain);
   }
   // Cao trào: đèn trong xóm tắt dần. step chạy từ 0 tới 3
   function lightsOut(step) {
@@ -242,14 +246,14 @@ const World = (() => {
   // Bóng nắng chỉ tính được một vùng quanh bạn, nên vùng đó phải đi theo. Nhích từng nấc 3 mét để viền bóng không run
   const nap = (v, low, high) => Math.max(low, Math.min(high, Math.round(v / 3) * 3));
   function follow() {
-    const { x, z } = camera.position, at = sun.target.position, tx = nap(x, -15, mode === "walk" ? 27 : 15), tz = mode === "walk" ? nap(z, 3, 60) : 21;
+    const { x, z } = camera.position, at = sun.target.position, tx = nap(x, -15, mode === "walk" ? 27 : 15), tz = mode === "walk" ? nap(z, 3, 72) : 21;
     if (tx !== at.x || tz !== at.z) {
       at.set(tx, 0, tz);
       sun.position.copy(state.dir).normalize().multiplyScalar(50).add(at);
       renderer.shadowMap.needsUpdate = true;
     }
     const lamp = lamps.find((l) => l.roam).light.position;
-    const at2 = inStore(x, z) ? [19.6, 2.8, 35] : z > 20 ? [Math.max(-20, Math.min(28, x)), 5.6, Math.max(44.5, Math.min(62, z))] : [Math.max(-7, Math.min(13, x)), 4, -2.2];
+    const at2 = inStore(x, z) ? [19.6, 2.8, 35] : roomAt(x, z)?.lamp ?? (z > 20 ? [Math.max(-20, Math.min(28, x)), 5.6, Math.max(44.5, Math.min(74, z))] : [Math.max(-7, Math.min(13, x)), 4, -2.2]);
     lamp.set(...at2);
   }
 
@@ -347,7 +351,7 @@ const World = (() => {
   person("om", 5.1, 40.22, Math.PI, { sit: true, doing: "phone", prop: hold(1, smartphone) }).g.position.y = 0.34;
   person("cau", 1.6, -4.15, Math.PI, { sit: true });
   person("sv", -20, 50.1, WEST, {}).patrol = [[-22.5, 50.1], [-14.6, 50.1]];
-  person("sv2", -8.2, 54, 0, {}).patrol = [[-8.2, 53.6], [-7, 64.6]];
+  person("sv2", -8.2, 54, 0, {}).patrol = [[-8.2, 53.6], [-7, 64.9], [-7, 73.6], [-7, 64.9]];
   // Người bán ở bốn sạp, Habibo đứng quầy 11/7, và một người chạy bộ dọc bờ kênh
   person("sau", 22.6, 51.2, Math.PI, { doing: "folder" });
   person("hung", -2.5, 51.2, Math.PI, { doing: "stir", prop: hold(1, (m) => m.rod(M.goSang, [0, 0, 0], [0, -0.26, 0.04], 0.01)) });
@@ -355,6 +359,12 @@ const World = (() => {
   person("mai", 5.9, 1.45, Math.PI);
   person("habibo", 15.62, 35.9, EAST, { doing: "thumb" });
   Object.assign(person("chay", -7.4, -2.8, EAST), { running: true, stepRate: 10.5, patrol: [[-7.4, -2.8], [14, -2.8]] });
+  // Trong lớp, trong tiệm: chỉ vẽ khi mình tới gần, near là bao xa
+  const within = (near, p) => ((p.near = near), p);
+  within(20, person("thay", -4.75, 80.15, EAST, { doing: "folder", prop: hold(0, (m) => m.box(dye("gloss", "#8a3f35"), 0.03, -0.14, 0.03, 0.2, 0.28, 0.03)) }));
+  within(16, person("hs1", -1.48, 79.75, WEST, { sit: true })), within(16, person("hs2", -1.48, 82.87, WEST, { sit: true, doing: "phone", prop: hold(1, smartphone) })), within(16, person("hs3", 0.14, 82.87, WEST, { sit: true }));
+  within(18, person("ti", -11.2, 36.1, 0.3, { doing: "folder" })), within(18, person("disau", -22.3, 33.72, 0, { doing: "stir", prop: hold(1, (m) => m.rod(M.inox, [0, 0, 0], [0, -0.22, 0.06], 0.01)) }));
+  within(18, person("miu", 12.2, 33.8, 0, { doing: "wipe" })), within(18, person("nga", 27.4, 33.75, 0)), within(18, person("ongsach", 15.95, 56.36, Math.PI, { sit: true, doing: "folder", prop: hold(0, (m) => m.box(dye("gloss", "#2f5fa8"), 0.03, -0.14, 0.03, 0.17, 0.24, 0.03)) })), within(18, person("ba", -21.72, 55.4, Math.PI, { doing: "fan", prop: hold(1, (m) => (m.rod(M.goSang, [0, 0, 0], [0, -0.1, 0.03], 0.008), m.add(dye("cloth", "#c4573d"), new THREE.CircleGeometry(0.13, 18), m.place(0.02, -0.21, 0.03, 0.25, 0.7)))) }));
   person("me", 0, 28, 0, { sit: true }, false);
   person("di", 0, 28, 0, { sit: true }, false);
   // Xe bánh mì của cô hàng rong
@@ -423,7 +433,7 @@ const World = (() => {
     }
   }
   // Khuya thì mấy sạp nghỉ. Còn Habibo trực đêm
-  const isUp = (id) => now !== "khuya" || !["mai", "sau", "tu", "hung", "chay"].includes(id);
+  const isUp = (id) => now !== "khuya" || !["mai", "sau", "tu", "hung", "chay", "thay", "hs1", "hs2", "hs3", "ti", "miu", "nga", "ongsach", "ba"].includes(id);
   // Mỗi tuần mọi người thay bộ khác, lệch nhau cho khỏi đổi đồng loạt
   function wardrobe(week) {
     Object.keys(cast).forEach((id, i) => LOOKS[id].outfits && People.dress(cast[id], Math.floor((week + i) / 2) % (LOOKS[id].outfits.length + 1)));
@@ -454,7 +464,7 @@ const World = (() => {
   const dog = Object.assign(Dog.make(scene), { follow: 0, task: null, plan: "ngoi", rest: 6, missed: 30, speed: 0, spin: 0, stroke: 0, up: false, down: false, begging: false });
   // Tìm đường cho Abi: chia nền xóm thành ô 0,2 m, rồi loang từ đích ra từng vòng như nước đổ.
   // Mỗi ô nhớ mình cách đích mấy bước, nên Abi cứ bước sang ô có số nhỏ hơn là tới nơi.
-  const CELL = 0.2, COLS = 292, ROWS = 390, WESTMOST = -25.6, NORTHMOST = -10;
+  const CELL = 0.2, COLS = 292, ROWS = 478, WESTMOST = -25.6, NORTHMOST = -10;
   const cellOf = (x, z) => Math.max(0, Math.min(ROWS - 1, Math.round((z - NORTHMOST) / CELL))) * COLS + Math.max(0, Math.min(COLS - 1, Math.round((x - WESTMOST) / CELL)));
   const spotOf = (c) => [WESTMOST + (c % COLS) * CELL, NORTHMOST + Math.floor(c / COLS) * CELL];
   const SIDES = [1, -1, COLS, -COLS];
@@ -816,6 +826,8 @@ const World = (() => {
     quay: [6.7, 11.4, EAST, -0.13],
     quan: [3.0, 11.5, WEST, -0.03],
     hem: [-1.2, 21.8, WEST, 0],
+    lop: [0.18, 81.3, EAST, 0.02, 1.16],
+    tanhoc: [-1, 77, 0.3, 0], // hành lang trước phòng A1, nhìn ra sân
   };
   let mode = "tour"; // tour: máy quay tự trôi ở trang đầu. feast: bữa lẩu cuối game. walk: người chơi tự đi
   let watching = null; // đang nói chuyện với ai thì máy quay nhìn người đó
@@ -1023,7 +1035,7 @@ const World = (() => {
       if (p.patrol && !p.goal) { const [x, z] = p.patrol[(p.leg = ((p.leg ?? 0) + 1) % p.patrol.length)]; p.goal = { x, z, done() {} }; }
       if (p.goal) stride(p, dt);
       // Người ở khu khác thì khỏi vẽ, khỏi cử động
-      p.hips.visible = Math.hypot(p.g.position.x - camera.position.x, p.g.position.z - camera.position.z) < (mode === "walk" && me.z > 3 && me.z < 36 && Math.abs(p.g.position.x) > 8 ? 9 : 48);
+      p.hips.visible = Math.hypot(p.g.position.x - camera.position.x, p.g.position.z - camera.position.z) < (mode === "walk" && me.z > 3 && me.z < 36 && Math.abs(p.g.position.x) > 8 ? 9 : p.near ?? 48);
       if (!isUp(id)) p.hips.visible = false;
       if (p.hips.visible) People.animate(p, t, calm, mode === "walk" ? camera.position : null);
       if (p.mark?.visible) (p.mark.position.y = (p.sit ? 1.62 : 1.92) + Math.sin(t * 2.4) * 0.04), (p.mark.rotation.y = t * 1.8);
@@ -1036,7 +1048,7 @@ const World = (() => {
     if (far && !atEdge) onGag("edge");
     atEdge = far;
 
-    const here = mode !== "walk" ? "title" : inStore(me.x, me.z) ? "tiem" : me.z > 38 ? "pho" : me.z < 2 ? "kenh" : me.x < -HEDGE && me.z > 17 && me.z < 23 ? "phong" : me.x > HEDGE && me.z > 8 && me.z < 15 ? "quan" : "hem";
+    const here = mode !== "walk" ? "title" : inStore(me.x, me.z) || roomAt(me.x, me.z) ? "tiem" : me.z > 38 ? "pho" : me.z < 2 ? "kenh" : me.x < -HEDGE && me.z > 17 && me.z < 23 ? "phong" : me.x > HEDGE && me.z > 8 && me.z < 15 ? "quan" : "hem";
     if (here !== place) onPlace((place = here));
     // Tính bóng theo giây chứ không theo khung hình, để màn 144 Hz không phải làm gấp đôi màn 60 Hz
     if (t - lastShadow > (touch ? 0.1 : 0.033) && sun.intensity > 0.6) (lastShadow = t), (renderer.shadowMap.needsUpdate = true);

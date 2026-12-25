@@ -192,7 +192,7 @@ function homeScreen() {
   const g = run.game;
   if (g.mode === "long" && lostPeople(g)) return endGame("alone");
   if (run.billDue) return monthScreen();
-  const wait = waiting().length;
+  const wait = waiting().length, time = timeOf(g), news = notices();
   const next = g.mode === "long" && !wait ? nextToMeet(g) : undefined;
   const badge = { messages: run.unread.length, phone: run.momReady ? 1 : 0 };
   const names = { messages: "Tin nhắn", phone: "Điện thoại", bank: "Ngân hàng", contacts: "Danh bạ", feed: "Bảng tin", portal: "Cổng trường", notes: "Ghi chú", settings: "Cài đặt" };
@@ -200,19 +200,20 @@ function homeScreen() {
     .map(([id, name]) => `<button class="tile" data-act="${id}"><span class="tile-icon t-${id}">${icon(id)}${badge[id] ? `<em>${badge[id]}</em>` : ""}</span>${name}</button>`)
     .join("");
   show(
-    `<section class="home">
+    `<section class="home at-${time}">
+      ${wallpaper(time)}
       <div class="widget">
-        <h1 tabindex="-1">${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</h1>
-        <p class="money">${vnd(g.money)}</p>
+        <div class="when"><div><h1 tabindex="-1">${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</h1><p class="small">${TIME_NAME[time]} ${Lessons.day().toLowerCase()}</p></div><p class="money">${vnd(g.money)}</p></div>
         ${slotsBar(true)}
         ${slotsNote()}
-        ${wait ? button("messages", `${wait} người đang chờ bạn trả lời`, "", "main") : button("endWeek", "Kết thúc tuần", "", "main")}
-        ${next ? button("meetAndEnd", `Gặp ${people[next].name} rồi kết thúc tuần`, next) : ""}
+        ${wait ? button("messages", `${wait} người đang chờ bạn trả lời`, "", "main") : g.classes ? button("goClass", "Đi học buổi này", "", "main") : ""}
+        <div class="ends">${wait ? "" : button("endWeek", g.classes ? "Tua tới hết tuần" : "Kết thúc tuần", "", g.classes ? "" : "main")}
+        ${next ? button("meetAndEnd", `Gặp ${people[next].name} rồi hết tuần`, next) : ""}</div>
       </div>
-      <ul class="notices">${notices().slice(0, 6).map(noticeRow).join("")}</ul>
+      ${news.length ? `<div class="notices"><ul class="notices">${news.slice(0, 2).map(noticeRow).join("")}</ul>${news.length > 2 ? `<details class="more"><summary>Xem thêm ${news.length - 2} tin báo</summary><ul class="notices">${news.slice(2, 8).map(noticeRow).join("")}</ul></details>` : ""}</div>` : ""}
       <div class="grid">${grid}</div>
     </section>`,
-    ["23:10", "19:40", "14:20", "07:15"][g.slots]
+    { khuya: "23:10", toi: "19:40", chieu: "14:20", sang: "07:15" }[time]
   );
   Fun.maybeAd();
 }
@@ -290,6 +291,7 @@ function monthScreen() {
     ${wage ? `<li><span>Lương chị Vy trả</span><span class="plus">+${vnd(wage)}</span></li>` : ""}
     ${borrowed ? `<li><span>Mới vay ${g.newLoans.map((l) => people[l.person].name).join(", ")}</span><span class="plus">+${vnd(borrowed)}</span></li>` : ""}
     <li><span>Tiền phòng, ăn, đi lại</span><span>-${vnd(RULES.monthCost)}</span></li>
+    ${g.retake ? `<li><span>Học lại một môn vì cúp quá nhiều</span><span>-${vnd(g.retake)}</span></li>` : ""}
     ${g.prepaid ? `<li><span>Khoản đã đóng trước</span><span>+${vnd(g.prepaid)}</span></li>` : ""}
     ${debt ? `<li><span>Trả nợ ${g.loans.map((l) => people[l.person].name).join(", ")}</span><span>-${vnd(debt)}</span></li>` : ""}
     <li class="sum"><span>${short > 0 ? "Còn thiếu" : "Còn lại"}</span><span>${vnd(Math.abs(short))}</span></li></ul>`;
@@ -540,6 +542,7 @@ const markAsked = (d, what) => (run.game.cases[d.id].asked ??= []).push(what);
 const actions = {
   ...Fun.actions,
   ...Toys.actions,
+  ...Lessons.actions,
   title: titleScreen,
   home: homeScreen,
   wake: () => wake(),
@@ -900,8 +903,9 @@ const actions = {
   sleep() {
     const wait = waiting().length;
     if (wait) return toast(`Còn ${wait} người chờ bạn trả lời. Mở điện thoại đọc tin đã.`);
-    const left = shiftsLeft(run.game);
-    talk("", left ? `Những buổi còn trống bạn sẽ đi làm: ${left} ca, mỗi ca bốn tiếng.` : "Tuần này đã dùng hết buổi.", [["endWeek", "Ngủ thôi"], ["endTalk", "Khoan đã"]], "Giường của bạn");
+    const left = shiftsLeft(run.game), { classes } = run.game;
+    const plan = [classes && `đi học nốt ${classes} buổi (không có điểm cộng)`, left && `đi làm ${left} ca, mỗi ca bốn tiếng`].filter(Boolean);
+    talk("", plan.length ? `Tua tới cuối tuần, bạn sẽ ${plan.join(", rồi ")}.` : "Tuần này đã dùng hết buổi.", [["endWeek", plan.length ? "Tua luôn" : "Ngủ thôi"], ["endTalk", "Khoan đã"]], "Giường của bạn");
   },
 
   // Ca làm ở quán

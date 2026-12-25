@@ -39,7 +39,7 @@ const Fun = (() => {
   let saved; // danh hiệu của mọi ván trước, đọc từ máy khi cần lần đầu
   const won = () => (saved ??= store.get(SAVE_AS) ?? []);
   // Đếm tới mốc nào thì được danh hiệu nào
-  const GOALS = { te: { 1: "te_1", 5: "te_5" }, da: { 20: "da_20" }, cho: { 20: "vuot_cho_20" }, cua: { 3: "go_cua_het" }, vit: { 10: "vit_10" }, phasai: { 3: "pha_sai_3" }, matly: { 1: "dua_ly_khong_tien" }, nghioan: { 3: "nghi_oan_3" }, cakhia: { 3: "ca_khia_5" }, ban: { 7: "ban_7", 10: "ban_10" }, bien: { [HAI.signs.length]: "doc_het_bien" }, nguon: { 12: "bam_nguon_lien_tuc" }, xe: { 1: "xe_1" }, gau: { 1: "gau_1" }, an: { 8: "an_8" } };
+  const GOALS = { te: { 1: "te_1", 5: "te_5" }, da: { 20: "da_20" }, cho: { 20: "vuot_cho_20" }, cua: { 3: "go_cua_het" }, vit: { 10: "vit_10" }, phasai: { 3: "pha_sai_3" }, matly: { 1: "dua_ly_khong_tien" }, nghioan: { 3: "nghi_oan_3" }, cakhia: { 3: "ca_khia_5" }, ban: { 7: "ban_7", 10: "ban_10" }, bien: { [HAI.signs.length]: "doc_het_bien" }, nguon: { 12: "bam_nguon_lien_tuc" }, xe: { 1: "xe_1" }, gau: { 1: "gau_1" }, an: { 8: "an_8" }, hoc: { 1: "hoc_1", 20: "hoc_20" } };
 
   // quiet: chỉ ghi lại, không hiện lên (dùng lúc tổng kết)
   function award(when, quiet) {

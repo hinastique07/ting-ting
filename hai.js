@@ -294,6 +294,8 @@ const HAI = {
 
   // Danh hiệu, hiện lúc vừa đạt và ở trang Danh hiệu. when là mốc, mỗi mốc một danh hiệu.
   titles: [
+    { id: "hoc_1", name: "Có Mặt", text: "Đi học buổi đầu tiên. Thầy điểm danh, bạn dạ to nhất lớp.", when: "hoc_1" },
+    { id: "hoc_20", name: "Người Giữ Ghế", text: "Hai mươi buổi ngồi đúng một chỗ. Cái ghế bắt đầu in dấu.", when: "hoc_20" },
     { id: "te_1", name: "Nghiệm Thu Mặt Đường", text: "Kiểm tra mặt đường bằng nguyên cái lưng. Mặt đường đạt.", when: "te_1" },
     { id: "te_5", name: "Té Có Nghề", text: "Năm lần té, chưa lần nào rớt điện thoại. Người thì kệ người.", when: "te_5" },
     { id: "da_20", name: "Nỗi Sợ Của Đồ Nhựa", text: "Đá văng 20 món. Ghế trong hẻm bắt đầu đứng nép vô tường.", when: "da_20" },

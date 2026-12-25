@@ -156,38 +156,11 @@ function buildAlley(scene) {
       if (flower) leaves(M.hoaGiay, c[0], c[1] + s * 0.12, c[2], s * 1.06, s * 0.82, s * 1.06, Math.round(20 * s) + 6, 0.36);
     }
   }
-  // Xe máy: cắt từng mảnh theo dáng nhìn ngang rồi đùn dày ra
+  // Xe máy, hình dáng nặn bên vehicles.js
   // into: gom vào đâu. Xe chạy ngoài phố thì gom riêng từng chiếc, còn lại là xe đậu, có va chạm
   function motorbike(x, z, color, turn = 0, lean = 0.1, into = kit) {
     const at = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, turn, lean, "YXZ")).setPosition(x, 0, z);
-    const { add, cut } = into;
-    const paintJob = dye("gloss", color);
-    const put = (m, points, thick, bevel) => cut(m, points, thick, at.clone(), bevel);
-    for (const dz of [-0.61, 0.61]) {
-      add(M.than, new THREE.TorusGeometry(0.245, 0.05, 10, 28), at.clone().multiply(place(0, 0.295, dz, 0, PI / 2)));
-      add(M.inox, new THREE.TorusGeometry(0.205, 0.013, 6, 28), at.clone().multiply(place(0, 0.295, dz, 0, PI / 2)));
-      add(M.inox, new THREE.CylinderGeometry(0.05, 0.05, 0.13, 12), at.clone().multiply(place(0, 0.295, dz, 0, 0, PI / 2)));
-      for (let i = 0; i < 5; i++) add(M.inox, new THREE.BoxGeometry(0.012, 0.4, 0.014), at.clone().multiply(place(0, 0.295, dz, (i * PI) / 5)));
-      const [c0, c1] = dz > 0 ? [0.35, 2.4] : [0.7, 2.3];
-      add(dz > 0 ? paintJob : M.than, new THREE.TorusGeometry(0.315, 0.034, 6, 14, c1 - 0.4).applyMatrix4(place(0, 0, 0, 0, 0, c0)), at.clone().multiply(place(0, 0.295, dz, 0, -PI / 2)));
-    }
-    put(paintJob, [[0.3, 0.32], [0.39, 0.32], [0.5, 0.93], [0.41, 0.97]], 0.36, 0.03);
-    put(paintJob, [[0.44, 0.88], [0.56, 0.98], [0.52, 1.09], [0.36, 1.07], [0.38, 0.92]], 0.2, 0.04);
-    put(M.than, [[0.32, 0.28], [0.34, 0.4], [-0.08, 0.46], [-0.34, 0.33], [-0.3, 0.24]], 0.2, 0.03);
-    put(paintJob, [[0.12, 0.42], [-0.02, 0.68], [-0.34, 0.74], [-0.86, 0.83], [-0.8, 0.66], [-0.36, 0.42]], 0.22, 0.035);
-    put(M.than, [[-0.0, 0.7], [0.02, 0.77], [-0.3, 0.79], [-0.44, 0.84], [-0.76, 0.885], [-0.78, 0.82]], 0.25, 0.03);
-    put(M.do, [[-0.86, 0.72], [-0.92, 0.76], [-0.89, 0.83], [-0.82, 0.82]], 0.13, 0.015);
-    const local = (m, g, ...p) => add(m, g, at.clone().multiply(place(...p)));
-    local(M.trang, new THREE.SphereGeometry(0.075, 14, 10).scale(1.25, 1, 0.6), 0, 1.0, 0.565);
-    local(M.inox, new THREE.CylinderGeometry(0.013, 0.013, 0.62, 8), 0, 1.09, 0.4, 0, 0, PI / 2);
-    for (const s of [-1, 1]) {
-      local(M.than, new THREE.CylinderGeometry(0.021, 0.021, 0.12, 8), s * 0.31, 1.09, 0.4, 0, 0, PI / 2);
-      local(M.sat, new THREE.CylinderGeometry(0.006, 0.006, 0.17, 6), s * 0.2, 1.17, 0.39, 0, 0, -s * 0.3);
-      local(M.inox, new THREE.SphereGeometry(0.052, 12, 8).scale(1, 0.72, 0.25), s * 0.235, 1.25, 0.39);
-      local(M.inox, new THREE.CylinderGeometry(0.017, 0.017, 0.62, 8), s * 0.075, 0.57, 0.53, -0.27);
-    }
-    local(M.inox, new THREE.CylinderGeometry(0.04, 0.034, 0.6, 12), 0.13, 0.32, -0.5, PI / 2 - 0.14);
-    local(M.trang, new THREE.BoxGeometry(0.17, 0.13, 0.008), 0, 0.6, -0.9, 0.3);
+    Vehicles.bike(into, at, color);
     if (into !== kit) return;
     const c = Math.abs(Math.cos(turn)), s = Math.abs(Math.sin(turn));
     wall(x, 0, z, 0.5 * c + 1.6 * s, 1.1, 1.6 * c + 0.5 * s);

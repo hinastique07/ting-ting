@@ -491,11 +491,12 @@ function makeHouses(kit, sign, { plant, glow }) {
     F.add({ base: farBase, color: "#ffffff" }, g, u, y, d);
   }
   // F: khung mặt tiền, gốc ở giữa chân tường. k: số riêng của căn nhà, món nào không chỉ rõ thì lấy theo số này.
-  function house(F, w, floors, mat, { depth = 6, k = 0, near = true, ground = GROUNDS[k % 5], win = WINS[(k * 3) % 8], win2, roof = ROOFS[(k * 5) % 7], awn = AWNS[(k * 2) % 5], leaf = LEAVES[k % 4], base = BANDS[(k * 2) % 5], trim, inside, name, at = 3.46, kind, side, inset = 0 } = {}) {
-    const top = floors * 3.1 + 0.3, open = ground === "mo";
+  function house(F, w, floors, mat, { depth = 6, k = 0, near = true, ground = GROUNDS[k % 5], win = WINS[(k * 3) % 8], win2, roof = ROOFS[(k * 5) % 7], awn = AWNS[(k * 2) % 5], leaf = LEAVES[k % 4], base = BANDS[(k * 2) % 5], trim, inside, name, at = 3.46, kind, side, inset = 0, room } = {}) {
+    const top = floors * 3.1 + 0.3, open = ground === "mo" || !!room;
     F.box(mat, 0, open ? G : 0, -depth / 2, w, top - (open ? G : 0), depth);
-    F.wall(0, 0, -depth / 2, w, top, depth);
-    if (open) {
+    if (room) room(F, w, depth, k, mat, trim);
+    else F.wall(0, 0, -depth / 2, w, top, depth);
+    if (open && !room) {
       for (const s of [-1, 1]) F.box(mat, s * (w / 2 - 0.125), 0, -1, 0.25, G, 2);
       if (depth > 2.1) F.box(mat, 0, 0, -1 - depth / 2, w, G, depth - 2);
     }
@@ -533,7 +534,7 @@ function makeHouses(kit, sign, { plant, glow }) {
     }
     if (!open) F.box(base, 0, 0, 0.018, w, ground === "nha" ? 0.95 : 0.5, 0.05);
     if (k % 3 === 0) for (const s of [-1, 1]) F.box(base, s * (w / 2 - 0.14), 0, 0.03, 0.28, G, 0.08);
-    GROUND[ground](F, w, k, trim, inside);
+    if (!room) GROUND[ground](F, w, k, trim, inside);
     AWN[awn](F, w, k);
     F.box(M.trangVoi, 0, 3.02, 0.06, w, 0.14, 0.16);
     if (k % 2) F.box(M.trangVoi, 0, top - 0.24, 0.14, w + 0.04, 0.14, 0.34);

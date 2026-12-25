@@ -144,7 +144,8 @@ const CONTENT = {
     ["Hội sinh viên xa nhà", "Gọi về nhà chưa mọi người? Mình vừa gọi, mẹ mình khóc."],
   ],
   portal: [
-    ["Lịch học", "Học kỳ này học từ thứ hai tới thứ năm, nghỉ chiều thứ sáu."],
+    ["Lịch học", "Mỗi tuần ba buổi ở phòng A1, tầng trệt, bên trái cổng. Một tháng vắng quá hai buổi là phải học lại, đóng 900 nghìn."],
+    ["Học bổng chuyên cần", "Cả tháng không vắng buổi nào và có từ bốn điểm cộng trở lên thì được 300 nghìn."],
     ["Học phí", "Bạn đã hoàn thành học phí học kỳ này."],
     ["Nhắc nhở", "Nhà trường không thu tiền qua tài khoản cá nhân ngoài các khoản lớp trưởng gom có danh sách."],
   ],
@@ -223,7 +224,7 @@ const CONTENT = {
 
   // Chuyện trong xóm: nói chơi, đồ vật để xem, ca làm ở quán
   xom: {
-    names: { bac: "Bác chủ trọ", co: "Cô bánh mì", school: "Phòng đào tạo", khach: "Anh Phúc", khach2: "Bạn Hòa", khach3: "Anh Lâm", khach4: "Chị Trúc", me: "Mẹ", habibo: "Habibo", sau: "Bà Sáu áo quần", mai: "Chị Mai hoa", tu: "Dì Tư chè", hung: "Anh Hưng bánh tráng", chay: "Anh Dũng chạy bộ" },
+    names: { bac: "Bác chủ trọ", co: "Cô bánh mì", school: "Phòng đào tạo", khach: "Anh Phúc", khach2: "Bạn Hòa", khach3: "Anh Lâm", khach4: "Chị Trúc", me: "Mẹ", habibo: "Habibo", sau: "Bà Sáu áo quần", mai: "Chị Mai hoa", tu: "Dì Tư chè", hung: "Anh Hưng bánh tráng", chay: "Anh Dũng chạy bộ", thay: "Thầy Nghĩa", ti: "Anh Tí làm tóc", disau: "Dì Sáu hủ tiếu", miu: "Bạn Miu trà sữa", nga: "Chị Nga bánh ngọt", ongsach: "Ông Bảy bán sách", ba: "Chú Ba tạp hóa" },
     // Đứng ở đâu, dùng cho dòng chỉ việc trên màn hình
     where: { khang: "trong phòng trọ", vy: "ở quán cà phê", quan: "ở trường bên kia đường", linh: "ở bàn trà đá", bac: "trước nhà trọ" },
 
