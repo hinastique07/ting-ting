@@ -205,6 +205,7 @@ function homeScreen() {
         <h1 tabindex="-1">${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</h1>
         <p class="money">${vnd(g.money)}</p>
         ${slotsBar(true)}
+        ${slotsNote()}
         ${wait ? button("messages", `${wait} người đang chờ bạn trả lời`, "", "main") : button("endWeek", "Kết thúc tuần", "", "main")}
         ${next ? button("meetAndEnd", `Gặp ${people[next].name} rồi kết thúc tuần`, next) : ""}
       </div>
@@ -320,7 +321,7 @@ function afterMonth() {
 
 // ---------- Cao trào ----------
 
-const skipButton = () => button("skip", "Bỏ qua đoạn này, không mất tiền", "", "skip");
+const skipButton = () => button("skip", "Bỏ qua, không mất tiền", "", "skip");
 
 function ringClimax() {
   run.scene = true;
@@ -339,7 +340,8 @@ function ringClimax() {
   }
   const g = run.game;
   const when = g.mode === "long" ? `${weekName(g)}, 8 giờ tối` : "Tám tháng sau, 8 giờ tối";
-  callScreen("", when, `<p>Bạn đang có ${vnd(g.money)} trong tài khoản.</p>${button("scene", "Nghe máy", 0, "main")}${skipButton()}`);
+  const saved = g.mode === "long" ? "" : `Tám tháng qua bạn để dành thêm ${vnd(SAVED_LATER)}. `;
+  callScreen("", when, `<p>${saved}Bạn đang có ${vnd(g.money)} trong tài khoản.</p><div class="acts">${button("scene", "Nghe máy", 0, "main")}</div>`);
   clockEl.textContent = "20:00";
 }
 
@@ -388,14 +390,15 @@ function sceneScreen(step) {
   const tookTrial = run.seen.some((d) => !d.real && g.cases[d.id].accepted);
   const next = button("scene", "Nghe tiếp", step + 1, "main");
   const clock = `<p class="order" id="deadline">${deadlineText()}</p>`;
-  const knock = step === 2 && !g.gone.includes("khang") ? `<p class="hint">${scene.knock}</p>${button("openDoor", "Mở cửa", "", "main")}` : "";
+  const canOpen = !g.gone.includes("khang"); // Khang còn chơi với bạn thì mới tới gõ cửa
+  const acts = (html) => `<div class="acts">${html}</div>`;
   const body = [
-    `<p class="say">${scene.intro}</p><p class="say">${openingLine()}</p>${tookTrial ? `<p class="say">${scene.trialMoney}</p>` : ""}${next}`,
-    `${crowd(g.gone, true)}<p class="say">${scene.secret}</p><p class="say">${needleLine()}</p>${clock}${next}`,
-    `${crowd(PEOPLE_IDS)}<p class="say">${scene.isolate}</p>${knock}${clock}${button("", "Gọi mẹ", "", "", true)}${next}`,
-    `<p class="say">${scene.demand}</p>${clock}${button("transfer", `Chuyển ${vnd(g.money)}`, "", "danger")}`,
+    `<p class="say">${scene.intro}</p><p class="say">${openingLine()}</p>${tookTrial ? `<p class="say">${scene.trialMoney}</p>` : ""}${acts(next)}`,
+    `${crowd(g.gone, true)}<p class="say">${scene.secret}</p><p class="say">${needleLine()}</p>${clock}${acts(next)}`,
+    `${crowd(PEOPLE_IDS)}<p class="say">${scene.isolate}</p>${canOpen ? `<p class="hint">${scene.knock}</p>` : ""}${clock}${acts(`<div class="two">${button("", "Gọi mẹ", "", canOpen ? "" : "wide", true)}${canOpen ? button("openDoor", "Mở cửa", "", "main") : ""}</div>${next}`)}`,
+    `<p class="say">${scene.demand}</p>${clock}${acts(button("transfer", `Chuyển ${vnd(g.money)}`, "", "danger"))}`,
   ][step];
-  callScreen("", "Cuộc gọi đang diễn ra", body + skipButton());
+  callScreen("", "Cuộc gọi đang diễn ra", body);
   clockEl.textContent = step === 3 ? "21:00" : "20:00";
   if (step === 3 && !hasCalled && whoCalls(g)) callTimer = setTimeout(incomingCall, 6000);
 }
@@ -412,7 +415,7 @@ function incomingCall() {
     who,
     `9 giờ tối, có cuộc gọi chen vào${who === "me" ? "" : `. Mẹ đã lâu không gọi, tối nay là ${people[who].name}`}`,
     `<p class="say">${call.ask}</p><p class="order">Đầu dây kia ra lệnh: "${scene.order}"</p>
-     ${button("truth", call.truth, "", "main")}${button("lie", call.lie, "", "main")}${skipButton()}`
+     <div class="acts">${button("truth", call.truth, "", "main")}${button("lie", call.lie, "", "main")}</div>`
   );
   clockEl.textContent = "21:00";
 }
@@ -488,10 +491,12 @@ function endPage(kind) {
   );
 }
 
+// Gọi hỏi, gặp, xin bằng chứng, xin nghe máy, hỏi lại chuyện cũ: cái nào cũng là kiểm tra lại
+const timesChecked = (c) => c.checked.length + (c.proofAsked ? 1 : 0) + (c.asked ?? []).filter((what) => what === "call" || what.startsWith("cu")).length;
 function dossier() {
   const g = run.game;
   const traps = [...new Set(g.traps)];
-  const calls = run.seen.reduce((n, d) => n + g.cases[d.id].checked.length, 0);
+  const calls = run.seen.reduce((n, d) => n + timesChecked(g.cases[d.id]), g.secretsUsed.length);
   const lines = [
     ...(traps.length ? traps.map((t) => file.trap[t]) : [file.noTrap]),
     calls ? `Có kiểm tra lại ${calls} lần. Loại này phiền.` : "Chưa kiểm tra lại lần nào.",
@@ -503,6 +508,7 @@ function dossier() {
 
 function fileScreen() {
   const g = run.game;
+  if (g.mode === "quick") Fun.judge("quick");
   const long = g.mode === "long";
   const judged = run.seen.filter((d) => g.cases[d.id].outcome).map((d) => ({ d, right: (g.cases[d.id].outcome === "helped") === d.real }));
   const shown = long ? judged.filter((x) => !x.right) : judged;
@@ -515,6 +521,7 @@ function fileScreen() {
       ${run.ending ? `<h2>Vì sao hắn mở đầu cuộc gọi như vậy?</h2><p>${file.why[g.lastTrap ?? "none"]}</p>` : ""}
       <h2>${long ? `Bạn quyết định đúng ${judged.length - shown.length} trên ${judged.length} vụ` : "Xem lại từng vụ"}</h2>
       ${review ? `<ul class="results">${review}</ul>` : "<p>Không có vụ nào sai.</p>"}
+      ${long ? "" : Fun.gotAwards()}
       <p class="last-line">${file.last}</p>
       ${long ? `<p class="small">Mã ván: ${g.seed}</p>` : button("startLong", "Chơi trọn 9 tháng", "", "main")}
       ${button("title", "Về trang đầu", "", long ? "main" : "")}</section>`
@@ -676,7 +683,7 @@ const actions = {
     callScreen("me", "Đang nói chuyện", `<p class="say">${dayOne.hello}</p>${dayOne.answers.map((a, i) => button("talkMom", a.say, i)).join("")}`);
   },
   talkMom(i) {
-    callScreen("me", "Đang nói chuyện", `<p class="say">${dayOne.answers[i].reply}</p><p class="say">${dayOne.bye}</p><p class="hint hold-hint">Giữ nút nguồn màu vàng bên phải điện thoại trong một giây.</p>`);
+    callScreen("me", "Đang nói chuyện", `<p class="say">${dayOne.answers[i].reply}</p><p class="say">${dayOne.bye}</p>${holdHint()}`);
     onPowerOff = () => blackScreen(run.game.mode === "long" ? "dayTwo" : "begin", "Sáng hôm sau");
   },
   dayTwo() {
@@ -949,12 +956,16 @@ const actions = {
   },
   quickSummary() {
     const g = run.game;
-    const { wage } = endWeek(g);
+    const before = g.money;
+    const { shifts, wage, repaid } = endWeek(g);
     if (wage) tingTing();
+    const row = (name, amount, sign = "") => `<li><span>${name}</span><span class="${sign && "plus"}">${sign}${vnd(amount)}</span></li>`;
+    const money = `<ul class="rows">${row("Trong ví trước đó", before)}${repaid.map((o) => row(`${people[o.person].name} trả lại`, o.amount, "+")).join("")}
+      ${wage ? row(`Lương chị Vy trả${shifts ? `, cuối tuần làm ${shifts} ca` : ""}`, wage, "+") : ""}<li class="sum"><span>Còn trong ví</span><span>${vnd(g.money)}</span></li></ul>`;
     const results = run.seen
       .map((d) => `<li class="story">${avatar(threadOf(d))}<b>${d.unknown ? "Dì Thảo" : people[d.from].name}</b><p>${d.news[g.cases[d.id].outcome === "helped" ? 0 : 1]}</p>${g.cases[d.id].warned ? `<p class="good">Bạn đã báo tin kịp lúc.</p>` : ""}</li>`)
       .join("");
-    show(`<section class="page"><h1 tabindex="-1">Cuối tuần</h1><ul class="results">${results}</ul><p>Lương ${vnd(wage)}, trong ví còn <b>${vnd(g.money)}</b></p>${button("eightMonths", "Tám tháng sau", "", "main")}</section>`, "20:15");
+    show(`<section class="page"><h1 tabindex="-1">Cuối tuần</h1><ul class="results">${results}</ul>${money}${button("eightMonths", "Tám tháng sau", "", "main")}</section>`, "20:15");
   },
   eightMonths() {
     move(run.game, SAVED_LATER, "Để dành trong tám tháng");
@@ -981,7 +992,7 @@ const actions = {
   },
   truth() {
     const who = whoCalls(run.game);
-    callScreen(who, "Đang nói chuyện", `<p class="say">${scene.calls[who].rescue}</p>${skipButton()}`);
+    callScreen(who, "Đang nói chuyện", `<p class="say">${scene.calls[who].rescue}</p>${holdHint()}`);
     onPowerOff = () => endScene("truth");
   },
   lie: () => sceneScreen(3),
@@ -999,10 +1010,10 @@ const actions = {
       World.walkTo("khang", -3.6, 21).then(() => run?.scene && World.face("khang"));
     }
     const { note, ask, truth, lie } = scene.door;
-    callScreen("khang", note, `<p class="say">${ask}</p>${button("doorTruth", truth, "", "main")}${button("lie", lie)}${skipButton()}`);
+    callScreen("khang", note, `<p class="say">${ask}</p><div class="acts">${button("doorTruth", truth, "", "main")}${button("lie", lie)}</div>`);
   },
   doorTruth() {
-    callScreen("khang", scene.door.note, `<p class="say">${scene.door.rescue}</p>${skipButton()}`);
+    callScreen("khang", scene.door.note, `<p class="say">${scene.door.rescue}</p>${holdHint()}`);
     onPowerOff = () => endScene("door");
   },
   skip: () => endScene("skipped"),

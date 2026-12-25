@@ -46,15 +46,26 @@ const PARTS = [
 function slotsBar(captions = false) {
   const g = run.game;
   const used = RULES.slotsPerWeek - g.slots;
-  const shifts = shiftsLeft(g);
   const items = PARTS.map((d, i) => {
-    const caption = i < used ? "Đã dùng" : i < used + shifts ? "Đi làm" : "Nghỉ";
+    const caption = i < used ? "Đã dùng" : "Trống";
     return `<li class="${i < used ? "used" : i === used ? "now" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${captions ? caption : ""}</li>`;
   });
   return `<ul class="slots" aria-label="${slotsText()}">${items.join("")}</ul>`;
 }
 
+// Nói rõ buổi trống để làm gì, và cuối tuần còn dư thì sao
+function slotsNote() {
+  const shifts = shiftsLeft(run.game);
+  if (!run.game.slots) return `<p class="small">Tuần này đã dùng hết buổi.</p>`;
+  return `<p class="small">Buổi trống để đi hỏi cho rõ. Cuối tuần còn dư thì ${shifts ? `đi làm ${shifts} ca` : "nghỉ ở nhà"}.</p>`;
+}
+
 const vnd = (n) => n.toLocaleString("vi-VN") + "đ";
+// Số tiền này đáng mấy ca đứng quầy
+function inShifts(amount) {
+  const n = amount / RULES.shiftPay, whole = Math.floor(n);
+  return n < 1 ? "chưa tới 1 ca làm 4 tiếng" : `${n > whole ? "hơn " : "đúng "}${whole} ca làm, mỗi ca 4 tiếng`;
+}
 const button = (act, label, arg = "", cls = "", off = false) =>
   `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}" ${off ? "disabled" : ""}>${label}</button>`;
 // Ảnh đại diện: người quen thì có mặt, nơi khác thì lấy chữ cái đầu
@@ -228,6 +239,8 @@ function threadApp(key, stay = false) {
     if (warnable && !desk.refusing) panel += button("warn", `Báo tin cho ${people[warnable.person].name}, mất một buổi`, warnable.id, "wide");
   }
 
+  // Nằm trong khung tin chứ không nằm trong khung nút, để màn thấp không bị đẩy mất nút
+  const cost = d && desk.find === null && !(d.trial && !g.cases[d.id].accepted) ? `<p class="cost">${vnd(d.ask)} bằng ${inShifts(d.ask)}</p>` : "";
   const role = people[key]?.role ?? (key === "nhom" ? "Nhóm của xóm, bác chủ trọ gõ chữ hoa" : "Số lạ, chưa từng nhắn cho bạn");
   show(
     `<section class="app chat">
@@ -236,7 +249,7 @@ function threadApp(key, stay = false) {
         <button class="round" data-act="find" data-arg="${desk.find === null ? " " : ""}" aria-label="Tìm trong tin cũ" aria-pressed="${desk.find !== null}">${icon("search")}</button>
         ${people[key] ? `<button class="round" data-act="person" data-arg="${key}" aria-label="Xem danh bạ">${icon("contacts")}</button>` : ""}
       </div>
-      <div class="log" role="log">${logHtml(key)}</div>
+      <div class="log" role="log">${logHtml(key)}${cost}</div>
       <div class="panel">${panel}</div>
     </section>`
   );
@@ -282,9 +295,10 @@ function chooseTopic(who) {
   app(people[who]?.name ?? places[who].name, `<p>Bạn muốn hỏi về chuyện nào?</p>${list}`, { back: "phone", cls: "dialer" });
 }
 
+const holdHint = () => `<p class="hint hold-hint">Giữ nút nguồn màu vàng bên phải điện thoại trong một giây.</p>`;
 function callScreen(id, note, body, name = people[id]?.name ?? places[id]?.name ?? "Số không lưu") {
   show(
-    `<section class="call"><div class="face ${id ? "" : "stranger"}">${avatar(id)}</div>
+    `<section class="call">${run?.scene ? skipButton() : ""}<div class="face ${id ? "" : "stranger"}">${avatar(id)}</div>
       <div class="below"><h1 tabindex="-1">${name}</h1><p class="note">${note}</p>
       <div class="talk">${body}</div></div></section>`
   );
@@ -305,7 +319,7 @@ function bankApp() {
   const book = g.wages ? `<p class="payday"><span>Tiền công chị Vy đang ghi sổ<br><span class="small">${g.mode === "long" ? "Lãnh vào cuối tháng" : "Lãnh vào cuối tuần"}</span></span><b>${vnd(g.wages)}</b></p>` : "";
   const back = g.owed.length ? `<p class="small">Đang chờ người quen trả lại ${vnd(total(g.owed))}.</p>` : "";
   const list = g.tx
-    .map((t) => `<li><span>${t.note}<br><span class="small">Tuần ${t.week}</span></span><span class="${t.amount > 0 ? "plus" : ""}">${t.amount > 0 ? "+" : ""}${vnd(t.amount)}</span></li>`)
+    .map((t) => `<li><span>${t.who ? `${people[t.who].name} trả lại tiền` : t.note}<br><span class="small">Tuần ${t.week}</span></span><span class="${t.amount > 0 ? "plus" : ""}">${t.amount > 0 ? "+" : ""}${vnd(t.amount)}</span></li>`)
     .join("");
   app("Ngân hàng", `<div class="balance"><p>Số dư</p><p class="big">${vnd(g.money)}</p></div>${book}${bill}${back}
     <h2>Giao dịch</h2>${list ? `<ul class="rows tx">${list}</ul>` : `<p class="empty">Chưa có giao dịch nào.</p>`}`, { cls: "bank" });
@@ -318,7 +332,7 @@ function transferApp(d) {
   const half = d.ask / 2, canHalve = !d.billed && !d.trial && g.money >= half; // lệ phí với tiền cọc thì không ai nhận một nửa
   app(
     "Chuyển tiền",
-    `<div class="slip"><p>Số tiền chuyển</p><p class="big">${vnd(amount)}</p>
+    `<div class="slip"><p>Số tiền chuyển</p><p class="big">${vnd(amount)}</p>${amount ? `<p class="small">Bằng ${inShifts(amount)}</p>` : ""}
        <ul class="rows"><li><span>Người nhận</span><b>${d.receiver}</b></li><li><span>Theo lời nhờ của</span><span>${threadName(threadOf(d))}</span></li>
        <li><span>Số dư hiện có</span><span>${vnd(g.money)}</span></li><li class="sum"><span>Còn lại sau khi chuyển</span><span>${vnd(g.money - amount)}</span></li></ul></div>
      ${amount < d.ask ? `<p>Ví không đủ ${vnd(d.ask)}${amount ? ", bấm xác nhận là chuyển hết số đang có" : ""}.${early ? ` Tiền công chưa lãnh còn ${vnd(g.wages)}.` : ""}</p>` : ""}

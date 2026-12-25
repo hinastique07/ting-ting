@@ -299,6 +299,17 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
   assert.equal(r.endWeek(s).wage, 602500);
 }
 
+// Tiền ai trả lại thì sổ phải ghi đúng người đó, để cuối tuần còn nói cho người chơi biết
+{
+  const s = r.newQuickGame(1);
+  const before = s.money;
+  s.owed.push({ person: "me", amount: 1000000, back: s.week });
+  const { wage, repaid } = r.endWeek(s);
+  assert.equal(repaid.length, 1);
+  assert.equal(s.money, before + wage + 1000000);
+  assert.ok(s.tx.some((t) => t.who === "me" && t.amount === 1000000));
+}
+
 // Người trong hẻm có ít nhất 8 câu nói chơi
 for (const [who, lines] of Object.entries(content.xom.chat)) {
   if (who !== "school") assert.ok(Object.values(lines).flat().length >= 8, who);

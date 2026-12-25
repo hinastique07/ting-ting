@@ -20,7 +20,7 @@ Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn ngh
 - Hơn 20 người trong xóm, mỗi người một gương mặt, một giọng nói. Ra phố mua được đồ ăn, và mua nón lá, kính mát, khăn đỏ cho Abi.
 - Đồ vật chơi được: võng, máy gắp thú, cho cá ăn, trống trường, sạp báo, tủ sách.
 - Thân thiện với trẻ em: băng qua đường ngoài vạch trắng thì có thể bị xe quệt, nhưng chỉ té kiểu hoạt hình, thấy sao bay rồi được nhắc nhìn hai bên.
-- Tám app trong điện thoại, chuông tự hát "à lố" (đổi được sang bài trong máy bạn), 36 tấm biển dán trong hẻm, 26 danh hiệu, một khung thành bằng gạch, một chiếc xe buýt đi lạc và một con chó tên Abi hay tha dép. Huýt sáo là nó chạy tới, đưa tay vuốt chỗ nào nó phản ứng chỗ đó. Thân rồi thì nó làm sáu trò, nhặt bóng, đi theo bạn và đánh hơi ra chỗ lạ trong hẻm.
+- Tám app trong điện thoại, chuông tự hát "à lố" (đổi được sang bài trong máy bạn), 36 tấm biển dán trong hẻm, 27 danh hiệu, một khung thành bằng gạch, một chiếc xe buýt đi lạc và một con chó tên Abi hay tha dép. Huýt sáo là nó chạy tới, đưa tay vuốt chỗ nào nó phản ứng chỗ đó. Thân rồi thì nó làm sáu trò, nhặt bóng, đi theo bạn và đánh hơi ra chỗ lạ trong hẻm.
 - Cuối game, bạn đọc hồ sơ hắn viết về bạn và xem lại những quyết định sai.
 
 Game có cảnh giả danh công an và ép chuyển tiền. Đoạn đó có nút bỏ qua.
@@ -89,6 +89,7 @@ HTML, CSS và JavaScript thuần, không cần bước build. Phần 3D dùng th
 | | `lens.js` | Hiệu ứng ống kính: bóng góc, quầng sáng, màu phim |
 | Âm thanh | `sound.js` | Tiếng ting, mưa, tiếng xóm, nhạc đàn, giọng nói líu lo |
 | Cài đặt | `manifest.webmanifest`, `sw.js` | Cài như app và chơi khi mất mạng |
+| | `hem.jpg` | Ảnh con hẻm chụp từ chính game, làm nền cho máy không chạy được 3D |
 
 ## Nguồn và ghi chú
 

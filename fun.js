@@ -449,15 +449,20 @@ const Fun = (() => {
       khang: g.points?.khang >= 80, quan: g.points?.quan >= 80, dongdu: g.mode === "long" && !g.gone.length, dep: true,
     };
     const lines = Object.keys(fits).filter((id) => fits[id]).map((id) => HAI.endings.find((x) => x.id === id).text.replaceAll("{n}", fits[id])).filter((t) => !early() || !/năm/.test(t));
-    const got = run.awards.map((when) => HAI.titles.find((t) => t.when === when)).filter(Boolean);
     return `${lines.length ? `<h2>Xóm trọ tổng kết về bạn</h2><ul class="rows plain">${[...lines.slice(0, -1).slice(0, 4), lines.at(-1)].map((t) => `<li>${t}</li>`).join("")}</ul>` : ""}
-      ${got.length ? `<h2>Danh hiệu trong ván này</h2><ul class="awards">${got.map((t) => `<li class="got"><b>${t.name}</b>${t.text}</li>`).join("")}</ul>` : ""}`;
+      ${gotAwards()}`;
+  }
+  function gotAwards() {
+    const got = run.awards.map((when) => HAI.titles.find((t) => t.when === when)).filter(Boolean);
+    return got.length ? `<h2>Danh hiệu trong ván này</h2><ul class="awards">${got.map((t) => `<li class="got"><b>${t.name}</b>${t.text}</li>`).join("")}</ul>` : "";
   }
   // Chấm danh hiệu theo cả ván, gọi khi tới kết cục
   function judge(kind) {
     const g = run.game;
     const falls = run.seen.filter((d) => !d.real && g.cases[d.id].paid).length;
     if (falls >= 3) award("bi_lua_3", true);
+    const judged = run.seen.filter((d) => g.cases[d.id].outcome);
+    if (kind === "quick" && judged.length && judged.every((d) => (g.cases[d.id].outcome === "helped") === d.real)) award("dung_ca_ba", true);
     if (!falls && !early() && run.ending !== "lost" && g.mode === "long") award("khong_bi_lua", true);
     if (g.secretsUsed.includes("me")) award("xac_minh_ca_me", true);
     if (kind === "broke" || !g.money) award("het_tien", true);
@@ -466,7 +471,7 @@ const Fun = (() => {
   }
 
   return {
-    actions, setUp, murmur, count, award, gag, bye, met, canTroll, trollNow, trollPanel, weekly, maybeAd, summary, judge,
+    actions, setUp, murmur, count, award, gag, bye, met, canTroll, trollNow, trollPanel, weekly, maybeAd, summary, gotAwards, judge,
     hush: () => (murmurEl.hidden = true),
     loading: () => any(HAI.loading),
     momExtra: () => HAI.mom[(run.game.week + run.game.seed) % HAI.mom.length],

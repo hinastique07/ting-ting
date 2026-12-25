@@ -168,9 +168,9 @@ function isWaiting(s, d) {
 
 // ---------- Tiền và điểm ----------
 
-function move(s, amount, note) {
+function move(s, amount, note, who) {
   s.money += amount;
-  s.tx.unshift({ week: s.week, amount, note });
+  s.tx.unshift({ week: s.week, amount, note, who });
   s.tx.length = Math.min(s.tx.length, 40);
 }
 
@@ -434,7 +434,7 @@ function endWeek(s) {
   s.wages += shifts * RULES.shiftPay;
   const isBack = (o) => s.mode === "quick" || o.week <= s.week;
   const repaid = s.owed.filter(isBack);
-  for (const o of repaid) move(s, o.amount, "Được trả lại tiền");
+  for (const o of repaid) move(s, o.amount, "Được trả lại tiền", o.person);
   s.owed = s.owed.filter((o) => !isBack(o));
   s.worked += shifts;
   s.week += 1;

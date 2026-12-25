@@ -304,6 +304,7 @@ const HAI = {
     { id: "pha_sai_3", name: "Nhà Phát Minh Đồ Uống", text: "Pha sai ba ly. Chị Vy đổ hai ly. Ly còn lại chị đang hỏi công thức.", when: "pha_sai_3" },
     { id: "dua_ly_khong_tien", name: "Mạnh Thường Quân Cà Phê", text: "Đưa ly khi loa chưa kêu. Khách rất cảm động. Chị Vy thì không.", when: "dua_ly_khong_tien" },
     { id: "bi_lua_3", name: "Lì Hơn Kẻ Gian", text: "Bị gạt ba lần, ba lần vẫn dậy đi học. Tụi nó làm gì có nghị lực đó.", when: "bi_lua_3" },
+    { id: "dung_ca_ba", name: "Ba Vụ Trúng Ba", text: "Một tuần ba người nhắn, đoán trúng cả ba. Kẻ gian xin nghỉ một buổi để học lại.", when: "dung_ca_ba" },
     { id: "khong_bi_lua", name: "Kẻ Phá Doanh Số", text: "Không dính vụ nào. Có một tên lừa đảo vì bạn mà mất thưởng Tết.", when: "khong_bi_lua" },
     { id: "nghi_oan_3", name: "Phó Phòng 03", text: "Nghi oan ba người tốt. Phòng 03 thấy hợp tính, mời bạn về làm phó.", when: "nghi_oan_3" },
     { id: "xac_minh_ca_me", name: "Con Ai Mà Kỹ Dữ", text: "Xác minh luôn cả mẹ. Mẹ giận năm giây, rồi khoe hàng xóm năm ngày.", when: "xac_minh_ca_me" },
