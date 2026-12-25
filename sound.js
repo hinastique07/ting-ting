@@ -512,22 +512,73 @@ const Sound = (() => {
 
   // ---------- Giọng nói ----------
 
-  // Nói líu lo: mỗi chữ cái kêu một tiếng rất ngắn, cao và nhanh. Độ cao là của từng người, lên hay xuống thì theo dấu của chữ.
+  // Giọng kiểu thú nói: mỗi nhịp là một âm tiết thật cắt thật ngắn, đọc đều như máy may, rồi tua nhanh cho cao và tròn.
+  // Không thu ai hết. Từng âm tiết được nặn ra từ hai thứ như người thật: dây thanh rung, và khoang miệng đổi dáng.
   const VOICES = { linh: 262, vy: 236, me: 214, di: 222, co: 204, khang: 142, quan: 158, bac: 108, school: 186, khach: 134, khach2: 192, khach3: 122, khach4: 244, habibo: 136, sau: 184, mai: 252, tu: 198, hung: 150, chay: 162 };
   // Dấu: [cao độ lúc đầu, lúc cuối]
-  const TONES = { "\u0301": [1, 1.3], "\u0300": [0.92, 0.78], "\u0309": [0.94, 0.84], "\u0303": [0.95, 1.24], "\u0323": [0.9, 0.7] };
-  // Miệng mở kiểu nào thì vang ở ba khúc nào [hz]. ă, â, ê, ô, ơ, ư đọc khác a, e, o, u nên có hàng riêng
-  const MOUTHS = { a: [850, 1350, 2700], "ă": [780, 1500, 2700], "â": [600, 1300, 2600], e: [620, 1900, 2700], "ê": [430, 2200, 2900], i: [310, 2450, 3200], o: [560, 950, 2600], "ô": [430, 850, 2500], "ơ": [500, 1350, 2500], u: [340, 760, 2400], "ư": [350, 1450, 2500], m: [260, 1050, 2200], l: [380, 1250, 2600] };
+  const TONES = { "\u0301": [1, 1.2], "\u0300": [0.94, 0.84], "\u0309": [0.95, 0.88], "\u0303": [0.96, 1.16], "\u0323": [0.92, 0.8] };
+  // Miệng mở kiểu nào thì vang ở ba khúc nào [hz]
+  const VOWELS = { a: [850, 1350, 2700], "ă": [780, 1500, 2700], "â": [600, 1300, 2600], e: [620, 1900, 2700], "ê": [430, 2200, 2900], i: [310, 2450, 3200], o: [560, 950, 2600], "ô": [430, 850, 2500], "ơ": [500, 1350, 2500], u: [340, 760, 2400], "ư": [350, 1450, 2500] };
+  // Phụ âm đầu: dài mấy giây, dây thanh rung cỡ nào, miệng bắt đầu ở dáng nào (ba số), rồi tiếng gió: cao mấy hz, rộng bao nhiêu, to cỡ nào
+  const ONSETS = {
+    b: [0.02, 0.35, 220, 850, 2200, 900, 900, 0.15], "đ": [0.02, 0.35, 220, 1750, 2700, 3500, 2000, 0.2], g: [0.024, 0.35, 240, 1700, 2300, 1900, 900, 0.2], v: [0.04, 0.5, 260, 1000, 2200, 5000, 4000, 0.1], d: [0.04, 0.55, 270, 2100, 2900, 4500, 2000, 0.16], r: [0.04, 0.55, 380, 1350, 1800, 3000, 1500, 0.1],
+    l: [0.04, 0.65, 350, 1250, 2700, 0, 0, 0], m: [0.045, 0.6, 260, 1000, 2200, 0, 0, 0], n: [0.045, 0.6, 260, 1650, 2600, 0, 0, 0], nh: [0.045, 0.6, 260, 2200, 2900, 0, 0, 0], ng: [0.045, 0.6, 260, 1900, 2300, 0, 0, 0],
+    t: [0.014, 0, 250, 1750, 2700, 4200, 2500, 0.5], th: [0.035, 0, 300, 1750, 2700, 3800, 3500, 0.28], tr: [0.026, 0, 300, 1700, 2300, 3200, 1500, 0.5], ch: [0.03, 0, 280, 2200, 2900, 3600, 1400, 0.5], c: [0.016, 0, 250, 1800, 2300, 1900, 800, 0.6], p: [0.014, 0, 220, 800, 2200, 900, 900, 0.5],
+    ph: [0.05, 0, 300, 1000, 2200, 5500, 5000, 0.2], kh: [0.05, 0, 300, 1700, 2300, 1900, 900, 0.35], h: [0.045, 0, 0, 0, 0, 0, 0, 0.2], s: [0.05, 0, 300, 1700, 2500, 4200, 1500, 0.4], x: [0.05, 0, 300, 1750, 2700, 6200, 2000, 0.34],
+  };
+  const DRY = 22050, PITCHES = [125, 160, 205, 265]; // số mẫu mỗi giây, và bốn cỡ dây thanh có sẵn
+  // Nặn một âm tiết dài 0,2 giây. vowel để trống thì chỉ còn tiếng ngân mũi (n, m, ng cuối chữ)
+  function syllable(onset, vowel, hz) {
+    const target = VOWELS[vowel] ?? ONSETS[onset].slice(2, 5), [long, hum, f1, f2, f3, windHz, windWide, wind] = ONSETS[onset] ?? [0, 0, ...target, 0, 0, 0];
+    const start = f1 ? [f1, f2, f3] : target, n = Math.round(DRY * 0.2), data = new Float32Array(n);
+    // Cộng hưởng: tiếng đi qua thì khúc quanh f được khuếch đại, giống thổi hơi qua miệng chai
+    const tube = () => { let a = 1, b = 0, c = 0, y1 = 0, y2 = 0; return { set(f, wide) { c = -Math.exp((-2 * Math.PI * wide) / DRY), b = 2 * Math.exp((-Math.PI * wide) / DRY) * Math.cos((2 * Math.PI * f) / DRY), a = 1 - b - c; }, run(x) { const y = a * x + b * y1 + c * y2; y2 = y1, y1 = y; return y; } }; };
+    const mouth = [tube(), tube(), tube(), tube()], gust = tube();
+    mouth[3].set(3900, 260);
+    if (windHz) gust.set(windHz, windWide);
+    let phase = 0, flow = 0, power = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / DRY, open = vowel ? Math.max(0, Math.min(1, (t - long) / 0.04)) : 0;
+      if (i % 24 === 0) mouth.forEach((m, k) => k < 3 && m.set(start[k] + (target[k] - start[k]) * open * (2 - open), [90, 110, 170][k] * (t < long ? 1.7 : 1)));
+      // Dây thanh: mở ra từ từ, khép lại nhanh. Cao độ hơi rơi và hơi run cho ra giọng người
+      phase += (hz * (1.05 - 0.45 * t + 0.012 * Math.sin(t * 190))) / DRY;
+      const p = phase % 1, was = flow;
+      flow = p < 0.42 ? 0.5 - 0.5 * Math.cos((Math.PI * p) / 0.42) : p < 0.62 ? Math.cos((Math.PI * (p - 0.42)) / 0.4) ** 2 : 0;
+      const voice = t < long ? hum : Math.min(1, hum + (t - long) / 0.01), air = Math.random() * 2 - 1, puff = wind * (t < long ? Math.min(1, t / 0.004) : Math.exp((long - t) / 0.006));
+      const x = (flow - was) * 6 * voice + air * 0.012 * flow * voice + (windHz ? 0 : air * puff * 0.5);
+      data[i] = mouth.reduce((s, m) => m.run(s), x) + (windHz ? gust.run(air) * puff * 0.5 : 0);
+      if (t > long) power += data[i] ** 2;
+    }
+    const even = 0.2 / Math.sqrt(power / (n - long * DRY)); // âm nào cũng to bằng nhau
+    const buffer = new AudioBuffer({ length: n, sampleRate: DRY });
+    buffer.copyToChannel(data.map((v) => Math.max(-0.95, Math.min(0.95, v * even * (vowel ? 1 : 0.6)))), 0);
+    return buffer;
+  }
+  const said = {}; // âm tiết nào nặn rồi thì giữ lại xài tiếp
+  const sayable = (onset, vowel, size) => (said[[onset, vowel, size]] ??= syllable(onset, vowel, PITCHES[size]));
+
+  // Một chữ thành các nhịp: phụ âm đầu dính với nguyên âm đầu, nguyên âm sau tách riêng, cuối chữ thì ngân mũi hoặc ngắt
+  const DIGITS = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
+  function beatsOf(word) {
+    const bare = word.replace(/\d/g, (d) => DIGITS[d]).normalize("NFD").replace(/[\u0300\u0301\u0303\u0309\u0323]/g, "").normalize("NFC").replace(/y/g, "i").replace(/gi/g, "di").replace(/di(?=[aăâeêoôơuư])/g, "d");
+    const beats = [];
+    for (const [, head = "", open, tail = ""] of bare.matchAll(/(ngh|ng|nh|gh|kh|ph|th|tr|ch|[bcdđghklmnpqrstvx])?([aăâeêioôơuư]+)(?:(ng|nh|ch|[cmnpt])(?![aăâeêioôơuư]))?/g)) {
+      [...open].slice(0, 2).forEach((vowel, i) => beats.push([i ? "" : ({ ngh: "ng", gh: "g", k: "c", q: "c" }[head] ?? head), vowel, i ? 0.058 : 0.072]));
+      if (tail) beats.push(/^[mn]/.test(tail) ? [tail, "", 0.045] : null);
+    }
+    return beats.slice(0, 9);
+  }
+
+  // Hai khuôn miệng ngân dài cho bài chuông tự hát
   const SAMPLE = 220; // cao độ gốc lúc thu mẫu
   let samples = null;
-  // Thu sẵn mỗi nguyên âm một mẩu 0,2 giây. Lúc nói chỉ việc bật nhanh hay chậm, giống tua băng cassette: bật nhanh thì thành giọng sóc chuột.
   function record() {
     samples = {};
     const rate = ctx.sampleRate, n = Math.round(rate * 0.2);
-    for (const [letter, peaks] of Object.entries(MOUTHS)) {
+    for (const letter of ["a", "ô"]) {
       const data = new Float32Array(n);
       for (let k = 1; k * SAMPLE < 4200; k++) {
-        const hz = k * SAMPLE, loud = peaks.reduce((sum, f, i) => sum + [1, 0.55, 0.22][i] / (1 + ((hz - f) / (70 + i * 45)) ** 2), 0.012) / k ** 0.35;
+        const hz = k * SAMPLE, loud = VOWELS[letter].reduce((sum, f, i) => sum + [1, 0.55, 0.22][i] / (1 + ((hz - f) / (70 + i * 45)) ** 2), 0.012) / k ** 0.35;
         const step = (2 * Math.PI * hz) / rate;
         for (let i = 0; i < n; i++) data[i] += Math.sin(step * i + k * k * 0.7) * loud;
       }
@@ -536,12 +587,6 @@ const Sound = (() => {
       samples[letter] = new AudioBuffer({ length: n, sampleRate: rate });
       samples[letter].copyToChannel(data.map((v) => v / top), 0);
     }
-  }
-  // Một chữ thành danh sách tiếng: bỏ bớt chữ cái đọc dính nhau (nh, ng, ch, th...)
-  const HISSY = /[sxhvtckqgpbdđr]/;
-  function lettersOf(word) {
-    const bare = word.normalize("NFD").replace(/[\u0300\u0301\u0303\u0309\u0323]/g, "").normalize("NFC");
-    return (bare.replace(/ngh|ng|nh/g, "n").replace(/ch|tr|th/g, "t").replace(/ph/g, "v").replace(/[kg]h/g, "k").replace(/y/g, "i").match(/[a-zăâêôơưđ]/g) ?? []).slice(0, 4);
   }
   let speech = null; // câu đang nói
   function hush() {
@@ -557,28 +602,28 @@ const Sound = (() => {
     const out = new GainNode(ctx, { gain: 1 });
     out.connect(bus.voices);
     speech = { out };
-    const base = ((VOICES[who] ?? 175) * 1.6) / SAMPLE;
+    const pitch = (VOICES[who] ?? 175) * 1.62, size = PITCHES.reduce((best, hz, i) => (Math.abs(pitch / hz - 1.42) < Math.abs(pitch / PITCHES[best] - 1.42) ? i : best), 0);
     const words = text.replace(/<[^>]*>/g, " ").toLowerCase().trim().split(/\s+/).slice(0, 24); // nói dài quá thì nghe mệt, chữ còn lại tự đọc
-    let at = ctx.currentTime + 0.06;
+    let at = ctx.currentTime + 0.05;
     words.forEach((word, i) => {
       const [from, to] = TONES[word.normalize("NFD").match(/[\u0300\u0301\u0303\u0309\u0323]/)?.[0]] ?? [1, 1];
-      const lilt = between(0.95, 1.07) * (1.05 - (0.1 * i) / words.length) * (/\?$/.test(word) ? 1.18 : 1); // câu hỏi thì vút lên
-      const letters = lettersOf(word);
-      letters.forEach((letter, j) => {
-        const k = letters.length > 1 ? j / (letters.length - 1) : 0, pitch = base * lilt * (from + (to - from) * k);
-        const buffer = samples[letter] ?? samples[/[mn]/.test(letter) ? "m" : "l"];
-        const vowel = letter in MOUTHS && !/[ml]/.test(letter), long = vowel ? 0.075 : 0.042;
-        if (HISSY.test(letter)) hiss(out, { at, hz: /[sx]/.test(letter) ? 5200 : 2400, q: 0.8, vol: 0.1, attack: 0.003, decay: 0.028 });
-        const source = new AudioBufferSourceNode(ctx, { buffer, playbackRate: pitch }), level = new GainNode(ctx, { gain: 0 });
+      const ends = /[.!?…,:;]$/.test(word) || i === words.length - 1, asks = /\?$/.test(word), shouts = /!$/.test(word);
+      const beats = beatsOf(word);
+      beats.forEach((beat, j) => {
+        if (!beat) return void (at += 0.03); // chữ cụt như "một", "các" thì ngắt ngang
+        const [onset, vowel, step] = beat, k = beats.length > 1 ? j / (beats.length - 1) : 0.5, last = ends && j === beats.length - 1;
+        const rate = (pitch / PITCHES[size]) * (from + (to - from) * k) * between(0.955, 1.045) * (1.04 - (0.08 * i) / words.length) * (asks ? 1.1 + 0.22 * k : shouts ? 1.09 : 1);
+        const long = step * (last ? 1.55 : 1.12), loud = vowel ? 0.8 : 0.55;
+        const source = new AudioBufferSourceNode(ctx, { buffer: sayable(onset, vowel, size), playbackRate: rate }), level = new GainNode(ctx, { gain: 0 });
         chain(source, level, out);
         level.gain.setValueAtTime(0, at);
-        level.gain.linearRampToValueAtTime(vowel ? 0.5 : 0.22, at + 0.008);
-        level.gain.setValueAtTime(vowel ? 0.5 : 0.22, at + long * 0.6);
+        level.gain.linearRampToValueAtTime(loud, at + 0.003);
+        level.gain.setValueAtTime(loud, at + long * 0.7);
         level.gain.linearRampToValueAtTime(0, at + long);
         live(source, at, at + long + 0.01, [source, level]);
-        at += vowel ? 0.062 : 0.034;
+        at += last ? long : step;
       });
-      at += /[.!?…]$/.test(word) ? 0.2 : /[,:;]$/.test(word) ? 0.11 : 0.018;
+      at += /[.!?…]$/.test(word) ? 0.17 : /[,:;]$/.test(word) ? 0.09 : 0.012;
     });
   }
 
