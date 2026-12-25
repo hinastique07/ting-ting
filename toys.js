@@ -80,7 +80,7 @@ const Toys = (() => {
     meo: ["Grừ... grừ... Con mèo mở một mắt, chấm mình bảy điểm.", "Lông mềm xèo. Nó xoay qua cho gãi bên kia.", "Vuốt ba cái là hết suất hôm nay. Con mèo ngủ tiếp."],
     batquat: [["Bật quạt. Mát.", "Quạt quay lại rồi. Giấy tờ trên bàn bay lên chào."], ["Tắt quạt. Im ru.", "Quạt dừng. Nghe được cả tiếng thạch sùng."]],
   };
-  const SOUNDS = { dua: "dua", ca: "pour", chongchong: "whoosh", chuongxe: "belling", choca: "pour", bapbenh: "boing", ngua: "squeak", ruatay: "pour", tumat: "whoosh", trong: "trong", thungrac: "clack", hopthu: "clack", trada: "pour", sach: "paper", bao: "paper", meo: "meo", bocau: "flap", mi: "clack", co: "clack" };
+  const SOUNDS = { chuongxe: "belling", choca: "pour", tumat: "whoosh", trong: "trong", thungrac: "clack", hopthu: "clack", trada: "pour", sach: "paper", bao: "paper", meo: "meo", bocau: "flap", mi: "clack" };
   const DOES = {
     choca: () => (town.fed = 7),
     bocau: () => (town.scare = true),

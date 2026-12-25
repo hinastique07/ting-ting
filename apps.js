@@ -199,13 +199,13 @@ function casePanel(d, key) {
 
 // Không ai nhờ gì thì mình chủ động hỏi thăm. Mỗi tuần ba câu mở lời khác nhau
 function idlePanel(key) {
-  if (run.game.gone.includes(key)) return `<p class="small wide">${people[key].name} không nhận tin của bạn nữa.</p>`;
+  if (run.game.gone.includes(key)) return `<p class="wide">${people[key].name} không nhận tin của bạn nữa.</p>`;
   const daily = run.daily[key];
   if (daily) return [[daily.say], ...(daily.more ?? [])].map(([text], i) => button("daily", text, `${key}:${i}`, "wide")).join("");
   const lines = (key === "nhom" ? OLD_GROUP : HISTORY[key])?.chitchat ?? [], { week, seed } = run.game;
   const used = run.chatted[key]?.week === week ? run.chatted[key].said : [];
   const picks = shuffle(lines.map((_, i) => i), makeRandom(seed * 7 + week * 13)).slice(0, 3).filter((i) => !used.includes(i));
-  return picks.map((i) => button("chat", lines[i][0], `${key}:${i}`, "wide")).join("") || `<p class="small wide">${lines.length ? "Tuần này nói đủ chuyện rồi." : "Không có gì cần trả lời."}</p>`;
+  return picks.map((i) => button("chat", lines[i][0], `${key}:${i}`, "wide")).join("") || `<p class="wide">${lines.length ? "Tuần này nói đủ chuyện rồi." : "Không có gì cần trả lời."}</p>`;
 }
 
 // stay: vẽ lại mà giữ nguyên chỗ đang đọc
@@ -220,7 +220,7 @@ function threadApp(key, stay = false) {
   const prank = Fun.trollNow(key); // đang câu giờ kẻ lừa
   let panel;
   if (desk.find !== null) {
-    panel = `<div class="find wide"><input id="find" type="search" value="${desk.find.replaceAll('"', "&quot;")}" aria-label="Tìm trong tin cũ" placeholder="Gõ chữ cần tìm, không dấu cũng được" autocomplete="off"></div>
+    panel = `<div class="find wide"><input id="find" type="search" value="${desk.find.replaceAll('"', "&quot;")}" aria-label="Tìm trong tin cũ" placeholder="Gõ chữ cần tìm" autocomplete="off"></div>
       <div class="chips three">${["tiền", "chuyển", "gọi"].map((w) => button("find", w, w, "chip")).join("")}</div>
       ${button("find", "Tìm xong", "", "wide")}`;
   } else {
