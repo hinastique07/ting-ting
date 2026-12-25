@@ -158,7 +158,8 @@ function logHtml(key) {
   let day = null;
   const hits = all.flatMap((m, i) => {
     if (m.from === "day") return (day = m), [];
-    if (!noTone(`${m.who ?? ""} ${m.text ?? m.image + " " + m.caption}${m.from === "note" ? " tiền" : ""}`).includes(words)) return [];
+    const parts = [m.who ?? "", ...(m.text ? [m.text] : [m.image, m.caption]), m.from === "note" ? "tiền" : ""];
+    if (!noTone([...parts, ...parts.map(Lang.t)].join(" ")).includes(words)) return [];
     const out = [...(day ? [bubble(day)] : []), bubble(m, key, i)];
     day = null;
     return out;
@@ -232,7 +233,7 @@ function threadApp(key, stay = false) {
   let panel;
   if (desk.find !== null) {
     panel = `<div class="find wide"><input id="find" type="search" value="${desk.find.replaceAll('"', "&quot;")}" aria-label="Tìm trong tin cũ" placeholder="Gõ chữ cần tìm" autocomplete="off"></div>
-      <div class="chips three">${["tiền", "chuyển", "gọi"].map((w) => button("find", w, w, "chip")).join("")}</div>
+      <div class="chips three">${["tiền", "chuyển", "gọi"].map((w) => button("find", w, Lang.t(w), "chip")).join("")}</div>
       ${button("find", "Tìm xong", "", "wide")}`;
   } else {
     panel = prank ? Fun.trollPanel(prank) : d ? casePanel(d, key) : idlePanel(key);
@@ -430,7 +431,7 @@ function settingsApp() {
   const toggle = (key, label) => `<li><span>${label}</span><button class="switch" role="switch" aria-checked="${settings[key]}" aria-label="${label}" data-act="toggle" data-arg="${key}"><i></i></button></li>`;
   app(
     "Cài đặt",
-    `<ul class="rows">${toggle("sound", "Âm thanh")}${volumeRows()}${ringRow()}${toggle("guide", "Hướng dẫn trên màn hình")}${learnRow()}${toggle("vibrate", "Rung")}${toggle("bigText", "Chữ lớn")}</ul>
+    `<ul class="rows">${toggle("sound", "Âm thanh")}${volumeRows()}${ringRow()}${toggle("guide", "Hướng dẫn trên màn hình")}${learnRow()}${toggle("vibrate", "Rung")}${toggle("bigText", "Chữ lớn")}<li><span>Ngôn ngữ</span>${Lang.picks()}</li></ul>
      ${run.game.mode === "long" ? `<p>Mã ván này: <b>${run.game.seed}</b></p><p class="small">Nhập lại mã ở trang đầu thì gặp đúng những lời nhờ này.</p>` : ""}
      ${button("title", "Về trang đầu")}
      ${run.game.mode === "long" ? `<p class="small">Ván 9 tháng được lưu tự động, quay lại chơi tiếp lúc nào cũng được.</p>` : ""}`,

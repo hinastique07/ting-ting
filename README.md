@@ -6,7 +6,16 @@ Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn ngh
 
 À lố là game web cho cuộc thi Cosmo Hacks. Bạn là sinh viên năm nhất, sống trong một xóm trọ 3D, đi làm thêm ở quán cà phê và nhận những lời nhờ vả qua điện thoại. Lời nhờ nào cũng đặt ra hai câu hỏi: **có đúng người không, và chuyện có thật không?** "Ting ting" là tiếng báo có tiền về tài khoản.
 
-*À lố (roughly "Hellooo?", said when you pick up the phone) is a 3D web game about phone scams that target students in Vietnam. You live in a small rental alley, work café shifts, and get requests for help on your phone. Each one raises two questions: is this really the person you know, and is the story true? The game is in Vietnamese for now.*
+## In English
+
+**Play:** https://hinastique07.github.io/a-lo/ (pick **English** in the top right corner, then **Quick game**, about 5 minutes)
+
+À lố (roughly "Hellooo?", said when you pick up the phone) is a 3D web game about phone scams that target students in Vietnam. You live in a small rental alley, work café shifts, and get requests for help on your phone. Each one raises two questions: **is this really the person you know, and is the story true?** Read the old messages, ask something only the real person would know, call someone else to check, then decide.
+
+- The Quick game is fully in English. The 9-month game is still partly in Vietnamese, and so are the signs painted in the alley.
+- One scene has a fake police officer pressuring you to transfer money. It has a skip button.
+- No 3D on your device? The game switches to a phone-only version.
+- To run it locally, download the code and open `index.html`. There is no build step.
 
 ## Có gì trong game
 
@@ -51,11 +60,12 @@ Mở game một lần khi có mạng, sau đó chơi được cả khi mất m�
 
 ## Chạy trên máy
 
-Tải code về rồi bấm đúp `index.html`. Hai lệnh dưới đây cần Node.js: lệnh đầu kiểm tra luật chơi, lệnh sau cho máy chơi hàng nghìn ván để xem luật có cân bằng không.
+Tải code về rồi bấm đúp `index.html`. Ba lệnh dưới đây cần Node.js: lệnh đầu kiểm tra luật chơi, lệnh thứ hai cho máy chơi hàng nghìn ván để xem luật có cân bằng không, lệnh cuối dò xem ván nhanh còn câu nào chưa có tiếng Anh.
 
 ```
 node rules.test.js
 node simulate.js
+node en.test.js
 ```
 
 ## Code gồm những gì
@@ -68,6 +78,8 @@ HTML, CSS và JavaScript thuần, không cần bước build. Phần 3D dùng th
 | | `history.js` | Tin nhắn cũ trong khung chat, và câu hỏi lại chuyện cũ |
 | | `content.js` | Nhân vật, tin nhắn hằng ngày, quán cà phê, cao trào, kết cục |
 | | `hai.js` | Phần lầy: biển trong hẻm, danh hiệu, thoại hài |
+| | `en.js` | Bản tiếng Anh: từ điển Việt sang Anh, thay chữ ngay lúc hiện ra màn hình |
+| | `en.test.js` | Kiểm tra câu nào của ván nhanh cũng có tiếng Anh |
 | Luật chơi | `rules.js` | Tiền, điểm quan hệ, thời gian, trộn ván theo mã |
 | | `rules.test.js`, `simulate.js` | Kiểm tra luật và độ cân bằng |
 | Diễn biến | `game.js` | Ván chơi, lưu ván, xử lý nút bấm |

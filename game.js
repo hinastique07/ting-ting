@@ -122,7 +122,7 @@ function titleScreen() {
   show(
     `<section class="title">
       <div class="top"><h1 tabindex="-1" aria-label="À lố">${WORDMARK}</h1>
-      <p class="lead">Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn nghĩ.</p></div>
+      <p class="lead">Ai cũng cần bạn giúp, nhưng không phải ai cũng là người bạn nghĩ.</p>${Lang.picks()}</div>
       <div class="menu">
       ${saved ? button("resume", `Chơi tiếp, ${weekName(saved.game).toLowerCase()}`, "", "main") : ""}
       ${button("startQuick", "Chơi nhanh <span>khoảng 5 phút</span>", "", saved ? "" : "main")}
@@ -614,6 +614,11 @@ const actions = {
     Guide.draw();
     if (isPaused()) pauseMenu();
     else if (screenEl.querySelector(".settings")) settingsApp();
+  },
+  lang(id) {
+    Lang.set(id);
+    if (!run) titleScreen();
+    else settingsApp();
   },
   learnAgain() {
     Guide.again();
