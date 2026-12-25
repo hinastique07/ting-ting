@@ -126,6 +126,12 @@ function codeStrings(file, captions) {
 // ---------- Kiểm tra ----------
 
 const { EN, Lang } = require("./en.js");
+
+// Câu mới thêm mà chưa dịch thì phải hiện nguyên tiếng Việt, không được ra "undefined"
+HAI.look.thu = ["Món mới chưa dịch."];
+Lang.set("en");
+assert.equal(Lang.t("Món mới chưa dịch."), "Món mới chưa dịch.");
+delete HAI.look.thu;
 const data = quickData();
 const code = UI.flatMap((file) => codeStrings(file, data).map((s) => [file, s]));
 

@@ -1807,7 +1807,7 @@ const Lang = (() => {
   let cache = new Map();
   function setUp() {
     words = new Map();
-    const add = (vi, en) => words.has(vi) || words.set(vi, en);
+    const add = (vi, en) => typeof en !== "string" || words.has(vi) || words.set(vi, en); // câu mới chưa có bản dịch thì bỏ qua, trang hiện tiếng Việt
     for (const [vi, en] of Object.entries(EN)) add(vi.replace("{} {}", "{}"), en.replace("{} {}", "{}")); // "Linh ở quán": tên và chỗ đứng gộp một, lookUp tách sau
     kept = new Set(words.values());
     const HOLE = /\{\}/;
@@ -1826,7 +1826,7 @@ const Lang = (() => {
     for (const id of ["edge", "bump", "knock", "look", "slip", "kick", "duck", "rooster", "goal", "ma_cu", "steal", "alarm"]) fill(HAI[id], STAND_IN[id]);
     for (const who in HAI.reply) fill(HAI.reply[who], STAND_IN.reply);
     // Chuyện phiếm riêng của từng người thì mượn câu thường ngày đã dịch của chính người đó, cho đúng giọng
-    for (const who in HAI.small) fill(HAI.small[who], CONTENT.xom.chat[who]?.any.map((x) => EN[x]) ?? STAND_IN.small);
+    for (const who in HAI.small) fill(HAI.small[who], CONTENT.xom.chat[who]?.any.map((x) => EN[x]).filter(Boolean) ?? STAND_IN.small);
   }
   const data = () => (typeof module !== "undefined" ? { HAI: require("./hai.js"), CONTENT: require("./content.js") } : { HAI, CONTENT });
 
