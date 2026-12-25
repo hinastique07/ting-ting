@@ -266,7 +266,7 @@ const CONTENT = {
         khuya: ["Chị đang kết sổ. Em về cẩn thận, khóa cửa phòng nhé."],
         rain: ["Mưa thì khách ngồi lâu. Em lau giúp chị cái bậc cửa, trơn lắm."],
         nhaphoc: ["Tháng đầu lịch học còn đổi hoài. Bữa nào kẹt em nói chị, đừng nghỉ ngang."],
-        tet: ["Quán nghỉ Tết sáu ngày. Lương chị trả trước, em mua vé về sớm đi."],
+        tet: ["Quán nghỉ Tết sáu ngày. Em cần thì nói chị ứng lương trước, mua vé về sớm đi."],
         thi: ["Mùa thi thì học trước, làm sau. Chị xếp người thay được."],
         cool: ["Em cần gì thì nói. Chị đang làm việc."],
         warm: ["Chị để dành cho em ổ bánh cuối. Đừng nói mấy bạn kia."],
@@ -455,7 +455,13 @@ const CONTENT = {
         { name: "Đen nóng", price: 20000, need: ["phin", "duong"], say: ["Đen nóng nha.", "Cà phê không sữa, có đường. Đừng bỏ đá, bụng mình yếu."] },
         { name: "Sữa nóng", price: 25000, need: ["sua", "phin"], say: ["Cà phê sữa nóng nha bạn.", "Như sữa đá mà đừng có đá. Mình đang đau họng."] },
       ],
-      invite: "Quán đang cần người. Em đứng quầy giúp chị một ca nhé?",
+      invite: "Quán đang cần người. Một ca bốn tiếng, em làm giúp chị nhé? Tiền công chị ghi sổ, tới ngày lương trả một lần.",
+      wages: {
+        book: "Tuần này em làm {ca} ca. Sổ đang có {tiền}, cuối tháng chị trả.",
+        paid: "Lương tháng này của em: {tiền}. Chị chuyển rồi, em đếm lại giúp chị.",
+        early: "Sắp hết năm học, chị trả lương trước cho em kịp mua vé về quê: {tiền}. Tiền vừa vô thì hay có người hỏi thăm lắm, em giữ kỹ.",
+        ask: "Chị ơi cho em ứng trước {tiền} tiền lương được không chị?",
+      },
       // Lời dặn đầu ca, theo chuyện trong ngày. Mã bị dán đè thì chị Vy chưa biết nên nói như ngày thường.
       hello: {
         none: "Hôm nay bình thường. Nghe kỹ khách gọi món gì, và nghe kỹ cái loa.",

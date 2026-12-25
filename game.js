@@ -232,7 +232,12 @@ function finishWeek() {
   const { shifts, wage, repaid } = endWeek(g);
   for (let i = 0; i < shifts; i++) Fun.count("ca");
   run.news = [];
-  if (wage) run.news.push(["bank", "Ngân hàng", `Ting ting! Lương ${shifts} ca: +${vnd(wage)}`, "bank", ""]);
+  const { paid, early, book } = CONTENT.xom.shift.wages;
+  if (wage) {
+    run.news.push(["bank", "Ngân hàng", `Ting ting! Lương chị Vy trả: +${vnd(wage)}`, "bank", ""]);
+    if (!g.gone.includes("vy")) say("vy", "them", ((g.week - 1) % 4 ? early : paid).replace("{tiền}", vnd(wage)));
+  } else if (shifts) run.news.push(["contacts", people.vy.name, book.replace("{ca}", shifts).replace("{tiền}", vnd(g.wages)), "bank", ""]);
+  run.wage = wage;
   for (const o of repaid) run.news.push(["bank", "Ngân hàng", `Ting ting! ${people[o.person].name} trả lại ${vnd(o.amount)}`, "bank", ""]);
   for (const d of run.seen) {
     const c = g.cases[d.id];
@@ -278,7 +283,11 @@ function monthScreen() {
   const who = lenders(g);
   const robbed = month === 9 && run.ending === "lost";
   const debt = total(g.loans);
-  const money = `<ul class="rows"><li><span>Trong ví</span><span>${vnd(g.money)}</span></li>
+  // Tách lương với tiền mới vay ra khỏi ví, để thấy tháng này sống bằng cái gì
+  const wage = run.wage ?? 0, borrowed = total(g.newLoans);
+  const money = `<ul class="rows"><li><span>Trong ví trước ngày lương</span><span>${vnd(g.money - wage - borrowed)}</span></li>
+    ${wage ? `<li><span>Lương chị Vy trả</span><span class="plus">+${vnd(wage)}</span></li>` : ""}
+    ${borrowed ? `<li><span>Mới vay ${g.newLoans.map((l) => people[l.person].name).join(", ")}</span><span class="plus">+${vnd(borrowed)}</span></li>` : ""}
     <li><span>Tiền phòng, ăn, đi lại</span><span>-${vnd(RULES.monthCost)}</span></li>
     ${g.prepaid ? `<li><span>Khoản đã đóng trước</span><span>+${vnd(g.prepaid)}</span></li>` : ""}
     ${debt ? `<li><span>Trả nợ ${g.loans.map((l) => people[l.person].name).join(", ")}</span><span>-${vnd(debt)}</span></li>` : ""}
@@ -706,9 +715,14 @@ const actions = {
     tingTing();
     replyIn(key, d.trialReply + (isWaiting(run.game, d) ? ". " + d.deposit : ""));
   }),
-  pay: withCase((d, key, half) => {
-    if (half) say(key, "me", mine(d, "Lần này {tôi} lo được một nửa thôi nha {bạn}"));
-    help(run.game, d, half ? 0.5 : 1);
+  pay: withCase((d, key, how) => {
+    if (how === "half") say(key, "me", mine(d, "Lần này {tôi} lo được một nửa thôi nha {bạn}"));
+    if (how === "ung") {
+      const amount = advance(run.game, d.ask - run.game.money);
+      say("vy", "me", CONTENT.xom.shift.wages.ask.replace("{tiền}", vnd(amount)));
+      say("vy", "note", `Ting ting! CÀ PHÊ VY gửi bạn ${vnd(amount)}`);
+    }
+    help(run.game, d, how === "half" ? 0.5 : 1);
     say(key, "note", `Bạn đã chuyển ${vnd(run.game.cases[d.id].paid)} cho ${d.receiver}`);
     replyIn(key, d.paid);
   }),
@@ -880,7 +894,7 @@ const actions = {
     const wait = waiting().length;
     if (wait) return toast(`Còn ${wait} người chờ bạn trả lời. Mở điện thoại đọc tin đã.`);
     const left = shiftsLeft(run.game);
-    talk("", left ? `Những buổi còn trống bạn sẽ đi làm: ${left} ca.` : "Tuần này đã dùng hết buổi.", [["endWeek", "Ngủ thôi"], ["endTalk", "Khoan đã"]], "Giường của bạn");
+    talk("", left ? `Những buổi còn trống bạn sẽ đi làm: ${left} ca, mỗi ca bốn tiếng.` : "Tuần này đã dùng hết buổi.", [["endWeek", "Ngủ thôi"], ["endTalk", "Khoan đã"]], "Giường của bạn");
   },
 
   // Ca làm ở quán
@@ -894,9 +908,8 @@ const actions = {
   },
   quickShift() {
     if (!work(run.game)) return;
-    tingTing();
     Fun.count("ca");
-    talk("vy", `Hết ca rồi. Lương của em: ${vnd(RULES.shiftPay)}.<br>${Fun.boss()}`, [["endTalk", "Em cảm ơn chị"]]);
+    shiftOver(() => talk("vy", `Hết ca rồi. ${bookLine()}<br>${Fun.boss()}`, [["endTalk", "Em cảm ơn chị"]]));
   },
   pour: (id) => Shift.pour(id),
   spill: () => Shift.spill(),

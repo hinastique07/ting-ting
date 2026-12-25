@@ -442,6 +442,8 @@ h2 { font-size: 1.125rem; line-height: 1.3; margin-top: 10px; font-weight: 700; 
 /* ---------- Màn hình chính: ảnh nền là con hẻm, chữ như màn hình khóa ---------- */
 [data-mode="phone"] .phone:has(.home) { background: linear-gradient(rgb(9 24 20 / 0.84), rgb(9 24 20 / 0.72) 44%, rgb(9 24 20 / 0.45) 60%, rgb(9 24 20 / 0.66) 74%), var(--wall) center / cover; color: #fff; }
 #screen > .home { gap: 12px; padding: 6px 16px 8px; }
+.payday { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #fdf0cc; color: #4a3607; }
+.payday .small { color: #6b5210; }
 .widget { display: grid; gap: 8px; padding: 2px 4px 0; }
 .widget h1 { font-size: 1.125rem; font-weight: 600; letter-spacing: 0; }
 .money { margin-top: -8px; font-size: min(2.25rem, 10.5vw); line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; color: var(--den); }

@@ -46,7 +46,10 @@ function play(seed, decide, extra) {
     }
     for (const d of open) {
       if (!r.isWaiting(s, d)) continue;
-      if (decide(s, d, random)) r.help(s, d);
+      if (decide(s, d, random)) {
+        if (!d.trial || s.cases[d.id].accepted) r.advance(s, d.ask - s.money); // thiếu tiền thì xin ứng lương cho đủ
+        r.help(s, d);
+      }
       if (r.isWaiting(s, d)) r.refuse(s, d); // không giúp, hoặc hết tiền
     }
     if (r.lostPeople(s)) return "Mất người";

@@ -51,6 +51,7 @@ function baseGame(mode, seed) {
     traits: Object.fromEntries(PEOPLE_IDS.map((p) => [p, 0])),
     gone: [], met: [], secretsUsed: [], tips: [], warned: [],
     owed: [], loans: [], newLoans: [], lent: [], prepaid: 0,
+    wages: 0, // tiền công chị Vy đã ghi sổ, tới cuối tháng mới lãnh
     traps: [], falls: 0, lastTrap: null, plan: [], cases: {}, tx: [],
     keeps: [], oddDone: 0, // người đã tặng kỷ vật, và tuần gần nhất đã xử lý vật lạ
     greeted: {}, // tuần gần nhất bạn nhắn hỏi thăm từng người
@@ -396,13 +397,13 @@ const shiftAdvice = (mistakes) => ["fake", "short", "sticker", "hasty", "hurt", 
 
 // ---------- Hết tuần, hết tháng ----------
 
-// Tự đứng quầy một ca: nhận lương liền, trừ những ly bị quỵt tiền, cộng tiền tip
+// Tự đứng quầy một ca: mất một buổi. Tiền tip cầm liền, tiền công thì ghi sổ, trừ những ly bị quỵt
 const canWork = (s) => shiftsLeft(s) > 0;
 function work(s, lost = 0, tips = 0) {
   if (!canWork(s)) return false;
   s.slots -= 1;
   s.worked += 1;
-  move(s, RULES.shiftPay - lost, lost ? "Lương một ca, trừ ly chưa trả tiền" : "Lương một ca");
+  s.wages += RULES.shiftPay - lost;
   if (tips) move(s, tips, "Tiền tip của khách");
   return true;
 }
@@ -410,10 +411,27 @@ function work(s, lost = 0, tips = 0) {
 // Số ca sẽ đi làm nếu kết thúc tuần ngay bây giờ
 const shiftsLeft = (s) => Math.min(s.slots, RULES.maxShifts - s.worked);
 
+// Lãnh hết số tiền công đang ghi sổ
+function payWages(s) {
+  const wage = s.wages;
+  s.wages = 0;
+  if (wage) move(s, wage, "Lương chị Vy trả");
+  return wage;
+}
+
+// Xin ứng lương trước ngày trả. Ví đang cạn thì đây là chỗ kẻ lừa còn móc thêm được.
+const canAdvance = (s, need) => (s.gone.includes("vy") ? 0 : Math.max(0, Math.min(need, s.wages)));
+function advance(s, need) {
+  const amount = canAdvance(s, need);
+  s.wages -= amount;
+  if (amount) move(s, amount, "Ứng lương trước");
+  return amount;
+}
+
+// Qua tuần. Buổi nào còn dư thì đi làm. wage là lương vừa lãnh, tuần không có lương thì bằng 0.
 function endWeek(s) {
   const shifts = shiftsLeft(s);
-  const wage = shifts * RULES.shiftPay;
-  if (wage) move(s, wage, `Lương ${shifts} ca`);
+  s.wages += shifts * RULES.shiftPay;
   const isBack = (o) => s.mode === "quick" || o.week <= s.week;
   const repaid = s.owed.filter(isBack);
   for (const o of repaid) move(s, o.amount, "Được trả lại tiền");
@@ -421,7 +439,9 @@ function endWeek(s) {
   s.worked += shifts;
   s.week += 1;
   s.slots = RULES.slotsPerWeek;
-  return { shifts, wage, repaid };
+  // Lãnh lúc hết tháng. Ngay trước cao trào chị Vy trả sớm: kẻ lừa rất thích ngày người ta có lương.
+  const payday = s.mode === "quick" || (s.week - 1) % 4 === 0 || s.week === RULES.climaxWeek;
+  return { shifts, wage: payday ? payWages(s) : 0, repaid };
 }
 
 // Ai cả tháng không gặp thì xa dần
@@ -476,6 +496,6 @@ if (typeof module !== "undefined") {
   module.exports = {
     RULES, PEOPLE_IDS, ODD_RULES, makeRandom, shuffle, newQuickGame, newLongGame, fillGame, buildCase, arrivals, openCase, isWaiting, help, refuse, REFUSALS, greet, postpone,
     check, answerOf, hasAsked, canWork, work, canWarn, warn, takeTip, meet, nextToMeet, learn, isRainy, oddOf, oddNow, handleOdd, peelSticker, planShift, moneyIn, judgeCup, tipFor, shiftAdvice,
-    shiftsLeft, endWeek, endMonth, monthDue, lenders, borrow, payMonth, whoCalls, lostPeople, ending, total,
+    shiftsLeft, payWages, canAdvance, advance, endWeek, endMonth, monthDue, lenders, borrow, payMonth, whoCalls, lostPeople, ending, total,
   };
 }

@@ -217,6 +217,10 @@ function fade(text, then, joke = "") {
 }
 fade.ms = 1300;
 
+// Hết một ca: màn đen cho thấy bốn tiếng đã trôi qua, mở ra thì trời đã khác
+const bookLine = () => `Ca này chị ghi sổ rồi. Sổ của em đang có ${vnd(run.game.wages)}, ${run.game.mode === "long" ? "cuối tháng" : "cuối tuần"} chị trả.`;
+const shiftOver = (then) => fade("Bốn tiếng sau", then, Fun.loading());
+
 // ---------- Dòng chữ trên màn hình ----------
 
 const TIME_OF = ["khuya", "toi", "chieu", "sang"]; // còn 0, 1, 2, 3 buổi
@@ -248,7 +252,7 @@ function goalText() {
   if (g.slots === 0) return "Hết buổi rồi. Về phòng, tới giường ngủ qua tuần";
   const warnable = NEIGHBOURS.find((p) => people[p] && isAround(p) && toWarn(p));
   if (warnable) return `Có người lấy tên ${people[warnable].name} đi lừa. Tới ${where[warnable]} báo một tiếng`;
-  if (canWork(g)) return "Ra quán cà phê của chị Vy đứng quầy một ca, hoặc về giường ngủ qua tuần";
+  if (canWork(g)) return "Ra quán cà phê của chị Vy đứng quầy một ca (mất một buổi), hoặc về giường ngủ qua tuần";
   const friend = g.mode === "long" && NEIGHBOURS.find((p) => people[p] && isAround(p) && !g.met.includes(p));
   return friend ? `Tháng này làm đủ ca rồi. Rủ ${people[friend].name} ${where[friend]} đi chơi, hoặc về giường ngủ` : "Tháng này làm đủ ca rồi. Về giường ngủ qua tuần";
 }
@@ -298,7 +302,7 @@ function syncWorld() {
   }
   const unread = run.unread.length + (run.momReady ? 1 : 0);
   document.getElementById("take").hidden = run.intro; // đêm đầu điện thoại còn nằm trên bàn
-  statusEl.innerHTML = `<b>${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</b><div class="when">${slotsBar()}<span>${run.intro ? "9 giờ tối" : `${TIME_NAME[TIME_OF[g.slots]]}, còn ${g.slots} buổi`}</span></div><p class="cash"><b>${vnd(g.money)}</b></p>`;
+  statusEl.innerHTML = `<b>${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</b><div class="when">${slotsBar()}<span>${run.intro ? "9 giờ tối" : Shift.on ? `${Shift.clock}, đang trong ca` : `${TIME_NAME[TIME_OF[g.slots]]}, còn ${g.slots} buổi`}</span></div><p class="cash"><b>${vnd(g.money)}</b></p>`;
   if (!phoneIsOn()) {
     countMoney(shownMoney, g.money);
     shownMoney = g.money;

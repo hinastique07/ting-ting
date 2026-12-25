@@ -154,12 +154,21 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
   assert.equal(r.ending(s), "warm"); // còn nợ 2,6 triệu nên chưa đủ 3 triệu
 }
 
-// Tự đứng quầy: lương về liền. Gọi không được thì gặp tận mặt vẫn hỏi được
+// Tự đứng quầy: tiền công ghi sổ, cuối tháng mới lãnh. Gọi không được thì gặp tận mặt vẫn hỏi được
 {
   const s = r.newLongGame(3, templates);
   assert.ok(r.work(s, 25000));
-  assert.equal(s.money, 1600000);
-  assert.equal(r.endWeek(s).shifts, 2);
+  assert.equal(s.money, 1000000);
+  assert.equal(s.wages, 600000);
+  assert.deepEqual([r.endWeek(s), s.money, s.wages], [{ shifts: 2, wage: 0, repaid: [] }, 1000000, 1850000]);
+  assert.equal(r.advance(s, 500000), 500000); // ứng trước thì sổ bớt đi, tổng không đổi
+  assert.deepEqual([s.money, s.wages], [1500000, 1350000]);
+  assert.equal(r.advance(s, 9e6), 1350000);
+  assert.equal(r.advance(s, 9e6), 0);
+  s.wages = 1000;
+  s.gone = ["vy"];
+  assert.equal(r.advance(s, 9e6), 0); // mất chị Vy thì không ai cho ứng
+  s.gone = [];
   s.worked = 8;
   assert.equal(r.work(s), false);
 
@@ -177,7 +186,9 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
   const job = start(s, { id: "j", tpl: "viec", v: 0, real: false, hard: true });
   r.help(s, job);
   assert.equal(r.isWaiting(s, job), false);
-  assert.deepEqual([1, 2, 3, 4].map(() => r.endWeek(s).shifts), [3, 3, 2, 0]);
+  const money = s.money;
+  assert.deepEqual([1, 2, 3, 4].map(() => r.endWeek(s)).map((w) => [w.shifts, w.wage]), [[3, 0], [3, 0], [2, 0], [0, 5000000]]);
+  assert.equal(s.money, money + 5000000);
   assert.ok(r.isWaiting(s, job));
 }
 
@@ -187,6 +198,7 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
   old.money = 123;
   delete old.keeps;
   delete old.oddDone;
+  delete old.wages;
   const s = r.fillGame(JSON.parse(JSON.stringify(old)));
   assert.equal(s.money, 123);
   assert.ok(r.meet(s, "linh"));
@@ -279,7 +291,12 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
 
   const s = r.newLongGame(4, templates);
   assert.ok(r.work(s, 22500, 12000));
-  assert.equal(s.money, 1000000 + 625000 - 22500 + 12000);
+  assert.equal(s.money, 1000000 + 12000);
+  assert.equal(s.wages, 625000 - 22500);
+  // Ngay trước tuần cao trào chị Vy trả lương sớm
+  s.week = r.RULES.climaxWeek - 1;
+  s.slots = 0;
+  assert.equal(r.endWeek(s).wage, 602500);
 }
 
 // Người trong hẻm có ít nhất 8 câu nói chơi

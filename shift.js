@@ -121,7 +121,7 @@ const Shift = (() => {
 
   // ---------- Tiền vô ----------
 
-  const time = (minutes) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+  const time = (minutes) => [Math.floor(minutes / 60), Math.floor(minutes % 60)].map((n) => String(n).padStart(2, "0")).join(":");
   const nameOf = (who) => CONTENT.xom.names[who].split(" ").at(-1);
   const isPin = () => s.plan.trouble === "pin";
   const isTransfer = (pay) => pay !== "cash" && pay !== "fake";
@@ -173,7 +173,7 @@ const Shift = (() => {
     if (s.i === s.plan.guests.length) return finish();
     const guest = s.plan.guests[s.i];
     Object.assign(s, { guest, stage: "walk", cup: [], patience: 100, got: 0, wait: 0, heard: 0, calmed: false, hurt: false, grumbled: false, topUp: 0, said: "", atGuest: false });
-    s.clock += 4;
+    if (s.i) s.clock += s.step;
     drawCup();
     drawScreens();
     await enter(guest.who);
@@ -192,10 +192,11 @@ const Shift = (() => {
     work(run.game, lost, tips);
     Fun.count("ca");
     Sound.play("ting");
-    World.goTo("quan");
-    const bill = [`Lương ${vnd(RULES.shiftPay)}`, tips && `khách cho thêm ${vnd(tips)}`, lost && `trừ ${vnd(lost)}`].filter(Boolean).join(", ");
-    talk("vy", `Hết ca rồi. ${bill}.<br>${plan.first ? "Vậy là em biết việc rồi đó. " : ""}${advice}<br>${Fun.boss()}`, [["endTalk", "Dạ, em cảm ơn chị"]]);
-    syncWorld();
+    const bill = [tips && `Khách cho thêm ${vnd(tips)}, em cầm luôn.`, lost && `Trừ ${vnd(lost)} tiền ly.`, bookLine()].filter(Boolean).join(" ");
+    shiftOver(() => {
+      World.goTo("quan");
+      talk("vy", `Hết ca rồi. ${bill}<br>${plan.first ? "Vậy là em biết việc rồi đó. " : ""}${advice}<br>${Fun.boss()}`, [["endTalk", "Dạ, em cảm ơn chị"]]);
+    });
   }
 
   function close() {
@@ -288,6 +289,9 @@ const Shift = (() => {
     get on() { return !!s; },
     get sticker() { return !!s?.sticker; },
     // Dòng chữ chỉ việc trên màn hình
+    get clock() {
+      return s && time(s.clock);
+    },
     get goal() {
       const { guest, stage, plan } = s;
       if (stage === "walk") return "Khách đang vào quán";
@@ -303,8 +307,11 @@ const Shift = (() => {
     },
     start() {
       const plan = planShift(run.game, lines.drinks, !store.get("ting-ting-da-lam"));
-      s = { plan, i: -1, guest: null, stage: "walk", cup: [], tips: 0, lost: 0, mistakes: {}, tx: [], clock: 14 * 60 + 20, heard: 0, sticker: plan.trouble === "dan", patience: 100 };
-      s.tx = [{ time: "14:02", name: "Bảo", amount: 28000 }, { time: "13:47", name: "Nga", amount: 25000 }, { time: "13:15", name: "Tín", amount: 20000 }];
+      // Ca bốn tiếng, vô ca lúc nào tùy hôm nay còn mấy buổi. Mỗi khách trôi qua một khúc giờ.
+      const clock = [18, 18, 13, 7.5][run.game.slots] * 60;
+      const before = (ago, name, amount) => ({ time: time(clock - ago), name, amount });
+      s = { plan, i: -1, guest: null, stage: "walk", cup: [], tips: 0, lost: 0, mistakes: {}, clock, step: Math.round(240 / plan.guests.length), heard: 0, sticker: plan.trouble === "dan", patience: 100 };
+      s.tx = [before(18, "Bảo", 28000), before(33, "Nga", 25000), before(65, "Tín", 20000)];
       World.goTo("quay");
       drawCup();
       drawScreens();

@@ -168,7 +168,7 @@ function oldStories(d) {
 
 function casePanel(d, key) {
   const g = run.game, c = g.cases[d.id], asked = c.asked ?? [];
-  const trial = d.trial && !c.accepted, broke = !trial && g.money === 0;
+  const trial = d.trial && !c.accepted, broke = !trial && g.money + canAdvance(g, d.ask) === 0;
   const chip = (act, label, arg = d.id, cls = "") => button(act, label, arg, "chip " + cls);
   if (desk.refusing) {
     return `<p class="small wide">Từ chối sao đây?</p>
@@ -302,27 +302,30 @@ function bankApp() {
           ${debt ? `<li><span>Trả nợ ${g.loans.map((l) => people[l.person].name).join(", ")}</span><span>${vnd(debt)}</span></li>` : ""}
           <li class="sum"><span>Cần trả cuối tháng</span><span>${vnd(monthDue(g))}</span></li></ul>`
       : "";
+  const book = g.wages ? `<p class="payday"><span>Tiền công chị Vy đang ghi sổ<br><span class="small">${g.mode === "long" ? "Lãnh vào cuối tháng" : "Lãnh vào cuối tuần"}</span></span><b>${vnd(g.wages)}</b></p>` : "";
   const back = g.owed.length ? `<p class="small">Đang chờ người quen trả lại ${vnd(total(g.owed))}.</p>` : "";
   const list = g.tx
     .map((t) => `<li><span>${t.note}<br><span class="small">Tuần ${t.week}</span></span><span class="${t.amount > 0 ? "plus" : ""}">${t.amount > 0 ? "+" : ""}${vnd(t.amount)}</span></li>`)
     .join("");
-  app("Ngân hàng", `<div class="balance"><p>Số dư</p><p class="big">${vnd(g.money)}</p></div>${bill}${back}
+  app("Ngân hàng", `<div class="balance"><p>Số dư</p><p class="big">${vnd(g.money)}</p></div>${book}${bill}${back}
     <h2>Giao dịch</h2>${list ? `<ul class="rows tx">${list}</ul>` : `<p class="empty">Chưa có giao dịch nào.</p>`}`, { cls: "bank" });
 }
 
 function transferApp(d) {
   const g = run.game;
   const amount = Math.min(g.money, d.ask);
+  const early = canAdvance(g, d.ask - g.money); // ví thiếu thì xin ứng được bao nhiêu
   const half = d.ask / 2, canHalve = !d.billed && !d.trial && g.money >= half; // lệ phí với tiền cọc thì không ai nhận một nửa
   app(
     "Chuyển tiền",
     `<div class="slip"><p>Số tiền chuyển</p><p class="big">${vnd(amount)}</p>
        <ul class="rows"><li><span>Người nhận</span><b>${d.receiver}</b></li><li><span>Theo lời nhờ của</span><span>${threadName(threadOf(d))}</span></li>
        <li><span>Số dư hiện có</span><span>${vnd(g.money)}</span></li><li class="sum"><span>Còn lại sau khi chuyển</span><span>${vnd(g.money - amount)}</span></li></ul></div>
-     ${amount < d.ask ? `<p>Bạn không đủ ${vnd(d.ask)} nên sẽ chuyển hết số đang có.</p>` : ""}
+     ${amount < d.ask ? `<p>Ví không đủ ${vnd(d.ask)}${amount ? ", bấm xác nhận là chuyển hết số đang có" : ""}.${early ? ` Tiền công chưa lãnh còn ${vnd(g.wages)}.` : ""}</p>` : ""}
+     ${early ? button("pay", `Xin chị Vy ứng ${vnd(early)}, chuyển ${vnd(amount + early)}`, d.id + ":ung") : ""}
      <p class="small">Tên này có quen không? Tiền đã chuyển thì không tự lấy lại được.</p>
      ${canHalve ? button("pay", `Chỉ giúp một nửa, ${vnd(half)}`, d.id + ":half") : ""}
-     <div class="two">${button("thread", "Khoan đã", threadOf(d))}${button("pay", "Xác nhận chuyển", d.id, "main")}</div>`,
+     <div class="two">${button("thread", "Khoan đã", threadOf(d))}${button("pay", "Xác nhận chuyển", d.id, "main", !amount)}</div>`,
     { back: "thread", arg: threadOf(d), cls: "bank" }
   );
 }
