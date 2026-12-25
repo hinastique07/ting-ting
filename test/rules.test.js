@@ -138,7 +138,7 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
 
   const paid = start(s, { id: "p", tpl: "truong", v: 1, real: true, hard: true });
   r.help(s, paid);
-  assert.equal(r.monthDue(s), 3600000); // khoản thật đã đóng thì trừ khỏi chi phí tháng
+  assert.equal(r.monthDue(s), 3400000); // khoản thật đã đóng thì trừ khỏi chi phí tháng
 
   s.money = 1000000;
   s.points.linh = 80;
@@ -146,24 +146,24 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
   assert.equal(r.payMonth(s), false);
   assert.equal(r.borrow(s, "linh"), 2000000);
   assert.equal(r.borrow(s, "linh"), 0); // mỗi người một lần
-  assert.equal(r.borrow(s, "me"), 600000);
+  assert.equal(r.borrow(s, "me"), 400000);
   assert.ok(r.payMonth(s));
-  assert.equal(s.money, 0);
-  assert.equal(r.monthDue(s), 7200000);
+  assert.equal(s.money, 3600000); // trả xong thì mẹ gửi tiền tháng mới
+  assert.equal(r.monthDue(s), 6800000);
   s.money = 5000000;
-  assert.equal(r.ending(s), "warm"); // còn nợ 2,6 triệu nên chưa đủ 3 triệu
+  assert.equal(r.ending(s), "warm"); // còn nợ 2,4 triệu nên chưa đủ 3 triệu
 }
 
 // Tự đứng quầy: tiền công ghi sổ, cuối tháng mới lãnh. Gọi không được thì gặp tận mặt vẫn hỏi được
 {
   const s = r.newLongGame(3, templates);
   assert.ok(r.work(s, 25000));
-  assert.equal(s.money, 1000000);
-  assert.equal(s.wages, 600000);
-  assert.deepEqual([r.endWeek(s), s.money, s.wages], [{ shifts: 2, wage: 0, repaid: [] }, 1000000, 1850000]);
-  assert.equal(r.advance(s, 500000), 500000); // ứng trước thì sổ bớt đi, tổng không đổi
-  assert.deepEqual([s.money, s.wages], [1500000, 1350000]);
-  assert.equal(r.advance(s, 9e6), 1350000);
+  assert.equal(s.money, 4600000);
+  assert.equal(s.wages, 135000);
+  assert.deepEqual([r.endWeek(s), s.money, s.wages], [{ shifts: 2, wage: 0, repaid: [] }, 4600000, 455000]);
+  assert.equal(r.advance(s, 100000), 100000); // ứng trước thì sổ bớt đi, tổng không đổi
+  assert.deepEqual([s.money, s.wages], [4700000, 355000]);
+  assert.equal(r.advance(s, 9e6), 355000);
   assert.equal(r.advance(s, 9e6), 0);
   s.wages = 1000;
   s.gone = ["vy"];
@@ -187,8 +187,8 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
   r.help(s, job);
   assert.equal(r.isWaiting(s, job), false);
   const money = s.money;
-  assert.deepEqual([1, 2, 3, 4].map(() => r.endWeek(s)).map((w) => [w.shifts, w.wage]), [[3, 0], [3, 0], [2, 0], [0, 5000000]]);
-  assert.equal(s.money, money + 5000000);
+  assert.deepEqual([1, 2, 3, 4].map(() => r.endWeek(s)).map((w) => [w.shifts, w.wage]), [[3, 0], [3, 0], [2, 0], [0, 1280000]]);
+  assert.equal(s.money, money + 1280000);
   assert.ok(r.isWaiting(s, job));
 }
 
@@ -242,7 +242,7 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
     assert.equal(r.handleOdd(good, true), null);
     assert.equal(r.oddNow(good), null);
     assert.equal(r.handleOdd(bad, false), money);
-    assert.equal(bad.money, 1000000 - money);
+    assert.equal(bad.money, 4600000 - money);
     assert.equal(bad.points[who], before - points);
     poor.money = 0; // ví trống thì không bị âm tiền
     assert.equal(r.handleOdd(poor, false), 0);
@@ -291,12 +291,37 @@ assert.deepEqual(r.newLongGame(417, templates), r.newLongGame(417, templates)); 
 
   const s = r.newLongGame(4, templates);
   assert.ok(r.work(s, 22500, 12000));
-  assert.equal(s.money, 1000000 + 12000);
-  assert.equal(s.wages, 625000 - 22500);
+  assert.equal(s.money, 4600000 + 12000);
+  assert.equal(s.wages, 160000 - 22500);
   // Ngay trước tuần cao trào chị Vy trả lương sớm
   s.week = r.RULES.climaxWeek - 1;
   s.slots = 0;
-  assert.equal(r.endWeek(s).wage, 602500);
+  assert.equal(r.endWeek(s).wage, 137500);
+}
+
+// Giới hạn tiêu vặt và giờ rảnh: hết cái nào thì bị chặn vì đúng cái đó, và cả hai đều được làm mới
+{
+  const s = r.newLongGame(5, templates), { RULES } = r;
+  assert.equal(r.BILLS.reduce((sum, [, cost]) => sum + cost, 0), RULES.monthCost);
+  assert.ok(RULES.allowance + RULES.maxShifts * RULES.shiftPay - RULES.monthCost > 4 * RULES.pocket); // tiêu hết tiền vặt vẫn đủ sống
+  assert.deepEqual(r.budget(s), { due: 4400000, have: 4600000, spare: 200000 });
+  assert.equal(r.clockOf(s), 450);
+  assert.equal(r.buySmall(s, 60000, 80, "Ăn"), "");
+  assert.deepEqual([r.clockOf(s), r.pocketLeft(s), r.freeLeft(s), s.money], [530, 40000, 10, 4540000]);
+  assert.equal(r.buySmall(s, 5000, 15, "Ăn"), "gio");
+  assert.equal(r.pass(s, 15), false);
+  r.work(s); // vào việc chính thì buổi sau có giờ rảnh mới, còn tiền vặt thì chưa
+  assert.deepEqual([r.freeLeft(s), r.pocketLeft(s)], [90, 40000]);
+  assert.equal(r.buySmall(s, 50000, 5, "Ăn"), "vat");
+  r.endWeek(s);
+  assert.equal(r.pocketLeft(s), RULES.pocket);
+  s.money = 10000;
+  assert.equal(r.buySmall(s, 50000, 5, "Ăn"), "vi");
+  // Ván lưu từ bản cũ chưa có tiền mẹ gửi thì nhận bù đúng một lần
+  const { spent, ...old } = r.newLongGame(5, templates);
+  const filled = r.fillGame(old);
+  assert.equal(filled.money, old.money + RULES.allowance);
+  assert.equal(r.fillGame(filled).money, filled.money);
 }
 
 // Tiền ai trả lại thì sổ phải ghi đúng người đó, để cuối tuần còn nói cho người chơi biết

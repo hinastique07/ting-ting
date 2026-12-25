@@ -34,7 +34,8 @@ What to look for:
 - Bảng bốn ô để tự trả lời hai câu: có đúng người không, chuyện có thật không. Sắp chuyển tiền thì game nhắc lại điều chính bạn vừa nghĩ.
 - Đi hỏi người khác thì tốn một buổi, nên phải chọn hỏi ai. Vụ nào cũng có ít nhất một cách ra sự thật, kể cả đi gặp tận mặt.
 - Mỗi tuần ba buổi lên lớp: nghe giảng, trả lời thầy lấy điểm cộng, hoặc tua cho nhanh. Cúp học thì có thêm giờ rảnh, cúp quá hai buổi một tháng là đóng tiền học lại.
-- Ca đứng quầy: pha đúng món, nghe loa báo tiền rồi mới đưa ly. Mỗi ca mất bốn tiếng, tiền công ghi sổ, cuối tháng mới lãnh.
+- Ca đứng quầy: pha đúng món, nghe loa báo tiền rồi mới đưa ly. Mỗi ca bốn tiếng, công 160.000đ, ghi sổ, cuối tháng mới lãnh.
+- Tiền và giờ nói rõ bằng số: mẹ gửi 3,6 triệu mỗi tháng, phải trả 4,4 triệu, tiêu vặt tối đa 100.000đ một tuần. Ăn hàng, nằm võng cũng trôi vài phút trên đồng hồ. Trước khi chuyển khoản, game cho biết chuyển xong tháng này còn đủ không.
 - Linh, Khang và mẹ đều có chuyện khó nói. Hỏi han đúng lúc thì họ kể, lơ đi thì họ im. Mất tiền rồi thì coi chừng văn phòng "lấy lại tiền giúp".
 - Cuộc gọi cuối, hỏi ngược từng câu cho hắn cúp máy trước.
 - Kẻ lừa đảo nhớ chiêu bạn từng sập và dùng lại. Biết chắc hắn là giả rồi thì được câu giờ hắn cho vui.
@@ -116,7 +117,8 @@ test/                   kiểm tra luật và độ cân bằng
 | | `sound.js` | Tiếng ting, mưa, tiếng xóm, nhạc đàn, giọng nói líu lo |
 | `js/world` | `world.js` | Máy quay, thời tiết, vòng lặp khung hình, va chạm |
 | | `scenery.js`, `lens.js` | Chất liệu, cách gom khối, hiệu ứng ống kính |
-| | `alley.js`, `street.js`, `town.js` | Con hẻm, phố, bờ kênh, tiệm 11/7 và mấy xe hàng rong |
+| | `alley.js`, `nest.js` | Con hẻm, và đồ đạc trong phòng của nhân vật chính |
+| | `street.js`, `town.js` | Phố, bờ kênh, tiệm 11/7 và mấy xe hàng rong |
 | | `campus.js`, `rooms.js`, `houses.js` | Trường đại học, bên trong các tiệm, bộ món ghép nhà |
 | | `skyline.js`, `props.js`, `vehicles.js`, `life.js` | Nhà cao tầng và hầm chui, đồ lặt vặt, xe cộ, lá rụng và đàn cò |
 | | `people.js`, `faces.js`, `dog.js` | Người trong xóm, gương mặt, và con Abi |

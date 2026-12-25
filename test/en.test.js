@@ -112,9 +112,9 @@ function withoutLong(src) {
 // Một thẻ HTML hiện ra nhiều mẩu chữ rời: tách theo thẻ, và lấy thêm chữ trong aria-label, placeholder, title
 const pieces = (s) => [...s.matchAll(/(?:aria-label|placeholder|title)="([^"]*)"/g)].map((m) => m[1]).concat(s.split(/<[^>]*>/)).map(hole).filter(isVi);
 
-const UI = ["index.html", ...["game", "apps", "story", "play", "guide", "fun", "shift", "lessons", "rules", "photos"].map((f) => `js/game/${f}.js`), ...["toys", "town", "props", "alley", "world", "campus", "rooms"].map((f) => `js/world/${f}.js`)];
+const UI = ["index.html", ...["game", "apps", "story", "play", "guide", "fun", "shift", "lessons", "rules", "photos"].map((f) => `js/game/${f}.js`), ...["toys", "town", "props", "nest", "alley", "world", "campus", "rooms"].map((f) => `js/world/${f}.js`)];
 // Chữ vẽ lên bảng hiệu 3D thì để nguyên tiếng Việt, nên mấy file dựng cảnh chỉ lấy chữ trên nút bấm
-const SCENE = ["town", "props", "alley", "world", "campus", "rooms"].map((f) => `js/world/${f}.js`);
+const SCENE = ["town", "props", "nest", "alley", "world", "campus", "rooms"].map((f) => `js/world/${f}.js`);
 const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8").replaceAll("\r\n", "\n");
 function codeStrings(file, captions) {
   let src = read(file).replace(/ " \+ [\w.[\]]+/g, ' {}"'); // "Lấy " + x.name cũng là một chỗ trống

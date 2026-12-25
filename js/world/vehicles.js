@@ -120,8 +120,37 @@ const Vehicles = (() => {
     for (let i = 0; i < 5; i++) { const a = (i * PI * 2) / 5; T.add(M.inox, new THREE.BoxGeometry(0.024, r * 0.6, r * 0.2), spot(out + s * 0.008, r, z, a).multiply(spot(0, r * 0.32, 0))); }
     T.disc(M.inox, out + s * 0.012, r, z, r * 0.17, 0.03, 16);
   }
-  // Người ngồi trong xe: chỉ thấy từ vai trở lên
-  const sitter = (T, x, y, z, skin, hair, shirt, cap) => { T.ball(dye("cloth", shirt), x, y - 0.24, z, 0.19, 0.17, 0.12), T.ball(dye("cloth", skin), x, y, z, 0.1, 0.115, 0.105), T.ball(dye("cloth", hair), x, y + 0.03, z - 0.022, 0.108, 0.108, 0.1), cap && T.ball(dye("cloth", cap), x, y + 0.07, z + 0.07, 0.075, 0.014, 0.09); };
+  // Người ngồi trong xe. (x, y, z) là giữa cái đầu, mông nằm thấp hơn 0,62. look: da, tóc, áo, quần, kiểu tóc, đang cầm gì
+  function sitter(T0, x, y, z, [skin, hair, shirt, pants = "#3a4350", style = "short", holds = ""]) {
+    const T = { ...T0, loft: (mat, list, sides) => T0.add(mat, loft(list, sides), spot(x, 0, 0)) }; // khoanh nặn quanh trục giữa xe nên phải dời sang chỗ ngồi
+    const S = dye("cloth", skin), H = dye("cloth", hair), A = dye("cloth", shirt), P = dye("cloth", pants), at = (a, b, c) => [x + a, y + b, z + c];
+    T.loft(A, [[-0.64, -0.03, 0.135, 0.095], [-0.5, -0.045, 0.145, 0.1], [-0.32, -0.035, 0.165, 0.1], [-0.215, -0.02, 0.168, 0.075], [-0.165, -0.012, 0.1, 0.05], [-0.14, -0.008, 0.055, 0.04]].map(([b, c, w, h]) => [y + b, z + c, w, h, 2.6]), 18);
+    T.pipe(S, [at(0, -0.17, -0.01), at(0, -0.07, 0)], 0.04);
+    T.ball(S, ...at(0, 0, 0), 0.098, 0.116, 0.104), T.ball(S, ...at(0, -0.012, 0.106), 0.014, 0.017, 0.014);
+    T.add(H, new THREE.SphereGeometry(0.115, 20, 12, 0, PI * 2, 0, 1.75), spot(...at(0, 0.014, -0.008), -0.5));
+    if (style === "long") T.loft(H, [[0.04, -0.075, 0.1, 0.045], [-0.1, -0.085, 0.105, 0.04], [-0.26, -0.115, 0.095, 0.028], [-0.32, -0.115, 0.05, 0.015]].map(([b, c, w, h]) => [y + b, z + c, w, h, 2.4]), 14);
+    if (style === "bun") T.ball(H, ...at(0, 0.09, -0.1), 0.05);
+    if (style === "cap") T.add(dye("cloth", holds || "#25405e"), new THREE.SphereGeometry(0.12, 20, 8, 0, PI * 2, 0, 1.25), spot(...at(0, 0.022, -0.004), -0.12)), T.ball(dye("cloth", holds || "#25405e"), ...at(0, 0.058, 0.13), 0.08, 0.011, 0.065);
+    for (const s of [-1, 1]) {
+      T.ball(S, ...at(s * 0.1, -0.005, -0.005), 0.014, 0.028, 0.02);
+      T.ball(M.trang, ...at(s * 0.036, 0.014, 0.093), 0.019, 0.02, 0.01), T.ball(DARK, ...at(s * 0.035, 0.013, 0.102), 0.0105, 0.012, 0.006), T.pipe(H, [at(s * 0.018, 0.045, 0.098), at(s * 0.056, 0.047, 0.087)], 0.0055, 5);
+      const hand = holds === "wheel" ? at(s * 0.17, -0.34, 0.37) : holds === "phone" ? at(s * 0.035, -0.3, 0.27) : at(s * 0.09, -0.5, 0.24);
+      T.ball(A, ...at(s * 0.168, -0.225, -0.02), 0.058), T.pipe(A, [at(s * 0.17, -0.225, -0.02), at(s * 0.205, -0.43, 0.02)], 0.044), T.ball(S, ...at(s * 0.205, -0.43, 0.02), 0.04), T.pipe(S, [at(s * 0.205, -0.43, 0.02), hand], 0.032), T.ball(S, ...hand, 0.038);
+      const knee = at(s * 0.095, -0.565, 0.36);
+      T.pipe(P, [at(s * 0.08, -0.6, -0.02), knee], 0.072), T.ball(P, ...knee, 0.07), T.pipe(P, [knee, at(s * 0.095, -0.94, 0.38)], 0.052), T.ball(BLACK, ...at(s * 0.095, -0.985, 0.43), 0.045, 0.04, 0.1);
+    }
+    T.pipe(dye("cloth", "#a5524c"), [at(-0.026, -0.052, 0.094), at(0, -0.06, 0.1), at(0.026, -0.052, 0.094)], 0.0055, 5);
+    if (holds === "phone") T.box(BLACK, ...at(0, -0.27, 0.31), 0.07, 0.13, 0.012, -0.5);
+  }
+  // Vỏ cong mà bỏ bớt mặt: keep(tâm tam giác) đúng thì giữ. Nhờ vậy lòng xe rỗng, nhìn qua kính thấy ghế thấy sàn
+  function open(g, keep) {
+    const p = g.attributes.position, old = g.index.array, index = [];
+    for (let i = 0; i < old.length; i += 3) {
+      const [x, y, z] = [p.getX, p.getY, p.getZ].map((get) => (get.call(p, old[i]) + get.call(p, old[i + 1]) + get.call(p, old[i + 2])) / 3);
+      if (keep(x, y, z)) index.push(old[i], old[i + 1], old[i + 2]);
+    }
+    return g.setIndex(index), g;
+  }
 
   function car(m, color, stripe) {
     const T = hands(m), paint = dye("gloss", color), W = 0.86, r = 0.31, axles = [1.27, -1.27];
@@ -154,15 +183,20 @@ const Vehicles = (() => {
     for (const x of [-0.32, 0.2]) T.pipe(BLACK, [[x, 0.965, 1.07], [x + 0.42, 1.06, 0.915]], 0.009, 5);
     // Ghế và người trong xe
     for (const [x, z] of [[-0.36, 0.05], [0.36, 0.05], [-0.36, -0.95], [0.36, -0.95]]) T.loft(SEATS, [[0.8, z - 0.02, 0.2, 0.06], [1.1, z - 0.1, 0.2, 0.06], [1.2, z - 0.12, 0.12, 0.045]], 14);
-    sitter(T, 0.36, 1.18, 0.16, "#c99068", "#241f20", "#f1efe8", "#2f6b52"), T.add(BLACK, new THREE.TorusGeometry(0.15, 0.014, 6, 22), spot(0.36, 1.0, 0.5, 0.5));
+    sitter(T, 0.36, 1.2, 0.1, ["#c99068", "#241f20", "#f1efe8", "#2c3038", "short", "wheel"]), T.add(BLACK, new THREE.TorusGeometry(0.15, 0.014, 6, 22), spot(0.36, 1.0, 0.5, 0.5));
     T.box(DARK, 0, 0.95, 0.78, 1.36, 0.06, 0.42), T.box(SEATS, 0, 0.948, -0.45, 1.4, 0.03, 2.2);
   }
 
   function bus(m) {
     const T = hands(m), green = dye("gloss", "#2f8f55"), white = dye("gloss", "#f3f1ea"), r = 0.42, W = 1.14, L = 4.08;
     const ends = (y, h, sq, w = W, lean = 0) => [[y, -L - 0.02, w - 0.16, h * 0.86, sq], [y, -L + 0.06, w - 0.03, h, sq], [y, -L + 0.3, w, h, sq], [y, L - 0.42 + lean, w, h, sq], [y, L - 0.12 + lean, w - 0.03, h, sq], [y, L + 0.02 + lean, w - 0.15, h * 0.86, sq]];
-    T.loft(green, ends(0.9, 0.52, 9), 36), T.loft(BLACK, ends(0.38, 0.06, 7, W - 0.04), 16), T.loft(white, ends(1.42, 0.05, 6, W + 0.006), 20);
-    T.loft(GLASS, ends(1.9, 0.52, 9, W - 0.02), 32);
+    const edge = (x, z) => Math.abs(x) > W - 0.12 || Math.abs(z) > L - 0.11;
+    T.add(green, open(loft(ends(0.9, 0.52, 9), 72), (x, y, z) => y < 1.36 || edge(x, z))), T.loft(BLACK, ends(0.38, 0.06, 7, W - 0.04), 16);
+    T.add(white, open(loft(ends(1.42, 0.05, 6, W + 0.006), 72), (x, y, z) => edge(x, z)));
+    T.add(GLASS, open(loft(ends(1.9, 0.52, 9, W - 0.02), 72), (x, y, z) => edge(x, z) && y > 1.44 && y < 2.4));
+    // Lòng xe: sàn, vách trong dưới cửa sổ, hai đầu
+    T.box(dye("matte", "#6b7076"), 0, 0.93, 0, W * 2 - 0.1, 0.04, L * 2 - 0.3), T.box(dye("matte", "#d9a53a"), 0, 0.952, -0.4, 0.5, 0.004, 6.2);
+    for (const s of [-1, 1]) T.box(dye("matte", "#dfe3df"), s * (W - 0.055), 1.19, 0, 0.03, 0.5, L * 2 - 0.4), T.box(dye("matte", "#dfe3df"), 0, 1.19, s * (L - 0.14), W * 2 - 0.14, 0.5, 0.03);
     T.loft(white, [[2.5, -L + 0.02, 0.96, 0.12, 4], [2.53, -L + 0.2, 1.1, 0.2, 4], [2.54, 0, W, 0.21, 4], [2.53, L - 0.3, 1.1, 0.2, 4], [2.5, L, 0.98, 0.14, 4]], 28);
     T.loft(dye("gloss", "#dcd9cf"), [[2.76, -2.1, 0.5, 0.05, 4], [2.8, -1.9, 0.62, 0.08, 4], [2.8, 0.6, 0.62, 0.08, 4], [2.76, 0.9, 0.5, 0.04, 4]], 18); // máy lạnh trên nóc
     for (const s of [-1, 1]) {
@@ -185,12 +219,29 @@ const Vehicles = (() => {
     for (const s of [-1, 1]) T.pipe(BLACK, [[s * 0.12, 1.45, L + 0.03], [s * 0.72, 1.62, L + 0.02]], 0.014, 5);
     T.box(BLACK, 0, 1.9, L - 0.02, 0.04, 0.9, 0.04), T.loft(DARK, [[0.98, L - 0.02, 0.52, 0.09, 4], [0.98, L + 0.035, 0.48, 0.075, 4]], 18), T.loft(BLACK, [[0.5, L - 0.1, 1.04, 0.1, 5], [0.5, L + 0.07, 0.96, 0.08, 5]], 20), T.box(M.trang, 0, 0.6, L + 0.055, 0.5, 0.12, 0.02), T.box(DARK, 0, 0.6, L + 0.067, 0.38, 0.06, 0.002);
     T.box(GLASS, 0, 1.95, -L - 0.02, 1.7, 0.7, 0.02), T.box(BLACK, 0, 0.55, -L - 0.04, 2, 0.16, 0.12);
-    // Ghế, khách ngồi, bác tài, tay vịn vàng
-    const folks = [["#e0b088", "#2a2322", "#d995a4"], ["#c99068", "#6d6a66", "#7f9fc4"], ["#f0c8a3", "#4a2d20", "#f0b93a"], ["#d6a075", "#1f1c20", "#48a35b"], ["#e9ba92", "#2a2322", "#8d5bb0"]];
-    for (let i = 0, k = 0; i < 6; i++) for (const x of [-0.72, 0.72]) { const z = -3.4 + i * 0.92; if (x < 0 && Math.abs(z - 0.13) < 0.7) continue; T.loft(dye("cloth", "#2f6ac0"), [[1.3, z - 0.2, 0.3, 0.05], [1.68, z - 0.26, 0.3, 0.05], [1.8, z - 0.27, 0.2, 0.035]], 12); if ((i * 3 + (x > 0 ? 1 : 0)) % 4 < 2) sitter(T, x, 1.82, z, ...folks[k++ % 5]); }
-    for (const z of [-2.9, -1.1, 0.9, 2.4]) T.pipe(M.vangTuoi, [[0.3, 1.4, z], [0.3, 2.36, z]], 0.016, 6);
-    T.pipe(M.vangTuoi, [[0.3, 2.3, -3.6], [0.3, 2.3, 2.6]], 0.014, 6);
-    T.loft(SEATS, [[1.3, 2.86, 0.26, 0.06], [1.75, 2.8, 0.26, 0.06]], 12), sitter(T, 0.55, 1.86, 3.02, "#c08a62", "#3a3432", "#5f88a6", "#25405e"), T.add(BLACK, new THREE.TorusGeometry(0.24, 0.018, 6, 24), spot(0.55, 1.52, 3.42, 1.1)), T.box(DARK, 0, 1.4, 3.72, 2, 0.12, 0.4);
+    // Ghế nhựa có nệm, khách ngồi ngay trên ghế, bác tài, tay vịn vàng
+    const FOLKS = [["#e0b088", "#2a2322", "#d995a4", "#4a6488", "long"], ["#c99068", "#6d6a66", "#7f9fc4", "#59606b", "short"], ["#f0c8a3", "#4a2d20", "#f0b93a", "#33435e", "bun", "phone"], ["#d6a075", "#1f1c20", "#48a35b", "#3b3f47", "cap", "#c2353c"], ["#e9ba92", "#2a2322", "#8d5bb0", "#2c3038", "short", "phone"], ["#e2b088", "#cfccc5", "#e8e0cf", "#5a4a63", "bun"], ["#dda97d", "#1f1c20", "#d8644a", "#4a6488", "short"]];
+    const row = (x, z) => {
+      T.add(dye("cloth", "#2f6ac0"), loft([[1.34, z + 0.23, 0.2, 0.025], [1.33, z + 0.19, 0.25, 0.045], [1.33, z - 0.12, 0.26, 0.045], [1.36, z - 0.2, 0.26, 0.045], [1.6, z - 0.25, 0.26, 0.04], [1.86, z - 0.29, 0.24, 0.035], [1.92, z - 0.3, 0.17, 0.02]], 16), spot(x, 0, 0));
+      T.box(DARK, x, 1.12, z, 0.07, 0.36, 0.26);
+      T.pipe(M.vangTuoi, [[x - 0.15, 1.9, z - 0.3], [x - 0.13, 1.97, z - 0.31], [x + 0.13, 1.97, z - 0.31], [x + 0.15, 1.9, z - 0.3]], 0.012, 6);
+    };
+    for (let i = 0, k = 0; i < 6; i++) for (const x of [-0.7, 0.7]) {
+      const z = -3.3 + i * 0.92;
+      if (x < 0 && Math.abs(z - 0.13) < 0.7) continue; // chừa lối cửa giữa
+      row(x, z);
+      if ((i * 3 + (x > 0 ? 1 : 0)) % 5 < 3) sitter(T, x, 1.985, z - 0.02, FOLKS[k++ % FOLKS.length]);
+    }
+    for (const z of [-2.9, -1.1, 0.9, 2.4]) for (const s of [-1, 1]) T.pipe(M.vangTuoi, [[s * 0.36, 0.95, z], [s * 0.36, 2.36, z]], 0.016, 6);
+    // Thanh vịn trên nóc có dây đai đong đưa
+    for (const s of [-1, 1]) {
+      T.pipe(M.vangTuoi, [[s * 0.36, 2.3, -3.6], [s * 0.36, 2.3, 2.6]], 0.014, 6);
+      for (let z = -3.2; z < 2.4; z += 0.7) T.box(BLACK, s * 0.36, 2.22, z, 0.02, 0.14, 0.012), T.add(M.trang, new THREE.TorusGeometry(0.045, 0.009, 6, 16), spot(s * 0.36, 2.11, z, 0, PI / 2));
+    }
+    // Buồng lái
+    row(0.6, 3.0), sitter(T, 0.6, 1.985, 2.98, ["#c08a62", "#3a3432", "#5f88a6", "#2c3038", "short", "wheel"]);
+    T.add(BLACK, new THREE.TorusGeometry(0.2, 0.018, 8, 26), spot(0.6, 1.62, 3.38, 1.1)), T.pipe(BLACK, [[0.6, 1.62, 3.38], [0.6, 1.35, 3.6]], 0.03, 8), T.box(DARK, 0, 1.28, 3.76, 2, 0.24, 0.42), T.box(M.trang, 0.6, 1.42, 3.68, 0.36, 0.06, 0.12);
+    T.box(DARK, 0.6, 1.4, 2.5, 0.9, 0.9, 0.03), T.box(M.vangTuoi, -0.3, 1.2, 2.7, 0.24, 0.5, 0.2);
   }
 
   return { bike, car, bus, loft, hands, spot };

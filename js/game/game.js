@@ -205,7 +205,7 @@ function homeScreen() {
     `<section class="home at-${time}">
       ${wallpaper(time)}
       <div class="widget">
-        <div class="when"><div><h1 tabindex="-1">${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</h1><p class="small">${TIME_NAME[time]} ${Lessons.day().toLowerCase()}</p></div><p class="money">${vnd(g.money)}</p></div>
+        <div class="when"><div><h1 tabindex="-1">${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</h1><p class="small">${now()}</p></div><p class="money">${vnd(g.money)}<span class="small">Tiêu vặt còn ${vnd(pocketLeft(g))}</span></p></div>
         ${slotsBar(true)}
         ${slotsNote()}
         ${wait ? button("messages", `${wait} người đang chờ bạn trả lời`, "", "main") : g.classes ? button("goClass", "Đi học buổi này", "", "main") : ""}
@@ -215,7 +215,7 @@ function homeScreen() {
       ${news.length ? `<div class="notices"><ul class="notices">${news.slice(0, 2).map(noticeRow).join("")}</ul>${news.length > 2 ? `<details class="more"><summary>Xem thêm ${news.length - 2} tin báo</summary><ul class="notices">${news.slice(2, 8).map(noticeRow).join("")}</ul></details>` : ""}</div>` : ""}
       <div class="grid">${grid}</div>
     </section>`,
-    { khuya: "23:10", toi: "19:40", chieu: "14:20", sang: "07:15" }[time]
+    hhmm(clockOf(g))
   );
   Fun.maybeAd();
 }
@@ -310,11 +310,15 @@ function monthScreen() {
   );
 }
 
+// Đầu tháng mẹ gửi tiền. Báo như ngân hàng báo, để thấy tiền sống từ đâu ra
+const momMoney = () => run.news.unshift(["bank", "Ngân hàng", `Ting ting! Mẹ gửi tiền tháng này: +${vnd(RULES.allowance)}`, "bank", ""]);
+
 function afterMonth() {
   const g = run.game;
   const month = monthOf(g.week - 1);
   if (month === 9) return endGame(ending(g));
   startWeek();
+  momMoney();
   if (month === 3 || month === 6) {
     return show(
       `<section class="page file"><h1 tabindex="-1">Ở đâu đó, có người đang ghi chép về bạn</h1>
@@ -675,6 +679,7 @@ const actions = {
   startLong() {
     const typed = Number(screenEl.querySelector("#seed")?.value);
     run = newRun(newLongGame(typed > 0 ? Math.floor(typed) : 1 + Math.floor(Math.random() * 999999), TEMPLATES));
+    momMoney();
     actions.dayOne();
   },
   resume() {

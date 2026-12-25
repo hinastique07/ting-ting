@@ -309,7 +309,7 @@ const Shift = (() => {
     start() {
       const plan = planShift(run.game, lines.drinks, !store.get("ting-ting-da-lam"));
       // Ca bốn tiếng, vô ca lúc nào tùy hôm nay còn mấy buổi. Mỗi khách trôi qua một khúc giờ.
-      const clock = { sang: 7.5, chieu: 13, toi: 18, khuya: 18 }[timeOf(run.game)] * 60;
+      const clock = clockOf(run.game);
       const before = (ago, name, amount) => ({ time: time(clock - ago), name, amount });
       s = { plan, i: -1, guest: null, stage: "walk", cup: [], tips: 0, lost: 0, mistakes: {}, clock, step: Math.round(240 / plan.guests.length), heard: 0, sticker: plan.trouble === "dan", patience: 100 };
       s.tx = [before(18, "Bảo", 28000), before(33, "Nga", 25000), before(65, "Tín", 20000)];

@@ -719,9 +719,6 @@ function buildAlley(scene) {
     box(M.goToi, bx + 0.52, 0, 18.82, 0.06, 2.15, 0.06);
     for (let i = 0; i < 5; i++) box(M.go, bx + 0.53, 0.28 + i * 0.29, 19.03, 0.07, 0.045, 0.4);
     wall(bx, 0, 18.15, 1.12, 1.9, 2.3);
-    // Ba lô dưới chân giường
-    ball(dye("matte", "#3f6b57"), bx + 0.38, 0.24, 19.62, 0.2, 1.2, 0.95, 0.75);
-    ball(dye("matte", "#355c4a"), bx + 0.42, 0.18, 19.76, 0.12, 1, 1, 0.6);
 
     // Bàn học
     box(M.goSang, -4.6, 0.7, 17.5, 1.5, 0.045, 0.7);
@@ -860,6 +857,7 @@ function buildAlley(scene) {
     // Đèn tuýp trên tường
     box(M.trang, -4.8, 2.62, 22.9, 1.3, 0.05, 0.05);
     box(M.den1, -4.8, 2.585, 22.88, 1.2, 0.035, 0.035);
+    out.nest = buildNest(scene, { kit, sign });
     kit.shade = 1;
   }
 

@@ -392,6 +392,10 @@ const Sound = (() => {
     trong(at) {
       for (const [wait, loud] of [[0, 1], [0.42, 0.85], [0.72, 0.7]]) tone(bus.effects, { at: at + wait, hz: 118, to: 62, vol: 0.9 * loud, decay: 0.5 }), hiss(bus.effects, { at: at + wait, hz: 420, vol: 0.3 * loud, decay: 0.07 });
     },
+    // Gảy một hợp âm đàn: sáu dây kêu nối nhau
+    dan(at) {
+      [130.8, 164.8, 196, 261.6, 329.6, 392].forEach((hz, i) => { for (const k of [1, 2, 3]) tone(bus.bell, { at: at + i * 0.035, hz: hz * k, type: "triangle", vol: 0.14 / k ** 1.5, attack: 0.003, decay: 1.3 / k }); });
+    },
     // Chuông xe đạp: kính coong
     belling(at) {
       for (const [wait, hz] of [[0, 2350], [0.07, 2350], [0.3, 1980], [0.37, 1980]]) for (const k of [1, 2.76]) tone(bus.bell, { at: at + wait, hz: hz * k, vol: 0.12 / k, decay: 0.55 });

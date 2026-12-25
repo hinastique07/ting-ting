@@ -296,6 +296,7 @@ function syncWorld() {
     for (const p of ["khang", "vy", "quan", "linh"]) World.cast[p].g.visible = !g.gone.includes(p) && !(p === "linh" && away.includes("linh"));
     World.deskPhone.visible = !!run.intro;
     World.setRain(isRainy(g));
+    World.nest.showTime(clockOf(g));
     World.odd(Shift.on ? (Shift.sticker ? "qr" : null) : oddNow(g));
     World.keepsakes(g.keeps);
     World.dogWear(run.fun.abiDo ?? "");
@@ -304,7 +305,7 @@ function syncWorld() {
   }
   const unread = run.unread.length + (run.momReady ? 1 : 0);
   document.getElementById("take").hidden = run.intro; // đêm đầu điện thoại còn nằm trên bàn
-  statusEl.innerHTML = `<b>${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</b><div class="when">${slotsBar()}<span>${run.intro ? "9 giờ tối" : Shift.on ? `${Shift.clock}, đang trong ca` : `${TIME_NAME[timeOf(g)]} ${Lessons.day().toLowerCase()}`}</span></div><p class="cash"><b>${vnd(g.money)}</b></p>`;
+  statusEl.innerHTML = `<b>${g.mode === "long" ? weekName(g) : "Một tuần dồn dập"}</b><div class="when">${slotsBar()}<span>${run.intro ? "9 giờ tối" : Shift.on ? `${Shift.clock}, đang trong ca` : now()}</span></div><p class="cash"><b>${vnd(g.money)}</b></p>${run.intro ? "" : `<p class="pocket ${pocketLeft(g) < 20000 ? "low" : ""}">Tiêu vặt tuần này còn ${vnd(pocketLeft(g))}</p>`}`;
   if (!phoneIsOn()) {
     countMoney(shownMoney, g.money);
     shownMoney = g.money;
@@ -337,7 +338,7 @@ if (World.ok) {
   World.thing("Nói chuyện với Linh", [1.35, 0, 28.5], [0.7, 1.4, 0.7], "talkTo", "linh", here("linh"));
   World.thing("Nói chuyện với bác chủ trọ", [-1.75, 0, 25.8], [0.7, 1.4, 0.7], "talkTo", "bac", idle);
   World.thing("Hỏi phòng đào tạo", [-5.05, 0.9, 51.4], [1.4, 1.3, 0.7], "talkTo", "school", idle);
-  World.thing("Đứng quầy một ca, mất một buổi", [5.6, 0, 10.9], [0.8, 1.35, 3.4], "askShift", "", () => idle() && canWork(run.game));
+  World.thing(`Đứng quầy một ca, 4 tiếng, ${vnd(RULES.shiftPay)}`, [5.6, 0, 10.9], [0.8, 1.35, 3.4], "askShift", "", () => idle() && canWork(run.game));
   World.thing("Ngủ, hết tuần", [-6.55, 0.3, 18.2], [1.1, 0.6, 2.1], "sleep", "", idle);
   World.thing("Xem hóa đơn trên tủ lạnh", [-6.85, 0, 22.55], [0.6, 1.3, 0.6], "lookAt", "tuLanh", idle);
   World.thing("Xem lịch", [-5.6, 1.4, 17.1], [0.5, 0.7, 0.1], "lookAt", "lich", idle);

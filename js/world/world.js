@@ -1117,7 +1117,7 @@ const World = (() => {
   update(0.02, 0.2);
 
   return {
-    ok: true, scene, camera, me, blocked, input, things, cast, deskPhone, ODDS, KEEPSAKES,
+    ok: true, nest: alley.nest, scene, camera, me, blocked, input, things, cast, deskPhone, ODDS, KEEPSAKES,
     warm, quality, thing, movingThing, pick, look, jump, goTo, setTime, setRain, lightsOut, setDoor, walkTo, face, mark, odd, keepsakes, gather, photo, portrait,
     get time() { return now; },
     get rain() { return rain; },

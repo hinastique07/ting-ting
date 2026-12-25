@@ -231,7 +231,7 @@ Giỡn thôi, tui ngủ lúc nào mệt`,
       {
         at: 8.6, day: "Cuối tháng 8, nhận việc",
         chat: `Em được nhận. Tuần sau bắt đầu.
-Lương 625 nghìn một ca. Cuối tháng chị trả một lần, qua tài khoản.
+Lương 160 nghìn một ca. Cuối tháng chị trả một lần, qua tài khoản.
 > Dạ, em cảm ơn chị
 Chuyện tiền bạc chị luôn nói trong nhóm làm việc trước, rồi mới nhắn riêng.
 Ai nhắn tên chị mà trong nhóm không có gì thì em hỏi lại.

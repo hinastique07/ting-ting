@@ -3,7 +3,10 @@
 
 const RULES = {
   startMoney: 1000000,
-  shiftPay: 625000,
+  shiftPay: 160000, // một ca bốn tiếng, 40 nghìn một tiếng
+  allowance: 3600000, // tiền mẹ gửi đầu mỗi tháng
+  pocket: 100000, // tiền tiêu vặt tối đa mỗi tuần
+  freeMinutes: 90, // mỗi buổi có chừng này phút rảnh trước khi vào việc chính
   slotsPerWeek: 3,
   classesPerWeek: 3, // số buổi phải lên lớp mỗi tuần, tính riêng với buổi trống
   maxAbsent: 2, // cả tháng cúp quá số này là phải học lại
@@ -11,7 +14,7 @@ const RULES = {
   goodMarks: 4, // không cúp buổi nào và đủ từng này điểm cộng thì có học bổng
   scholarship: 300000,
   maxShifts: 8, // số ca làm tối đa mỗi tháng
-  monthCost: 4600000,
+  monthCost: 4400000, // bằng tổng ba khoản trong BILLS
   maxLoan: 2000000,
   trust: 60, // từ mức này: cho vay, và gọi cho bạn ở cao trào
   cutOff: 20, // dưới mức này: cắt liên lạc
@@ -21,6 +24,8 @@ const RULES = {
   tip: 1000, // khách cho thêm khi ly đúng món
   bestTip: 3000, // ly đúng thứ tự và đưa sớm
 };
+// Tháng nào cũng phải trả ba khoản này
+const BILLS = [["Tiền phòng", 1500000], ["Ăn uống", 2200000], ["Điện nước, đi lại", 700000]];
 const PEOPLE_IDS = ["me", "linh", "khang", "vy", "quan", "di"];
 
 // ---------- Ngẫu nhiên theo mã ván: cùng mã thì ra cùng ván ----------
@@ -63,12 +68,18 @@ function baseGame(mode, seed) {
     classes: RULES.classesPerWeek, // tuần này còn mấy buổi học chưa đi
     absent: 0, marks: 0, retake: 0, // tháng này đã cúp mấy buổi, được mấy điểm cộng, tiền học lại phải đóng
     story: {}, away: [], // các chuyện riêng đang tới đâu (xem js/content/story.js), và ai đã đi xa
+    spent: 0, minutes: 0, // tuần này đã tiêu vặt bao nhiêu, buổi này đã rong chơi mấy phút
     diary: [], // tuần này đã làm gì, theo thứ tự: hoc, lam, hoi, bao, gap
   };
 }
 
 // Ván lưu từ bản cũ thiếu vài ô: ô nào thiếu thì lấy giá trị ban đầu
-const fillGame = (saved) => ({ ...baseGame(saved.mode, saved.seed), ...saved });
+function fillGame(saved) {
+  const s = { ...baseGame(saved.mode, saved.seed), ...saved };
+  // Ván lưu từ hồi mẹ chưa gửi tiền mỗi tháng thì nhận bù tháng đang chơi
+  if (s.mode === "long" && saved.spent === undefined) s.money += RULES.allowance;
+  return s;
+}
 
 function newQuickGame() {
   const s = baseGame("quick", 0);
@@ -84,6 +95,7 @@ function newQuickGame() {
 function newLongGame(seed, templates) {
   const random = makeRandom(seed);
   const s = baseGame("long", seed);
+  move(s, RULES.allowance, "Mẹ gửi tiền tháng này");
   for (const p of PEOPLE_IDS) {
     s.points[p] = 50 + Math.floor(random() * 21);
     s.traits[p] = random() < 0.5 ? 0 : 1;
@@ -258,8 +270,36 @@ function postpone(s, d) {
 // Mỗi tuần có sáu buổi, thứ hai tới thứ bảy: ba buổi học, ba buổi trống
 const stepOf = (s) => Math.max(0, Math.min(6, RULES.slotsPerWeek + RULES.classesPerWeek - s.slots - s.classes));
 const timeOf = (s) => (s.slots + s.classes === 0 ? "khuya" : ["sang", "chieu", "toi"][stepOf(s) % 3]);
+// Mấy giờ rồi, tính bằng phút từ nửa đêm. Vào buổi lúc mấy giờ, cộng thêm số phút đã rong chơi
+const STARTS = { sang: 450, chieu: 810, toi: 1110, khuya: 1320 };
+const clockOf = (s) => STARTS[timeOf(s)] + s.minutes;
+// Đi chơi, đi ăn thì tốn phút rảnh. Hết phút rảnh thì phải vào việc chính của buổi đó
+const freeLeft = (s) => RULES.freeMinutes - s.minutes;
+function pass(s, minutes) {
+  if (minutes > freeLeft(s)) return false;
+  s.minutes += minutes;
+  return true;
+}
+// Mua đồ lặt vặt. Trả về "" nếu mua được, không thì nói vướng cái gì: phút rảnh, tiền tiêu vặt, hay ví
+const pocketLeft = (s) => RULES.pocket - s.spent;
+function buySmall(s, price, minutes, note) {
+  if (minutes > freeLeft(s)) return "gio";
+  if (price > pocketLeft(s)) return "vat";
+  if (price > s.money) return "vi";
+  s.spent += price;
+  move(s, -price, note);
+  pass(s, minutes);
+  return "";
+}
+// Tháng này cần bao nhiêu, đã có bao nhiêu (tính cả tiền công đang ghi sổ), còn dư bao nhiêu. Dư âm là đang thiếu
+function budget(s) {
+  const due = monthDue(s), have = s.money + s.wages;
+  return { due, have, spare: have - due };
+}
+
 // Dùng một buổi trống
 function spend(s, what) {
+  s.minutes = 0;
   s.slots -= 1;
   s.diary.push(what);
 }
@@ -268,6 +308,7 @@ function spend(s, what) {
 function attend(s, right = false) {
   if (!s.classes) return false;
   s.classes -= 1;
+  s.minutes = 0;
   s.diary.push("hoc");
   if (right) s.marks += 1;
   return true;
@@ -494,6 +535,7 @@ function endWeek(s) {
   s.slots = RULES.slotsPerWeek;
   s.classes = RULES.classesPerWeek;
   s.diary = [];
+  s.spent = s.minutes = 0;
   // Lãnh lúc hết tháng. Ngay trước cao trào chị Vy trả sớm: kẻ lừa rất thích ngày người ta có lương.
   const payday = s.mode === "quick" || (s.week - 1) % 4 === 0 || s.week === RULES.climaxWeek;
   return { shifts, wage: payday ? payWages(s) : 0, repaid };
@@ -530,6 +572,7 @@ function payMonth(s) {
   s.prepaid = s.retake = 0;
   s.loans = s.newLoans;
   s.newLoans = [];
+  if (s.week <= RULES.weeks) move(s, RULES.allowance, "Mẹ gửi tiền tháng này");
   return true;
 }
 
@@ -606,7 +649,7 @@ function ending(s) {
 
 if (typeof module !== "undefined") {
   module.exports = {
-    RULES, PEOPLE_IDS, ODD_RULES, makeRandom, shuffle, newQuickGame, newLongGame, fillGame, buildCase, arrivals, openCase, isWaiting, help, refuse, guess, missedCheck, newArcs, openArc, openArcs, arcChoices, canPick, pickArc, endArc, lateArcs, REFUSALS, greet, postpone,
+    RULES, BILLS, clockOf, freeLeft, pass, pocketLeft, buySmall, budget, PEOPLE_IDS, ODD_RULES, makeRandom, shuffle, newQuickGame, newLongGame, fillGame, buildCase, arrivals, openCase, isWaiting, help, refuse, guess, missedCheck, newArcs, openArc, openArcs, arcChoices, canPick, pickArc, endArc, lateArcs, REFUSALS, greet, postpone,
     stepOf, timeOf, attend, skipClass, check, answerOf, hasAsked, canWork, work, canWarn, warn, takeTip, meet, nextToMeet, learn, isRainy, oddOf, oddNow, handleOdd, peelSticker, planShift, moneyIn, judgeCup, tipFor, shiftAdvice,
     shiftsLeft, payWages, canAdvance, advance, endWeek, endMonth, monthDue, lenders, borrow, payMonth, whoCalls, lostPeople, ending, total,
   };

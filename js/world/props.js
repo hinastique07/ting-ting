@@ -137,23 +137,37 @@ function buildProps(scene, { kit, sign, plant, stool, H, boat, shadeTree, bench,
     for (let i = 0; i < 10; i++) add(cloth(i % 2 ? a : b), new THREE.ConeGeometry(r, 0.52, 3, 1, true, (i * PI) / 5, PI / 5), place(x, high + 0.26, z)), add(cloth(i % 2 ? a : b), new THREE.CylinderGeometry(r, r, 0.13, 3, 1, true, (i * PI) / 5, PI / 5), place(x, high - 0.06, z)), rod(M.sat, [x, high + 0.46, z], [x + Math.sin((i * PI) / 5) * r * 0.98, high - 0.01, z + Math.cos((i * PI) / 5) * r * 0.98], 0.008, 4), rod(M.sat, [x, high - 0.12, z], [x + Math.sin((i * PI) / 5) * r * 0.55, high + 0.2, z + Math.cos((i * PI) / 5) * r * 0.55], 0.006, 4);
     add(c("#e6d8bd"), new THREE.ConeGeometry(r - 0.02, 0.5, 20, 1, true).scale(-1, 1, 1), place(x, high + 0.25, z)), ball(M.trang, x, high + 0.53, z, 0.035), tube(M.sat, x, high - 0.16, z, 0.036, 0.036, 0.08, { sides: 12 });
   }
-  // Mèo ngủ cuộn tròn: thân, đầu, tai, đuôi quấn ngang. Đuôi là nhóm riêng để ve vẩy
-  const tails = [];
+  // Mèo nằm cuộn, bốn chân xếp dưới bụng. y là mặt nó nằm lên, nên bụng với đuôi phải chạm đúng y = 0 của nhóm
+  const tails = [], naps = [];
   function cat(x, y, z, turn, fur, patch, name) {
     const g = moving(x, y, z, (m, me) => {
-      const a = c(fur), b = c(patch);
-      m.add(a, new THREE.SphereGeometry(0.17, 20, 14).scale(1, 0.62, 1.32), m.place(0, 0.1, 0)), m.add(b, new THREE.SphereGeometry(0.13, 16, 10).scale(1, 0.4, 1.1), m.place(0.03, 0.165, -0.05)), m.add(a, new THREE.SphereGeometry(0.1, 18, 12).scale(1.06, 0.86, 0.94), m.place(0, 0.155, 0.2));
-      m.add(c("#f6efe2"), new THREE.SphereGeometry(0.046, 12, 8).scale(1.25, 0.7, 0.7), m.place(0, 0.128, 0.278)), m.add(c("#d98a8a"), new THREE.SphereGeometry(0.011, 8, 6), m.place(0, 0.146, 0.309));
+      const a = cloth(fur), b = cloth(patch), cream = cloth("#f6efe2"), pink = cloth("#d98a8a");
+      const blob = (mat, x0, y0, z0, r1, r2 = r1, r3 = r1, rx = 0, ry = 0, rz = 0) => m.add(mat, new THREE.SphereGeometry(1, 22, 16), m.place(x0, y0, z0, rx, ry, rz).scale(new THREE.Vector3(r1, r2, r3)));
+      // Thân, hông, ngực. Khối tròn lún xuống 1 phân, phần lún bị mặt ghế che nên nhìn như nặng thật
+      blob(a, 0, 0.088, -0.03, 0.112, 0.098, 0.175), blob(a, 0, 0.086, 0.085, 0.092, 0.09, 0.095);
+      for (const s of [-1, 1]) blob(a, s * 0.066, 0.062, -0.105, 0.062, 0.07, 0.09, 0, s * 0.25), blob(a, s * 0.045, 0.024, 0.155, 0.028, 0.026, 0.055, 0, s * -0.12), blob(cream, s * 0.041, 0.019, 0.196, 0.024, 0.02, 0.026);
+      blob(cream, 0, 0.07, 0.15, 0.05, 0.05, 0.038);
+      // Vằn trên lưng ôm theo thân
+      for (const [q, r] of [[-0.13, 0.082], [-0.075, 0.096], [-0.02, 0.1], [0.035, 0.094]]) m.add(b, new THREE.TorusGeometry(r, 0.0075, 6, 20, 1.9), m.place(0, 0.092 - r * 0.02, q, 0.05, 0, PI / 2 - 0.95).scale(new THREE.Vector3(1.1, 0.99, 1.6)));
+      // Đầu gối lên hai chân trước
+      blob(a, 0, 0.142, 0.158, 0.074, 0.064, 0.064), blob(a, 0, 0.128, 0.172, 0.078, 0.047, 0.055);
+      for (const s of [-1, 1]) blob(cream, s * 0.018, 0.118, 0.224, 0.022, 0.017, 0.017);
+      blob(pink, 0, 0.131, 0.239, 0.0075, 0.0055, 0.005), m.rod(M.than, [0, 0.127, 0.24], [0, 0.12, 0.241], 0.0014, 4);
+      for (const q of [-0.026, 0, 0.026]) m.rod(b, [q * 0.8, 0.186, 0.204], [q, 0.203, 0.178], 0.0042, 5);
       for (const s of [-1, 1]) {
-        m.add(a, new THREE.ConeGeometry(0.036, 0.07, 4), m.place(s * 0.058, 0.25, 0.19, 0, PI / 4, s * -0.2)), m.add(c("#e0a49a"), new THREE.ConeGeometry(0.02, 0.045, 4), m.place(s * 0.057, 0.246, 0.203, 0, PI / 4, s * -0.2));
-        m.add(M.than, new THREE.TorusGeometry(0.018, 0.0035, 5, 10, PI), m.place(s * 0.04, 0.162, 0.288, 0.2, s * 0.3, PI)), m.add(a, new THREE.CapsuleGeometry(0.03, 0.09, 4, 10), m.place(s * 0.07, 0.03, 0.24, PI / 2));
-        for (const q of [-0.12, 0.08]) m.rod(M.trang, [s * 0.03, 0.135, 0.3], [s * 0.13, 0.135 + q * 0.2, 0.31], 0.0012, 3);
+        m.add(a, new THREE.ConeGeometry(0.029, 0.056, 14), m.place(s * 0.046, 0.21, 0.15, 0.08, 0, s * -0.28).scale(new THREE.Vector3(1, 1, 0.5))), m.add(pink, new THREE.ConeGeometry(0.018, 0.038, 12), m.place(s * 0.0455, 0.206, 0.1585, 0.08, 0, s * -0.28).scale(new THREE.Vector3(1, 1, 0.4)));
+        m.add(M.than, new THREE.TorusGeometry(0.0135, 0.0025, 5, 12, PI), m.place(s * 0.033, 0.153, 0.2155, -0.25, s * 0.35, PI)); // mắt nhắm cong cong
+        for (const q of [-0.012, 0.004, 0.018]) m.rod(M.trang, [s * 0.03, 0.12 + q * 0.4, 0.228], [s * 0.1, 0.117 + q * 1.6, 0.222], 0.0009, 4);
       }
-      const t = moving(0.04, 0.075, -0.14, (w) => { for (let i = 0; i < 9; i++) { const p = (k) => [Math.sin(k * 0.24) * 0.24, 0.012 * k * (k > 5 ? 1.2 : 0.6), -0.02 + Math.cos(k * 0.24) * 0.02 + k * 0.026]; w.rod(i > 6 ? b : a, p(i), p(i + 1), 0.026 - i * 0.0012, 8), w.ball(i > 6 ? b : a, ...p(i + 1), 0.0255 - i * 0.0012); } }, me);
+      // Đuôi vòng quanh hông, nằm sát mặt ghế
+      const p = (k) => { const t = 0.35 + k * 0.17; return [Math.sin(t) * 0.142, 0.021, -0.03 - Math.cos(t) * 0.2]; };
+      for (let k = 0; k < 11; k++) m.rod(k > 7 ? b : a, p(k), p(k + 1), 0.0215 - k * 0.0004, 10), m.ball(k > 7 ? b : a, ...p(k + 1), 0.0212 - k * 0.0004);
+      // Chóp đuôi là nhóm riêng, thỉnh thoảng phẩy nhẹ
+      const [tx, ty, tz] = p(11), t = moving(tx, ty, tz, (w) => { const q = (k) => [-Math.sin(k * 0.34) * 0.028 * k * 0.5, 0.0025 * k * k, k * 0.021]; for (let k = 0; k < 4; k++) w.rod(b, q(k), q(k + 1), 0.0165 - k * 0.001, 10), w.ball(b, ...q(k + 1), 0.0162 - k * 0.001); }, me);
       tails.push({ g: t, k: tails.length * 2.1 });
     });
-    g.rotation.y = turn;
-    thing(`Vuốt ve ${name}`, [x, y, z], [0.7, 0.5, 0.7], "meo");
+    g.rotation.y = turn, naps.push(g), g.userData.meo = name;
+    thing(`Vuốt ve ${name}`, [x, y, z], [0.5, 0.35, 0.5], "meo");
   }
   // Dây cờ tam giác nhỏ
   function flags(a, b, sag = 0.5, n = 12) {
@@ -260,7 +274,7 @@ function buildProps(scene, { kit, sign, plant, stool, H, boat, shadeTree, bench,
       ball(bird, x, y + 0.075, z, 0.07, 0.9, 0.85, 1.1), ball(belly, x, y + 0.06, z - 0.025, 0.055), ball(bird, x, y + 0.155, z - 0.03, 0.045), add(M.cam, new THREE.ConeGeometry(0.012, 0.035, 5), place(x, y + 0.15, z - 0.085, -PI / 2)), box(bird, x, y + 0.02, z + 0.1, 0.035, 0.012, 0.11, { rx: 0.4 });
     }
     dish(-14.4, 9.2, 38.9, SOUTH), dish(14.4, 6.9, 38.8, SOUTH), dish(20.6, 10.2, 51.5, NORTH), dish(-26, 7.4, 51.5, NORTH);
-    cat(10.6, 0.86, 39.38, 0.2, "#d98a3c", "#b8662a", "con mèo ngủ trên yên xe");
+    cat(12.85, 0.8, 39.35, 0.1, "#d98a3c", "#b8662a", "con mèo ngủ trên yên xe");
   }
 
   // ---------- Hẻm trọ ----------
@@ -274,7 +288,79 @@ function buildProps(scene, { kit, sign, plant, stool, H, boat, shadeTree, bench,
     wall(x, 0, z, 0.32, 0.5, 1);
   }
 
+  // Tấm phẳng có hình vẽ, nằm sát mặt đất
+  function drawing(x, z, w, d, turn, art) {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: Scenery.texture(Math.round(w * 260), Math.round(d * 260), art), transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    mesh.rotation.set(-PI / 2, 0, turn), mesh.position.set(x, 0.006, z), mesh.receiveShadow = true, scene.add(mesh), small.push(mesh);
+  }
+  // Dây phơi giăng ngang hẻm: khăn, vớ, áo con nít, mỗi món đung đưa riêng
+  const drying = [];
+  function washing(z, y, list) {
+    rod(M.than, [-2.4, y, z], [2.4, y, z], 0.005, 4);
+    list.forEach(([x, kind, color, trim = "#f3f1ea"], i) => {
+      const g = moving(x, y, z, (m) => {
+        const a = cloth(color), b = cloth(trim), box2 = (mat, u, v, w, h, d = 0.012) => m.add(mat, new THREE.BoxGeometry(w, h, d), m.place(u, v, 0));
+        if (kind === "khan") box2(a, 0, -0.31, 0.44, 0.6), box2(b, 0, -0.52, 0.445, 0.035, 0.014), box2(b, 0, -0.46, 0.445, 0.014, 0.014);
+        if (kind === "ao") {
+          const p = [[-0.09, 0], [-0.23, -0.07], [-0.2, -0.18], [-0.135, -0.15], [-0.145, -0.42], [0.145, -0.42], [0.135, -0.15], [0.2, -0.18], [0.23, -0.07], [0.09, 0], [0.04, -0.045], [-0.04, -0.045]].map(([u, v]) => new THREE.Vector2(u, v));
+          m.add(a, new THREE.ExtrudeGeometry(new THREE.Shape(p), { depth: 0.014, bevelEnabled: false }), m.place(0, 0, -0.007)), box2(b, 0, -0.27, 0.284, 0.03, 0.018), box2(b, 0, -0.33, 0.284, 0.03, 0.018);
+        }
+        if (kind === "vo") for (const s of [-0.06, 0.06]) m.add(a, new THREE.CapsuleGeometry(0.026, 0.15, 4, 10), m.place(s, -0.115, 0)), m.add(a, new THREE.CapsuleGeometry(0.026, 0.055, 4, 10), m.place(s + 0.024, -0.2, 0, 0, 0, PI / 2)), m.add(b, new THREE.CylinderGeometry(0.029, 0.029, 0.03, 14), m.place(s, -0.03, 0));
+        for (const s of kind === "vo" ? [-0.06, 0.06] : [-0.075, 0.075]) box2(gloss(["#d8453f", "#2f78c4", "#f0b93a"][i % 3]), s, 0, 0.013, 0.055, 0.026);
+      });
+      drying.push({ g, k: i * 0.9 + z });
+    });
+  }
+  // Lồng chim treo dưới mái: nan tre cong lên đỉnh, có con chim nhỏ nhảy qua lại
+  const cages = [];
+  function birdcage(x, y, z) {
+    const bird = c("#8a6a4a"), g = moving(x, y, z, (m) => {
+      m.rod(M.sat, [0, 0, 0], [0, -0.16, 0], 0.005, 6);
+      for (let i = 0; i < 18; i++) { const a = (i * PI) / 9, p = (r, v) => [Math.cos(a) * r, v, Math.sin(a) * r]; [[0.012, -0.16], [0.09, -0.19], [0.145, -0.27], [0.16, -0.38], [0.16, -0.54]].reduce((q, r) => (m.rod(M.goSang, p(...q), p(...r), 0.0035, 4), r)); }
+      for (const [v, r] of [[-0.27, 0.145], [-0.4, 0.16], [-0.54, 0.16]]) m.add(M.go, new THREE.TorusGeometry(r, 0.006, 6, 30), m.place(0, v, 0, PI / 2));
+      m.tube(M.go, 0, -0.56, 0, 0.165, 0.165, 0.022, { sides: 30 }), m.rod(M.goToi, [-0.155, -0.43, 0], [0.155, -0.43, 0], 0.006, 6), m.tube(M.trang, 0.1, -0.535, 0.07, 0.022, 0.018, 0.03, { sides: 14 });
+    });
+    const b = moving(0, -0.39, 0, (m) => { m.add(bird, new THREE.SphereGeometry(0.034, 16, 12).scale(1.35, 1, 1), m.place(0, 0, 0, 0, 0, 0.35)), m.ball(bird, 0.038, 0.034, 0, 0.024), m.add(M.cam, new THREE.ConeGeometry(0.006, 0.02, 8), m.place(0.068, 0.033, 0, 0, 0, -PI / 2)), m.add(bird, new THREE.BoxGeometry(0.055, 0.006, 0.02), m.place(-0.058, -0.012, 0, 0, 0, 0.3)), m.ball(M.trang, 0.02, -0.004, 0, 0.026); for (const s of [-1, 1]) m.ball(M.than, 0.05, 0.04, s * 0.018, 0.0045), m.rod(M.cam, [0, -0.028, s * 0.012], [0.004, -0.042, s * 0.012], 0.002, 4); }, g);
+    cages.push({ g, b }), thing("Coi lồng chim", [x, y - 0.6, z], [0.4, 0.6, 0.4], "chim");
+  }
+
   function hem() {
+    // Bốn hộp thư của dãy trọ, đóng trên vách cạnh kệ dép
+    ["01", "02", "03", "04"].forEach((n, i) => {
+      const z = 16.33 + (i % 2) * 0.33, y = 0.98 + (i < 2 ? 0.27 : 0), color = gloss(["#2f8f86", "#d98a1f", "#5f93c4", "#c2353c"][i]);
+      box(color, -2.33, y, z, 0.12, 0.22, 0.28), box(color, -2.325, y + 0.22, z, 0.15, 0.014, 0.3), box(M.than, -2.268, y + 0.155, z, 0.004, 0.014, 0.18), ball(M.dong, -2.266, y + 0.045, z + 0.1, 0.01);
+      sign([[n, 1]], -2.266, y + 0.075, z - 0.03, 0.11, 0.08, EAST_, { bg: "transparent", fg: "#ffffff", lit: false, frame: false, sharp: 900 });
+    });
+    box(M.giay, -2.262, 1.14, 16.66, 0.05, 0.004, 0.13, { rz: -0.35 }), box(M.vangTuoi, -2.262, 1.405, 16.33, 0.05, 0.004, 0.1, { rz: -0.4 }), thing("Coi hộp thư dãy trọ", [-2.3, 0.96, 16.5], [0.22, 0.56, 0.7], "thutro");
+    // Tiệm sửa xe: bình hơi nén, bảng treo đồ nghề
+    const [ax, az] = [-2.02, 9.66], red = gloss("#c2353c");
+    add(red, new THREE.CapsuleGeometry(0.13, 0.36, 8, 22), place(ax, 0.24, az, PI / 2)), box(M.than, ax, 0.36, az + 0.06, 0.15, 0.14, 0.2), add(M.than, new THREE.CylinderGeometry(0.075, 0.075, 0.03, 22), place(ax + 0.09, 0.44, az + 0.06, 0, 0, PI / 2)), tube(M.dong, ax, 0.36, az - 0.14, 0.028, 0.028, 0.05, { sides: 16 });
+    for (const s of [-1, 1]) add(M.than, new THREE.CylinderGeometry(0.065, 0.065, 0.04, 20), place(ax + s * 0.13, 0.065, az - 0.2, 0, 0, PI / 2)), rod(M.sat, [ax + s * 0.07, 0, az + 0.22], [ax + s * 0.07, 0.16, az + 0.2], 0.012, 6);
+    for (let i = 0; i < 3; i++) add(M.vangTuoi, new THREE.TorusGeometry(0.11 + i * 0.008, 0.009, 7, 28), place(-2.31 + i * 0.012, 0.98 - i * 0.012, az, 0, PI / 2));
+    wall(ax, 0, az, 0.36, 0.6, 0.66);
+    box(M.goSang, -2.38, 1.35, 4.25, 0.03, 0.62, 0.95);
+    [0, 1, 2, 3, 4].forEach((i) => { const z = 3.92 + i * 0.13, long = 0.3 - i * 0.035; rod(M.inox, [-2.35, 1.86, z], [-2.35, 1.86 - long, z], 0.008, 6); for (const y of [1.86, 1.86 - long]) add(M.inox, new THREE.TorusGeometry(0.02, 0.007, 6, 14, 5), place(-2.35, y, z, 0, PI / 2)); });
+    rod(M.goSang, [-2.35, 1.88, 4.58], [-2.35, 1.62, 4.58], 0.012, 8), box(M.sat, -2.35, 1.86, 4.58, 0.035, 0.05, 0.13), rod(M.sat, [-2.35, 1.5, 4.00], [-2.35, 1.5, 4.20], 0.006, 6), rod(M.cam, [-2.35, 1.5, 4.20], [-2.35, 1.5, 4.32], 0.015, 10), rod(M.do, [-2.35, 1.42, 4.40], [-2.35, 1.42, 4.62], 0.014, 8);
+    // Cái thang dựa vách bên phải
+    const lz = 7.35; for (const s of [-1, 1]) rod(M.vangTuoi, [1.72, 0, lz + s * 0.2], [2.31, 2.35, lz + s * 0.16], 0.022, 8);
+    for (let i = 1; i < 8; i++) { const t = i / 8.2, w = 0.2 - t * 0.04; rod(M.inox, [1.72 + 0.59 * t, 2.35 * t, lz - w], [1.72 + 0.59 * t, 2.35 * t, lz + w], 0.013, 8); }
+    wall(1.98, 0, lz, 0.6, 2.2, 0.44);
+    // Bậc cửa trọ: thảm chùi chân và đôi dép mỗi phòng một kiểu
+    [[11.2, "#2f8f86"], [13.4, "#d98a1f"], [15.6, "#5f93c4"]].forEach(([z, color], i) => {
+      box(cloth(color), -2.02, 0, z, 0.42, 0.014, 0.66), box(cloth("#efe4c8"), -2.02, 0.004, z, 0.3, 0.013, 0.52);
+      for (const s of [-1, 1]) { const m = place(-1.98 + i * 0.03, 0.03, z + s * 0.06 - 0.12 + i * 0.1, 0, PI / 2 + s * 0.12 * (i + 1)); add(cloth(["#d8453f", "#3a4350", "#e58fb0"][i]), new THREE.CapsuleGeometry(0.04, 0.14, 4, 14).scale(1, 1, 0.3), m.clone().multiply(place(0, 0, 0, PI / 2))); for (const q of [-1, 1]) add(M.trang, new THREE.CapsuleGeometry(0.006, 0.07, 3, 8), m.clone().multiply(place(q * 0.018, 0.022, 0.02, 1.2, q * 0.45))); }
+    });
+    washing(12.4, 3.95, [[-1.6, "khan", "#e58fb0"], [-0.95, "vo", "#3a4350", "#d8453f"], [-0.4, "ao", "#f0b93a"], [0.2, "vo", "#f3f1ea", "#2f78c4"], [0.75, "ao", "#5f93c4"], [1.45, "khan", "#4f9d94"]]);
+    birdcage(-1.55, 2.5, 26.15);
+    // Ô lò cò vẽ phấn giữa hẻm
+    drawing(0.1, 23.6, 1.15, 3, 0, (k, w, h) => {
+      const u = h / 7.4, hue = ["#ffffff", "#ffd36b", "#9fdcff", "#ffb0c4"];
+      k.lineWidth = u * 0.055, k.lineJoin = k.lineCap = "round", k.textAlign = "center", k.textBaseline = "middle", k.font = `700 ${u * 0.55}px "Comic Sans MS", "Segoe Print", cursive`;
+      let n = 0;
+      [[1], [1], [2], [1], [2], [1]].forEach(([wide], row) => { for (let i = 0; i < wide; i++) { const x = w / 2 + (i - wide / 2) * u, y = h - (row + 1.15) * u; k.strokeStyle = k.fillStyle = hue[n % 4]; for (let g = 0; g < 3; g++) (k.globalAlpha = 0.5), k.strokeRect(x + (paint() - 0.5) * u * 0.05, y + (paint() - 0.5) * u * 0.05, u, u); (k.globalAlpha = 0.85), k.fillText(++n, x + u / 2, y + u / 2); } });
+      (k.globalAlpha = 0.8), (k.strokeStyle = k.fillStyle = "#ffffff"), k.beginPath(), k.arc(w / 2, h - 6.2 * u - u * 0.05, u * 0.95, PI, 0), k.stroke(), (k.font = `700 ${u * 0.34}px "Comic Sans MS", "Segoe Print", cursive`), k.fillText("TRỜI", w / 2, h - 6.55 * u), (k.globalAlpha = 1);
+    });
+    thing("Nhảy lò cò", [0.1, 0, 23.6], [1.1, 0.06, 2.8], "loco");
     crates(-2.02, 4.1, 2, ["#2f6ac0", "#d8453f"]), jug(-2.05, 4.75), gas(2.05, 3.7, "#5b6fae"), parcels(2, 4.6, 2);
     broom(2.05, 6.3, 1), jar(-2.02, 24.3, 0.72), town.bicycle(-1.98, 27.75, 0.3, "#8d5bb0"), planter(2.05, 33.4, 0.9, true, 1), crates(2.02, 27.35, 1, ["#48a35b"]);
   }
@@ -307,6 +393,32 @@ function buildProps(scene, { kit, sign, plant, stool, H, boat, shadeTree, bench,
       sign([], x, 1.08, -2.6, 4.3, 1.85, facing, { bg: "transparent", lit: false, frame: false, art: (k, w, h) => mural(k, w, h, look) });
       for (let i = 0; i < 9; i++) { const z = -4.8 + i * 0.86, d = facing > 0 ? 1 : -1; leaves(M.la, x - d * 0.12, 2.25, z, 0.32, 0.26, 0.5, 34, 0.3), leaves(M.hoaGiay, x - d * 0.05, 2.34, z, 0.34, 0.24, 0.5, 26, 0.24), i % 3 || leaves(M.la, x + d * 0.04, 1.9, z, 0.08, 0.32, 0.24, 12, 0.24); }
     }
+    // Bàn cờ tướng đang đánh dở, hai ghế đá tròn
+    const [bx, bz] = [5.2, -4.15];
+    tube(M.beTong, bx, 0, bz, 0.16, 0.24, 0.62, { sides: 26 }), tube(M.beTong, bx, 0.62, bz, 0.46, 0.44, 0.07, { sides: 38 }), wall(bx, 0, bz, 0.8, 0.7, 0.8);
+    box(M.goSang, bx, 0.69, bz, 0.52, 0.018, 0.56);
+    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) box(M.goToi, bx - 0.216 + i * 0.054, 0.7085, bz + s * 0.135, 0.0035, 0.001, 0.216);
+    for (let i = 0; i < 10; i++) box(M.goToi, bx, 0.7085, bz - 0.243 + i * 0.054, 0.435, 0.001, 0.0035);
+    [[4, 0, 0], [3, 0, 0], [0, 1, 0], [2, 2, 0], [7, 2, 0], [0, 3, 0], [4, 4, 0], [8, 3, 0], [4, 9, 1], [5, 9, 1], [1, 7, 1], [6, 7, 1], [2, 6, 1], [4, 5, 1], [8, 6, 1], [7, 8, 1]].forEach(([i, j, side]) => { const x = bx - 0.216 + i * 0.054, z = bz - 0.243 + j * 0.054; tube(M.kem, x, 0.709, z, 0.021, 0.0225, 0.014, { sides: 20 }), add(side ? M.do : M.than, new THREE.TorusGeometry(0.0145, 0.0018, 5, 22), place(x, 0.7235, z, PI / 2)), box(side ? M.do : M.than, x, 0.7225, z, 0.012, 0.0014, 0.0035), box(side ? M.do : M.than, x, 0.7225, z, 0.0035, 0.0014, 0.014); });
+    for (const s of [-1, 1]) tube(M.beTong, bx + s * 0.78, 0, bz, 0.2, 0.17, 0.42, { sides: 26 }), tube(M.beTongToi, bx + s * 0.78, 0.42, bz, 0.205, 0.205, 0.035, { sides: 26 }), wall(bx + s * 0.78, 0, bz, 0.36, 0.45, 0.36);
+    tube(M.kinh, bx + 0.34, 0.69, bz + 0.16, 0.034, 0.028, 0.1, { sides: 16 }), tube(c("#b9793a"), bx + 0.34, 0.694, bz + 0.16, 0.029, 0.026, 0.06, { sides: 16 });
+    thing("Coi thế cờ", [bx, 0.6, bz], [0.9, 0.3, 0.9], "coituong");
+    // Góc tập thể dục: bánh xoay vai và máy đi bộ trên không
+    const blue = gloss("#2f78c4"), yellow = gloss("#eab63a"), tx = -1.95, tz = -4.3;
+    tube(blue, tx, 0, tz, 0.05, 0.06, 1.75, { sides: 18 }), tube(M.beTong, tx, 0, tz, 0.2, 0.22, 0.05, { sides: 24 }), ball(yellow, tx, 1.76, tz, 0.055), wall(tx, 0, tz, 0.35, 1.7, 0.5);
+    town.out.moving.wheels = [-1, 1].map((s) => moving(tx, 1.35, tz + s * 0.12, (m) => { m.add(yellow, new THREE.TorusGeometry(0.31, 0.018, 10, 40)); for (let i = 0; i < 3; i++) { const a = (i * PI * 2) / 3; m.rod(M.inox, [0, 0, 0], [Math.cos(a) * 0.31, Math.sin(a) * 0.31, 0], 0.011, 8); } m.add(M.than, new THREE.CylinderGeometry(0.05, 0.05, 0.05, 20), m.place(0, 0, 0, PI / 2)), m.add(M.do, new THREE.CapsuleGeometry(0.02, 0.09, 4, 12), m.place(0.24, 0, s * 0.075, PI / 2)); }));
+    const wx = -0.75; for (const s of [-1, 1]) tube(blue, wx + s * 0.55, 0, tz, 0.045, 0.05, 1.25, { sides: 16 }), ball(yellow, wx + s * 0.55, 1.26, tz, 0.05), tube(M.beTong, wx + s * 0.55, 0, tz, 0.16, 0.18, 0.05, { sides: 22 }), rod(M.inox, [wx + s * 0.55, 1.15, tz], [wx + s * 0.4, 1.2, tz + 0.28], 0.018, 10), rod(M.inox, [wx + s * 0.4, 1.2, tz + 0.28], [wx + s * 0.15, 1.2, tz + 0.28], 0.018, 10);
+    rod(M.inox, [wx - 0.55, 1.05, tz], [wx + 0.55, 1.05, tz], 0.025, 12), wall(wx, 0, tz, 1.3, 1.3, 0.6);
+    for (const [s, a] of [[-1, 0.32], [1, -0.26]]) { const y = 1.05 - Math.cos(a) * 0.82, z = tz + Math.sin(a) * 0.82; rod(blue, [wx + s * 0.2, 1.05, tz], [wx + s * 0.2, y, z], 0.022, 10), box(M.than, wx + s * 0.2, y - 0.02, z, 0.17, 0.035, 0.36), box(yellow, wx + s * 0.2, y + 0.015, z, 0.14, 0.008, 0.32); }
+    thing("Quay bánh xoay vai", [tx, 1, tz], [0.72, 0.75, 0.9], "xoayvai");
+    // Đồ của chú câu cá: thùng xốp, vợt lưới, ly cà phê
+    box(M.trang, 0.85, 0, -4.35, 0.48, 0.3, 0.32), box(M.trang, 0.85, 0.3, -4.35, 0.51, 0.05, 0.35), box(M.xanhNhua, 0.85, 0.2, -4.188, 0.14, 0.03, 0.006), wall(0.85, 0, -4.35, 0.48, 0.4, 0.34);
+    rod(M.goSang, [0.4, 0.02, -4.2], [0.18, 1.35, -4.66], 0.013, 8), add(M.inox, new THREE.TorusGeometry(0.17, 0.008, 7, 30), place(0.155, 1.51, -4.715, -0.32)), (() => {
+      // Lưới vợt: nan dọc chụm về đáy, nan ngang là ba vòng nhỏ dần
+      const at = place(0.155, 1.51, -4.715, -0.32), p = (a, r, v) => new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, -v).applyMatrix4(at).toArray(), rings = [[0.168, 0], [0.15, 0.09], [0.1, 0.18], [0.02, 0.23]];
+      for (let i = 0; i < 16; i++) for (let k = 0; k < 3; k++) { const a = (i * PI) / 8; rod(M.trang, p(a, ...rings[k]), p(a, ...rings[k + 1]), 0.0018, 4), k && rod(M.trang, p(a, ...rings[k]), p(a + PI / 8, ...rings[k]), 0.0018, 4); }
+    })();
+    planter(-9.3, 1.75, 1.7, false, 2), planter(1.45, 1.8, 1, false, 1);
     cat(-3.6, 0.48, -3.9, 1.5, "#efe9dd", "#3a3634", "con mèo bò sữa");
     lampAt.push([11.7, 2.4, 0.4, 1.2, 5]);
   }
@@ -359,7 +471,7 @@ function buildProps(scene, { kit, sign, plant, stool, H, boat, shadeTree, bench,
     ball(M.cam, -19.6, 0.12, 62.1, 0.12), ball(M.trang, -13.4, 0.11, 63.4, 0.11);
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const a = i * 1.257 + (s > 0 ? 0.3 : 0.93), up = i === 5 ? 1 : 0.447, r = i === 5 ? 0 : 0.894; ball(M.than, -13.4 + Math.cos(a) * r * 0.083, 0.11 + s * up * 0.083, 63.4 + Math.sin(a) * r * 0.083, 0.034); } // mười hai miếng đen, xếp như trái bóng thật
     flags([-21, 5, 52.5], [3, 5, 64.8], 1.6, 40), flags([-21, 5, 64.8], [3, 5, 52.5], 1.6, 40);
-    cat(-9, 0.48, 58.9, -1.2, "#8f8c88", "#5f5c5a", "con mèo xám của trường");
+    cat(-5.88, 0.48, 57.8, -1.2, "#8f8c88", "#5f5c5a", "con mèo xám của trường");
   }
   pho(), kit.flush();
   hem();
@@ -374,7 +486,11 @@ function buildProps(scene, { kit, sign, plant, stool, H, boat, shadeTree, bench,
     for (const m of inLanes) m.visible = you.z < 50;
     for (const g of small) g.visible = Math.hypot(g.position.x - you.x, g.position.z - you.z) < 34;
     for (const h of hammocks) (h.push = Math.max(h.base, h.push - dt * 0.05)), (h.phase += dt * 2.3), (h.g.rotation.z = Math.sin(h.phase) * h.push);
-    for (const s of tails) s.g.rotation.y = Math.sin(t * 1.1 + s.k) * 0.12 + Math.max(0, Math.sin(t * 0.5 + s.k)) * 0.25;
+    for (const s of tails) s.g.rotation.y = Math.sin(t * 1.1 + s.k) * 0.12 + Math.max(0, Math.sin(t * 0.5 + s.k)) * 0.35;
+    for (const d of drying) d.g.rotation.x = Math.sin(t * 1.3 + d.k) * 0.09 + Math.sin(t * 0.47 + d.k * 2) * 0.05;
+    for (const { g, b } of cages) { const hop = (t * 0.45) % 1; g.rotation.z = Math.sin(t * 0.9) * 0.03, b.position.x = Math.sign(Math.sin(t * 1.413)) * 0.05, b.position.y = -0.387 + Math.max(0, Math.sin(hop * PI * 6)) * (hop < 0.33 ? 0.03 : 0), b.rotation.y = Math.sin(t * 0.7) > 0 ? 0.3 : PI - 0.3; }
+    town.out.moving.wheels.forEach((w, i) => ((w.spin = Math.max(0.12, (w.spin ?? 0) * (1 - dt * 0.6))), (w.rotation.z += dt * w.spin * (i ? -1 : 1))));
+    naps.forEach((g, i) => (g.scale.y = 1 + Math.sin(t * 1.7 + i) * 0.014)); // thở đều
   }
   return { update };
 }

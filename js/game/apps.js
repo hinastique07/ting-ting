@@ -77,6 +77,18 @@ function wallpaper(time) {
 }
 
 const vnd = (n) => n.toLocaleString("vi-VN") + "đ";
+const hhmm = (minutes) => [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, "0")).join(":");
+const now = () => `${hhmm(clockOf(run.game))}, ${Lessons.day()}`;
+// Thanh cho thấy đã có bao nhiêu phần. Không cần chữ bên trong vì câu ngay cạnh đã nói đủ
+const bar = (part, low = false) => `<span class="meter ${low ? "low" : ""}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, Math.round(part * 100)))}%"></i></span>`;
+// Giới hạn chi tiêu: tháng này đủ tiền trả chưa, và tuần này còn được tiêu vặt bao nhiêu
+function limits() {
+  const g = run.game, { due, have, spare } = budget(g), left = pocketLeft(g), low = left < RULES.pocket * 0.2;
+  const month = g.mode === "long" ? `<div><p><b>Tiền tháng này</b><span>${spare >= 0 ? `dư ${vnd(spare)}` : `thiếu ${vnd(-spare)}`}</span></p>${bar(have / due, spare < 0)}
+    <p class="small">Có ${vnd(have)}, cuối tháng phải trả ${vnd(due)}. ${spare >= 0 ? "Cho mượn quá số dư là hụt tiền phòng." : `Muốn bù thì cần ${inShifts(-spare)}.`}</p></div>` : "";
+  return `<div class="limits">${month}<div><p><b>Tiêu vặt tuần này</b><span>còn ${vnd(left)}</span></p>${bar(left / RULES.pocket, low)}
+    <p class="small">Mỗi tuần tối đa ${vnd(RULES.pocket)} cho ăn hàng, trò chơi, đồ của Abi.</p></div></div>`;
+}
 // Số tiền này đáng mấy ca đứng quầy
 function inShifts(amount) {
   const n = amount / RULES.shiftPay, whole = Math.floor(n);
@@ -330,7 +342,8 @@ function bankApp() {
   const debt = total(g.loans);
   const bill =
     g.mode === "long"
-      ? `<ul class="rows"><li><span>Tiền phòng, ăn, đi lại</span><span>${vnd(RULES.monthCost)}</span></li>
+      ? `<h2>Phải trả cuối tháng</h2><ul class="rows">${BILLS.map(([name, cost]) => `<li><span>${name}</span><span>${vnd(cost)}</span></li>`).join("")}
+          ${g.retake ? `<li><span>Học lại một môn</span><span>${vnd(g.retake)}</span></li>` : ""}
           ${g.prepaid ? `<li><span>Khoản đã đóng trước</span><span>-${vnd(g.prepaid)}</span></li>` : ""}
           ${debt ? `<li><span>Trả nợ ${g.loans.map((l) => people[l.person].name).join(", ")}</span><span>${vnd(debt)}</span></li>` : ""}
           <li class="sum"><span>Cần trả cuối tháng</span><span>${vnd(monthDue(g))}</span></li></ul>`
@@ -340,7 +353,7 @@ function bankApp() {
   const list = g.tx
     .map((t) => `<li><span>${t.who ? `${people[t.who].name} trả lại tiền` : t.note}<br><span class="small">Tuần ${t.week}</span></span><span class="${t.amount > 0 ? "plus" : ""}">${t.amount > 0 ? "+" : ""}${vnd(t.amount)}</span></li>`)
     .join("");
-  app("Ngân hàng", `<div class="balance"><p>Số dư</p><p class="big">${vnd(g.money)}</p></div>${book}${bill}${back}
+  app("Ngân hàng", `<div class="balance"><p>Số dư</p><p class="big">${vnd(g.money)}</p></div>${limits()}${book}${bill}${back}
     <h2>Giao dịch</h2>${list ? `<ul class="rows tx">${list}</ul>` : `<p class="empty">Chưa có giao dịch nào.</p>`}`, { cls: "bank" });
 }
 
@@ -348,12 +361,14 @@ function transferApp(d) {
   const g = run.game;
   const amount = Math.min(g.money, d.ask);
   const early = canAdvance(g, d.ask - g.money); // ví thiếu thì xin ứng được bao nhiêu
+  const after = budget(g).spare - amount;
+  const limit = g.mode !== "long" || !amount ? "" : `<p class="limit ${after < 0 ? "over" : ""}">${after < 0 ? `${d.billed ? "Nếu khoản này là giả thì bạn" : "Chuyển xong là"} thiếu ${vnd(-after)} tiền tháng này, bằng ${inShifts(-after)}.` : `Chuyển xong vẫn đủ tiền tháng này, còn dư ${vnd(after)}.`}</p>`;
   const half = d.ask / 2, canHalve = !d.billed && !d.trial && g.money >= half; // lệ phí với tiền cọc thì không ai nhận một nửa
   app(
     "Chuyển tiền",
     `<div class="slip"><p>Số tiền chuyển</p><p class="big">${vnd(amount)}</p>${amount ? `<p class="small">Bằng ${inShifts(amount)}</p>` : ""}
        <ul class="rows"><li><span>Người nhận</span><b>${d.receiver}</b></li><li><span>Theo lời nhờ của</span><span>${threadName(threadOf(d))}</span></li>
-       <li><span>Số dư hiện có</span><span>${vnd(g.money)}</span></li><li class="sum"><span>Còn lại sau khi chuyển</span><span>${vnd(g.money - amount)}</span></li></ul></div>
+       <li><span>Số dư hiện có</span><span>${vnd(g.money)}</span></li><li class="sum"><span>Còn lại sau khi chuyển</span><span>${vnd(g.money - amount)}</span></li></ul></div>${limit}
      ${amount < d.ask ? `<p>Ví không đủ ${vnd(d.ask)}${amount ? ", bấm xác nhận là chuyển hết số đang có" : ""}.${early ? ` Tiền công chưa lãnh còn ${vnd(g.wages)}.` : ""}</p>` : ""}
      ${early ? button("pay", `Xin chị Vy ứng ${vnd(early)}, chuyển ${vnd(amount + early)}`, d.id + ":ung") : ""}
      <p class="think"><b>${Story.beforePay(d)}</b> Tiền đã chuyển thì không tự lấy lại được.</p>
